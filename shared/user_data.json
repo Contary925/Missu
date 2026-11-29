@@ -19,7 +19,7 @@
         "interactions": {
             "hug": {
                 "825781461021360168": 95,
-                "658061917394436146": 32,
+                "658061917394436146": 33,
                 "928033455860772944": 3,
                 "1529029241566662746": 3,
                 "493688857452216321": 2,
@@ -116,9 +116,6 @@
                 "https://www.youtube.com/watch?v=WkLO8llyN64": "Nightstep - Shatter Me",
                 "https://www.youtube.com/watch?v=XiMt1neyrbA": "Nightstep -  Circles"
             },
-            "annreya": {
-                "https://www.youtube.com/watch?v=DuixA1w_PQM": "2+2=5 | \u0421\u0438\u0441\u0442\u0435\u043c\u0430 \u0442\u0435\u043d\u0435\u0439 | \u0410\u043d\u0442\u0438\u0443\u0442\u043e\u043f\u0438\u0447\u0435\u0441\u043a\u0438\u0439 Rock | Official Music Video | Orwell (1984)"
-            },
             "essecer": {
                 "https://www.youtube.com/watch?v=gynNcGYJA_k": "Essecer - \u0427\u0410\u0421\u041e\u0412\u0429\u0418\u041a (\u0410\u0440\u0445\u0438\u0442\u0435\u043a\u0442\u043e\u0440\u044b \u043f\u0443\u0442\u0438) [\u041a\u041b\u0418\u041f]",
                 "https://www.youtube.com/watch?v=KyZ9s82DuSQ": "Essecer - \u0424\u041e\u041d\u0410\u0420\u0429\u0418\u041a (\u0410\u0440\u0445\u0438\u0442\u0435\u043a\u0442\u043e\u0440\u044b \u043f\u0443\u0442\u0438) [\u041a\u041b\u0418\u041f]",
@@ -194,7 +191,8 @@
                 "https://www.youtube.com/watch?v=6xjax8I66JE": "KAMNOX - Think Like You (Official Lyric Video)",
                 "https://www.youtube.com/watch?v=-3aJUsAq2Mo": "KAMNOX - Bleed me Slow [Official Lyric Video]",
                 "https://www.youtube.com/watch?v=xfQWTJWGrmY": "KAMNOX - Displaced (Official Lyric Video)",
-                "https://www.youtube.com/watch?v=NfAtugGYn2c": "KAMNOX - The Bitter Pill (Official Lyric Video)"
+                "https://www.youtube.com/watch?v=NfAtugGYn2c": "KAMNOX - The Bitter Pill (Official Lyric Video)",
+                "https://www.youtube.com/watch?v=iYU9yLtVcUk": "KAMNOX - Parasite (Official Lyric Video)"
             },
             "black veil brides": {
                 "https://www.youtube.com/watch?v=AThcMJmiTXI": "Black Veil Brides - Bleeders (Official Music Video)",
@@ -285,9 +283,18 @@
                 "https://www.youtube.com/watch?v=IvElMXUWLPo": "Iruna online [ Dunkelis Battle BGM ]",
                 "https://www.youtube.com/watch?v=pFrNoJqmmJc": "Iruna online [ Oritius Battle BGM ] ost",
                 "https://www.youtube.com/watch?v=WLMXgMdlSKs": "Iruna online [ Almas Battle BGM] ost"
+            },
+            "neoni & besomorph": {
+                "https://www.youtube.com/watch?v=iIaj7qY5Yvs": "Besomorph - Monster",
+                "https://www.youtube.com/watch?v=nxUw6B05pkc": "Besomorph, Arcando, Neoni - Army (Lyrics)",
+                "https://www.youtube.com/watch?v=mRSw1fMe-fw": "Rival - Throne (ft. Neoni) [Official Lyric Video]"
+            },
+            "hollywood undead": {
+                "https://www.youtube.com/watch?v=U1wKDlVzgUY": "Hollywood Undead - Renegade",
+                "https://www.youtube.com/watch?v=YQZX0ams8dc": "Hollywood Undead - City [Lyrics]"
             }
         },
-        "default_playlist": "iruna",
+        "default_playlist": "hollywood undead",
         "gamble_lists": {
             "iruna classes": [
                 "paladin",
