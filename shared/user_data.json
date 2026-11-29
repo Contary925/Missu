@@ -224,7 +224,8 @@
             "aura farming": {
                 "https://www.youtube.com/watch?v=ZGXOWPZ64DA": "SawanoHiroyuki[nZk]:XAI \u300eDARK ARIA \uff1cLV2\uff1e\u300f Music Video",
                 "https://www.youtube.com/watch?v=46aI3_Shbak": "Igris vs Ice Bear | Jinwoo vs Kargalgan | Solo Leveling S2 EP6 OST | SHADOWBORN OST Cover",
-                "https://www.youtube.com/watch?v=Lqx9IsHhrHo": "Jinwoo vs Baran (from \"Solo Leveling\")"
+                "https://www.youtube.com/watch?v=Lqx9IsHhrHo": "Jinwoo vs Baran (from \"Solo Leveling\")",
+                "https://www.youtube.com/watch?v=N6xMg5CzJLI": "SHADOWBORN"
             },
             "ori": {
                 "https://www.youtube.com/watch?v=t6vWDz5NzOY": "Light of Nibel (feat. Aeralie Brighton)",
@@ -292,6 +293,9 @@
             "hollywood undead": {
                 "https://www.youtube.com/watch?v=U1wKDlVzgUY": "Hollywood Undead - Renegade",
                 "https://www.youtube.com/watch?v=YQZX0ams8dc": "Hollywood Undead - City [Lyrics]"
+            },
+            "misc": {
+                "https://www.youtube.com/watch?v=adTjMItpePI": "Rope"
             }
         },
         "default_playlist": "hollywood undead",
