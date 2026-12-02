@@ -295,10 +295,16 @@
                 "https://www.youtube.com/watch?v=YQZX0ams8dc": "Hollywood Undead - City [Lyrics]"
             },
             "misc": {
-                "https://www.youtube.com/watch?v=adTjMItpePI": "Rope"
+                "https://www.youtube.com/watch?v=adTjMItpePI": "Rope",
+                "https://www.youtube.com/watch?v=qcJ0QPJPyS8": "Tainted",
+                "https://www.youtube.com/watch?v=ZWmVzI5i-FY": "Silent Theory - To The End (feat. Brandon Saller) [Official Music Video]"
+            },
+            "obsidian swing": {
+                "https://www.youtube.com/watch?v=HipJ16oMrDw": "Now Or Never (Reimagined)",
+                "https://www.youtube.com/watch?v=CU5KwUqXE8s": "Ocean Dive (Reimagined)"
             }
         },
-        "default_playlist": "hollywood undead",
+        "default_playlist": "obsidian swing",
         "gamble_lists": {
             "iruna classes": [
                 "paladin",
@@ -467,5 +473,6 @@
     "744792683796496485": {},
     "743725262608400426": {},
     "673932712989556756": {},
-    "307888626480709632": {}
+    "307888626480709632": {},
+    "533162405891407892": {}
 }
