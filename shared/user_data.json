@@ -29,12 +29,12 @@
                 "825781461021360168": 6,
                 "928033455860772944": 1,
                 "399204313202950144": 1,
-                "658061917394436146": 24,
+                "658061917394436146": 25,
                 "1529029241566662746": 1
             },
             "kiss": {
                 "825781461021360168": 12,
-                "658061917394436146": 7
+                "658061917394436146": 8
             },
             "pat": {
                 "825781461021360168": 4,
@@ -46,7 +46,7 @@
                 "1529029241566662746": 11,
                 "825781461021360168": 2,
                 "270904126974590976": 1,
-                "583647391111053323": 6,
+                "583647391111053323": 7,
                 "658061917394436146": 20,
                 "928033455860772944": 3
             },
@@ -301,7 +301,12 @@
             },
             "obsidian swing": {
                 "https://www.youtube.com/watch?v=HipJ16oMrDw": "Now Or Never (Reimagined)",
-                "https://www.youtube.com/watch?v=CU5KwUqXE8s": "Ocean Dive (Reimagined)"
+                "https://www.youtube.com/watch?v=CU5KwUqXE8s": "Ocean Dive (Reimagined)",
+                "https://www.youtube.com/watch?v=9xyYRDK_qZg": "Obsidian Swing - Drift in Pain (Lyric video)",
+                "https://www.youtube.com/watch?v=7CmnKBNL5us": "Obsidian Swing - Breathing My Last (Lyric Video)",
+                "https://www.youtube.com/watch?v=YqO2hPCwwNg": "Obsidian Swing \u2013 No End In Sight (Lyric Video)",
+                "https://www.youtube.com/watch?v=aCdXdM21H2k": "Obsidian Swing \u2013 When the Rain Hangs Low (Lyric Video)",
+                "https://www.youtube.com/watch?v=KraD1W4mwS0": "Obsidian Swing \u2013 Blocks (Lyric Video)"
             }
         },
         "default_playlist": "obsidian swing",
@@ -363,7 +368,7 @@
         },
         "interactions": {
             "bite": {
-                "583647391111053323": 14,
+                "583647391111053323": 16,
                 "1543566895360253992": 1,
                 "928033455860772944": 1,
                 "744792683796496485": 1
@@ -474,5 +479,6 @@
     "743725262608400426": {},
     "673932712989556756": {},
     "307888626480709632": {},
-    "533162405891407892": {}
+    "533162405891407892": {},
+    "460061096070348812": {}
 }
