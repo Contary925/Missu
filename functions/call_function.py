@@ -206,6 +206,9 @@ function_alias: dict[str, str] = {
     "help_ru_алиасы": "help_ru_alias",
     "help_ru_взаимодействия": "help_ru_interactions",
     "help_ru_гиф": "help_ru_gifs",
+
+    # Misc.
+    "пинг": "ping",
 }
 
 
