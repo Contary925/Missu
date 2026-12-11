@@ -19,9 +19,9 @@
         "interactions": {
             "hug": {
                 "825781461021360168": 95,
-                "658061917394436146": 33,
-                "928033455860772944": 3,
-                "1529029241566662746": 3,
+                "658061917394436146": 34,
+                "928033455860772944": 4,
+                "1529029241566662746": 4,
                 "493688857452216321": 2,
                 "730436409776668804": 2
             },
@@ -34,7 +34,7 @@
             },
             "kiss": {
                 "825781461021360168": 12,
-                "658061917394436146": 8
+                "658061917394436146": 9
             },
             "pat": {
                 "825781461021360168": 4,
@@ -81,7 +81,8 @@
             "https://www.youtube.com/watch?v=6xjax8I66JE": "KAMNOX - Think Like You (Official Lyric Video)",
             "https://www.youtube.com/watch?v=7ALLEG1pbtk": "Solence - Ghosts [OFFICIAL VIDEO]",
             "https://www.youtube.com/watch?v=AThcMJmiTXI": "Black Veil Brides - Bleeders (Official Music Video)",
-            "https://www.youtube.com/watch?v=VKiqmV4yp3w": "Smash Into Pieces - Bad Vibe (Official Music Video)"
+            "https://www.youtube.com/watch?v=VKiqmV4yp3w": "Smash Into Pieces - Bad Vibe (Official Music Video)",
+            "https://www.youtube.com/watch?v=8c3wNJPaYoc": "Smash Into Pieces - Hollow (Official Music Video)"
         },
         "playlists": {
             "melodic electronic": {
@@ -110,7 +111,8 @@
                 "https://www.youtube.com/watch?v=mjlJMEu2pV4": "Smash Into Pieces - Out of Here (Official Lyric Video)",
                 "https://www.youtube.com/watch?v=DOTp5FOVvv4": "Smash Into Pieces - Freight Train (Official Lyric Video)",
                 "https://www.youtube.com/watch?v=Rr_L4r856ac": "Let It All Out",
-                "https://www.youtube.com/watch?v=VKiqmV4yp3w": "Smash Into Pieces - Bad Vibe (Official Music Video)"
+                "https://www.youtube.com/watch?v=VKiqmV4yp3w": "Smash Into Pieces - Bad Vibe (Official Music Video)",
+                "https://www.youtube.com/watch?v=YB0N-neZa90": "APOC - Blind Waters (Official Lyric Video)"
             },
             "ds": {
                 "https://www.youtube.com/watch?v=WkLO8llyN64": "Nightstep - Shatter Me",
@@ -234,8 +236,7 @@
                 "https://www.youtube.com/watch?v=g6Vhj3XH1PA": "Kwolok's Malaise"
             },
             "geometry dash": {
-                "https://www.youtube.com/watch?v=z6-bdY2PHDE": "[2.0] ''-Sirius-'' 100% (Demon) by FunnyGame | Geometry Dash",
-                "https://www.youtube.com/watch?v=iya93XLERm0": "Xtrullor - Redux"
+                "https://www.youtube.com/watch?v=z6-bdY2PHDE": "[2.0] ''-Sirius-'' 100% (Demon) by FunnyGame | Geometry Dash"
             },
             "asking alexandria": {
                 "https://www.youtube.com/watch?v=4cHb8AJDR5Y": "Asking Alexandria - Alone In A Room (Official Music Video)",
@@ -324,7 +325,9 @@
         "full_command_alias": {
             "uwu play electronics": "uwu pl play many melodic electronic, melodic electronic, ds, ds, celldweller -s",
             "\u0443\u0432\u0443 \u0438\u0433\u0440\u0430\u0439 \u0441\u043f\u0438\u0441\u043e\u043a": "uwu pl play many melodic electronic, toram, smash into pieces, ds, solence, celldweller, skillet, kamnox, black veil brides, motivation, the score, aura farming, ori, asking alexandria, unroyal, three days grace, metalcore -s",
-            "uwu play tdg": "uwu playlist play three days grace -s"
+            "uwu play tdg": "uwu playlist play three days grace -s",
+            "\u0443\u0432\u0443 \u043f\u0438\u043d\u0433 \u0430\u043b\u0441\u0442\u043e": "uwu ping en.alchemiastory.jp",
+            "\u0443\u0432\u0443 \u043c\u043e\u043d\u0438\u0442\u043e\u0440\u044c \u0430\u043b\u0441\u0442\u043e": "uwu ping en.alchemiastory.jp <@583647391111053323> <@399204313202950144> \u0421\u0410\u0419\u0422 \u0410\u041b\u0421\u0422\u041e \u041f\u041e\u0414\u041d\u042f\u041b\u0421\u042f!!!"
         }
     },
     "994552068138336276": {
@@ -368,7 +371,7 @@
         },
         "interactions": {
             "bite": {
-                "583647391111053323": 16,
+                "583647391111053323": 17,
                 "1543566895360253992": 1,
                 "928033455860772944": 1,
                 "744792683796496485": 1
@@ -386,7 +389,7 @@
                 "1368162174500995152": 1
             },
             "hug": {
-                "583647391111053323": 5
+                "583647391111053323": 6
             }
         },
         "perms": "administrator",
@@ -396,10 +399,15 @@
         "playlists_visibility": true
     },
     "928033455860772944": {
-        "alias": {},
+        "alias": {
+            "\u043a\u0438\u0441\u0441\u0443": " <@583647391111053323>",
+            "\u043b\u0438\u043d\u0430": " <@658061917394436146>",
+            "\u043c\u0438\u0441\u0441\u0443": " <@1529029241566662746>"
+        },
         "interactions": {
             "hug": {
-                "583647391111053323": 1
+                "583647391111053323": 3,
+                "658061917394436146": 1
             },
             "kiss": {
                 "658061917394436146": 1
@@ -411,7 +419,11 @@
                 "583647391111053323": 1
             },
             "bonk": {
-                "583647391111053323": 1
+                "583647391111053323": 1,
+                "658061917394436146": 1
+            },
+            "pat": {
+                "1529029241566662746": 1
             }
         },
         "perms": "administrator",
