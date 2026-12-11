@@ -5,7 +5,17 @@ async def ping(message, content):
         ping_duration_seconds = (datetime.now(timezone.utc) - message.created_at).total_seconds()
         await message.channel.send(f"Pong! {max(0, int(ping_duration_seconds*1000))} ms")
     if content:
-        await message.channel.send(check_site(content))
+        if not " " in content:
+            await message.channel.send(check_site(content))
+        else:
+            url, success_msg = content.split(" ", maxsplit=1)
+            await message.add_reaction("👍")
+            await monitor_website(
+                channel=message.channel,
+                url=url,
+                success_msg=success_msg,
+                interval=300,
+            )
 
 import socket
 from urllib.parse import urlparse
@@ -99,3 +109,31 @@ def check_site(url: str, timeout: int = 10) -> str:
         f"└ Final URL: {final_url}"
         f"{notes_block}"
     )
+
+import aiohttp
+import asyncio
+
+async def monitor_website(channel, url, success_msg, interval=300):
+    """
+    Мониторит сайт раз в 5 минут (или другое время в секундах, если указано).
+    При успешном ответе (status < 300) отправляет сообщение в канал.
+    Args:
+        channel: discord.py объект канала (discord.TextChannel)
+        url: URL сайта для мониторинга
+        success_msg: сообщение при успешном ответе (по умолчанию "Сайт доступен")
+    """
+    if not urlparse(url).scheme:
+        url = "https://" + url
+    async with aiohttp.ClientSession() as session:
+        while True:
+            try:
+                async with session.get(url) as response:
+                    if response.status < 300:
+                        return await channel.send(success_msg)
+                    if response.status != 503:
+                        await channel.send(f"Изменился статус код: {response.status}")
+                    print(f"Статус код ответа с {url}: {response.status}")
+                await asyncio.sleep(interval)
+            except Exception as e:
+                print(e)
+                await asyncio.sleep(interval)
