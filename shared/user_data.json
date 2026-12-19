@@ -81,8 +81,9 @@
             "https://www.youtube.com/watch?v=6xjax8I66JE": "KAMNOX - Think Like You (Official Lyric Video)",
             "https://www.youtube.com/watch?v=7ALLEG1pbtk": "Solence - Ghosts [OFFICIAL VIDEO]",
             "https://www.youtube.com/watch?v=AThcMJmiTXI": "Black Veil Brides - Bleeders (Official Music Video)",
-            "https://www.youtube.com/watch?v=VKiqmV4yp3w": "Smash Into Pieces - Bad Vibe (Official Music Video)",
-            "https://www.youtube.com/watch?v=8c3wNJPaYoc": "Smash Into Pieces - Hollow (Official Music Video)"
+            "https://www.youtube.com/watch?v=8c3wNJPaYoc": "Smash Into Pieces - Hollow (Official Music Video)",
+            "https://www.youtube.com/watch?v=iYU9yLtVcUk": "KAMNOX - Parasite (Official Lyric Video)",
+            "https://www.youtube.com/watch?v=CrxJVnKfyPQ": "Bad Vibe"
         },
         "playlists": {
             "melodic electronic": {
@@ -111,8 +112,8 @@
                 "https://www.youtube.com/watch?v=mjlJMEu2pV4": "Smash Into Pieces - Out of Here (Official Lyric Video)",
                 "https://www.youtube.com/watch?v=DOTp5FOVvv4": "Smash Into Pieces - Freight Train (Official Lyric Video)",
                 "https://www.youtube.com/watch?v=Rr_L4r856ac": "Let It All Out",
-                "https://www.youtube.com/watch?v=VKiqmV4yp3w": "Smash Into Pieces - Bad Vibe (Official Music Video)",
-                "https://www.youtube.com/watch?v=YB0N-neZa90": "APOC - Blind Waters (Official Lyric Video)"
+                "https://www.youtube.com/watch?v=YB0N-neZa90": "APOC - Blind Waters (Official Lyric Video)",
+                "https://www.youtube.com/watch?v=CrxJVnKfyPQ": "Bad Vibe"
             },
             "ds": {
                 "https://www.youtube.com/watch?v=WkLO8llyN64": "Nightstep - Shatter Me",
@@ -493,5 +494,6 @@
     "673932712989556756": {},
     "307888626480709632": {},
     "533162405891407892": {},
-    "460061096070348812": {}
+    "460061096070348812": {},
+    "1546950139179044884": {}
 }
