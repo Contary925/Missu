@@ -14,7 +14,9 @@ local_proxy.txt
 
 # Local identities and private keys
 identity.txt
+identity-pq.txt
 **/identity.txt
+**/identity-pq.txt
 *.key
 *.pem
 
