@@ -2,6 +2,7 @@ import json
 import discord
 from classes.user import User
 import functions.call_function
+from private_store.runtime import get_store
 
 async def send_instructions(message) :
     await message.channel.send("Usage: reply add/remove text_to_reply_to = what_to_reply_with")
@@ -92,9 +93,8 @@ async def check_for_replies(message):
     for text in common_responses :
         if text in content:
             await message.channel.send(common_responses[text], allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=False))
-    with open('shared/user_data.json', 'r+') as f:
-        data = json.load(f)
-    if not str(message.author.id) in data:
+    store = get_store()
+    if store.get("discord_users", str(message.author.id)) is None:
         return #no point in checking for responses if the user never even used the bot
     user = User(message.author.id, None) #the name is unimportant at the moment
     responses = user.responses #a dict of text:response pairs

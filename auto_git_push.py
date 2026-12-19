@@ -1,53 +1,67 @@
-import subprocess
+
+import asyncio
+
 from functions.check_owner import check_owner
 from classes.user import User
+
+from private_store.runtime import (
+    get_store,
+    get_autosaver,
+    get_sync_lock,
+)
+from private_store.sync import sync_on_shutdown
+
 
 async def sync_to_github(message, admin_allow=False):
     is_owner = await check_owner(message)
     is_admin = User(message.author.id).perms == "administrator"
+
     if not (is_owner or (admin_allow and is_admin)):
         return False
+
     try:
-        await message.channel.send("Uploading to GitHub...")
-        subprocess.run(["git", "add", "."], check=True)
-        result = subprocess.run(
-            ["git", "diff", "--cached", "--quiet"],
-            capture_output=True
-        )
-        if result.returncode == 0:
-            await message.channel.send(
-                "Nothing to commit. Working tree is up to date."
-            )
-        elif result.returncode == 1:
-            subprocess.run(
-                [
-                    "git",
-                    "commit",
-                    "-m",
-                    "Auto-commit on bot shutdown",
-                ],
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-        else:
-            raise subprocess.CalledProcessError(
-                result.returncode,
-                result.args,
-                output=result.stdout,
-                stderr=result.stderr,
-            )
-        subprocess.run(
-            ["git", "push", "origin", "main"],
-            check=True,
-            capture_output=True,
-            text=True,
-        )
-        await message.channel.send("Uploaded successfully!")
-        return True
-    except subprocess.CalledProcessError as e:
-        error = e.stderr or e.stdout or str(e)
         await message.channel.send(
-            f"Git sync failed with error:\n```text\n{error[:1500]}\n```"
+            "Saving private data and uploading to GitHub..."
         )
+
+        store = get_store()
+        autosaver = get_autosaver()
+
+        async with get_sync_lock():
+            try:
+                # Stop periodic writes and perform a final save.
+                await autosaver.stop()
+
+                # Synchronize encrypted vault and other Git changes.
+                sync_ok = await asyncio.to_thread(
+                    sync_on_shutdown
+                )
+
+            finally:
+                # Resume periodic saving while the bot keeps running.
+                autosaver.start()
+
+        if not sync_ok:
+            await message.channel.send(
+                "GitHub synchronization failed. "
+                "Local encrypted data is preserved."
+            )
+            return False
+
+        await message.channel.send(
+            "Uploaded successfully!"
+        )
+        return True
+
+    except Exception as e:
+        print(f"Git synchronization failed: {e}")
+
+        try:
+            await message.channel.send(
+                "Git synchronization failed. "
+                "Local data has not been discarded."
+            )
+        except Exception:
+            pass
+
         return False
