@@ -6,23 +6,35 @@ dist/
 wheels/
 *.egg-info
 
-#Special sensitive info
-ID.py
+# Private local configuration
+shared/ID.py
+cookies.txt
+local_proxy.txt
+.local_proxy.txt
+
+# Local identities and private keys
+identity.txt
+**/identity.txt
+*.key
+*.pem
+
+# Private store runtime files
+private_store/.vault.age.lock
+private_store/.private-store-*
 
 # Virtual environments
 .venv
 .env
 .missu
 
-#cookie files
-cookies.txt
-
-#proxy config
-local_proxy.txt
-.local_proxy.txt.swp
-
 #cache files
 temp_cache.webm.part
 
 #termux config
 prio.sh
+
+# Legacy plaintext user data
+shared/user_data.json
+
+# Local encrypted backups
+private_store/*.bak

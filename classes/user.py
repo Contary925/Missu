@@ -1,8 +1,7 @@
 import discord
-import json
+
 from classes.gif import Gif
-import threading #these methods repeatedly access one file, so it makes sense to secure work with them
-USER_DATA_LOCK = threading.Lock()
+from private_store.runtime import get_store
 
 class User():
 
@@ -13,14 +12,15 @@ class User():
         self.load()
 
     def read_data(self) -> dict:
-        with USER_DATA_LOCK:
-            with open('shared/user_data.json', 'r+') as f:
-                data = json.load(f)
-            if not self.id in data: #that's a new user! need to initialize data here
-                data[self.id] = {}
-                with open('shared/user_data.json', 'w') as f:
-                    json.dump(data, f, indent=4)
-        return data[self.id]
+        store = get_store()
+        data = store.get("discord_users", self.id, {})
+        if not isinstance(data, dict):
+            raise TypeError(
+                f"Invalid user data for Discord ID {self.id}"
+            )
+        if not data:
+            store.set("discord_users", self.id, data)
+        return data
 
     def load(self):
         self.alias = self.data.get('alias', {})
@@ -35,15 +35,31 @@ class User():
         self.gamble_lists = self.data.get('gamble_lists', {})
         self.full_command_alias = self.data.get('full_command_alias', {})
 
-    def data_update(self, key, value): 
-        with USER_DATA_LOCK:
-            with open('shared/user_data.json', 'r+') as f:
-                data = json.load(f)
-            data[self.id][key] = value
-            with open('shared/user_data.json', 'w') as f:
-                json.dump(data, f, indent=4)
-        self.data[key] = value #make sure all of the data fields are up to date - data_update is responsible for this
-        self.load() #ensures every data field is up to date
+    def data_update(self, key, value):
+        store = get_store()
+        store.update_field(
+            "discord_users",
+            self.id,
+            key,
+            value,
+        )
+
+        self.data = store.get("discord_users", self.id, {})
+        self.load()
+
+
+    def _mutate_data(self, key, mutator, default=None):
+        store = get_store()
+        result = store.mutate_field(
+            "discord_users",
+            self.id,
+            key,
+            mutator,
+            default=default,
+        )
+        self.data = store.get("discord_users", self.id, {})
+        self.load()
+        return result
 
 
     def set_perms(self, access_level):
@@ -53,25 +69,23 @@ class User():
         return 1
 
     def clear_favlist(self) -> dict:
-        self.data_update("favlist", {})
+        self._mutate_data("favlist", lambda favlist: {})
 
     def add_to_favlist(self, song: dict):
-        if song["url"] in self.favlist:
-            return 0
-        favlist = self.favlist
-        favlist[song["url"]] = song["title"]
-        self.data_update("favlist", favlist)
-        return 1
+        def add(favlist):
+            if song["url"] in favlist:
+                return 0
+            favlist[song["url"]] = song["title"]
+            return 1
+        return self._mutate_data("favlist", add, default={})
 
     def remove_from_favlist(self, index: int) -> str:
-        favlist = self.favlist
-        if index > len(favlist) or index < 1:
-            return 'Song with index not found'
-        url = list(favlist)[index-1]
-        name = favlist[url]
-        del favlist[url]
-        self.data_update("favlist", favlist)
-        return name
+        def remove(favlist):
+            if index > len(favlist) or index < 1:
+                return 'Song with index not found'
+            url = list(favlist)[index - 1]
+            return favlist.pop(url)
+        return self._mutate_data("favlist", remove, default={})
 
     def show_favlist(self, page=0) -> str:
         if self.favlist == {}:
@@ -87,58 +101,74 @@ class User():
         return result
 
     def add_reaction(self, text, reaction):
-        reactions = self.reactions
-        if text in reactions:
-            return 0 
-        reactions[text] = reaction
-        self.data_update("reactions", reactions)
-        return 1
+        def add(reactions):
+            if text in reactions:
+                return 0
+            reactions[text] = reaction
+            return 1
+        return self._mutate_data("reactions", add, default={})
 
     def add_response(self, text, response):
-        responses = self.responses
-        if text in responses:
-             return 0 
-        responses[text] = response
-        self.data_update("responses", responses)
-        return 1
+        def add(responses):
+            if text in responses:
+                return 0
+            responses[text] = response
+            return 1
+        return self._mutate_data("responses", add, default={})
 
     def delete_reaction(self, text):
-        reactions = self.reactions
-        if not text in reactions:
-            return 0
-        del reactions[text]
-        self.data_update("reactions", reactions)
-        return 1
+        def remove(reactions):
+            if text not in reactions:
+                return 0
+            del reactions[text]
+            return 1
+        return self._mutate_data("reactions", remove, default={})
 
     def delete_response(self, text):
-        responses = self.responses
-        if not text in responses:
-            return 0
-        del responses[text]
-        self.data_update("responses", responses)
-        return 1
+        def remove(responses):
+            if text not in responses:
+                return 0
+            del responses[text]
+            return 1
+        return self._mutate_data("responses", remove, default={})
     
     def update_alias(self, alias_key, alias_value):
-        alias = self.alias
-        alias[alias_key] = alias_value
-        self.data_update("alias", alias)
-        return 1
+        def update(alias):
+            alias[alias_key] = alias_value
+            return 1
+        return self._mutate_data("alias", update, default={})
 
     def add_interaction(self, other, type):
-        interactions = self.interactions
-        if not type in interactions:
-            interactions[type] = {}
-        interactions[type][other.id] = interactions[type].get(other.id, 0) + 1
-        self.data_update("interactions", interactions)
-        return interactions[type][other.id]
+        store = get_store()
+        def increment(interactions):
+            if type not in interactions:
+                interactions[type] = {}
+            if not isinstance(interactions[type], dict):
+                raise TypeError(
+                    f"Invalid interaction data for type: {type}"
+                )
+            interactions[type][other.id] = (
+                interactions[type].get(other.id, 0) + 1
+            )
+            return interactions[type][other.id]
+        result = store.mutate_field(
+            "discord_users",
+            self.id,
+            "interactions",
+            increment,
+            default={},
+        )
+        self.data = store.get("discord_users", self.id, {})
+        self.load()
+        return result
     
     def delete_alias(self, alias_key):
-        alias = self.alias
-        if alias_key in alias:
-            del alias[alias_key] 
-            self.data_update("alias", alias)
+        def remove(alias):
+            if alias_key not in alias:
+                return 0
+            del alias[alias_key]
             return 1
-        return 0
+        return self._mutate_data("alias", remove, default={})
 
     def check_interaction(self, other, type):
         if not type in self.interactions:
@@ -228,47 +258,54 @@ class User():
         await message.channel.send(embed = embed)
 
     def playlist_create(self, name):
-        name = ' '.join(name.replace(',', ' ').split()) #get rid of commas and double whitespaces if any - 
-        #getting rid of commas may create double whitespaces, so this is necessary
-        playlists = self.playlists
-        if name in playlists:
-            return False
-        playlists[name] = {}
-        self.data_update('playlists', playlists)
-        return True
+        name = ' '.join(name.replace(',', ' ').split())
+        def create(playlists):
+            if name in playlists:
+                return False
+            playlists[name] = {}
+            return True
+        return self._mutate_data("playlists", create, default={})
 
     def playlist_delete(self, name):
-        playlists = self.playlists
-        if name not in playlists:
-            return False
-        del playlists[name]
-        self.data_update('playlists', playlists)
-        return True
+        def remove(playlists):
+            if name not in playlists:
+                return False
+            del playlists[name]
+            return True
+        return self._mutate_data("playlists", remove, default={})
 
     def add_to_playlist(self, playlist, song):
-        playlists = self.playlists
-        playlists[playlist][song["webpage_url"]] = song["title"]
-        self.data_update('playlists', playlists)
-        return
+        def add(playlists):
+            if playlist not in playlists:
+                raise KeyError(f"Playlist not found: {playlist}")
+            playlists[playlist][song["webpage_url"]] = song["title"]
+        self._mutate_data("playlists", add, default={})
+
 
     def remove_from_playlist(self, playlist, index):
-        playlists = self.playlists
-        song_url = list(playlists[playlist])[index-1]
-        title = playlists[playlist][song_url]
-        del playlists[playlist][song_url]
-        self.data_update('playlists', playlists)
-        return title
+        def remove(playlists):
+            if playlist not in playlists:
+                raise KeyError(f"Playlist not found: {playlist}")
+            songs = playlists[playlist]
+            if index < 1 or index > len(songs):
+                raise IndexError("Song index out of range")
+            song_url = list(songs)[index - 1]
+            title = songs[song_url]
+            del songs[song_url]
+            return title
+        return self._mutate_data("playlists", remove, default={})
+
 
     def set_playlists_visibility(self, value):
         self.data_update("playlists_visibility", value)
 
     def create_full_command_alias(self, key, value):
-        alias = self.full_command_alias
-        alias[key]=value
-        self.data_update("full_command_alias", alias)
+        def create(alias):
+            alias[key] = value
+        self._mutate_data("full_command_alias", create, default={})
 
     def delete_full_command_alias(self, key):
-        alias = self.full_command_alias
-        del alias[key]
-        self.data_update("full_command_alias", alias)
+        def remove(alias):
+            alias.pop(key, None)
+        self._mutate_data("full_command_alias", remove, default={})
         

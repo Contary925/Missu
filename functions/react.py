@@ -1,6 +1,7 @@
 import json
 from classes.user import User
 import functions.call_function
+from private_store.runtime import get_store
 
 async def send_instructions(message) :
     await message.channel.send("Usage: react add/remove text_to_react_to = emoji_to_react_with")
@@ -108,9 +109,8 @@ async def check_for_reactions(message):
     for text in common_reactions:
         if text in content:
             await message.add_reaction(common_reactions[text])
-    with open('shared/user_data.json', 'r+') as f:
-        data = json.load(f)
-    if not str(message.author.id) in data:
+    store = get_store()
+    if store.get("discord_users", str(message.author.id)) is None:
         return #no point in checking for reactions if the user never even used the bot
     user = User(message.author.id, None) #the name is unimportant at the moment
     reactions = user.reactions #a dict of text:reaction pairs
