@@ -44,10 +44,10 @@ This may include:
 - Custom aliases and reactions.
 - Playlists and favourite tracks.
 - Interaction statistics.
-- User-created lists and RPG-related data.
+- User-created lists and RPG-related data, including Path of Steel character saves.
 - AI-related data, where applicable.
 
-Further information about data collection, storage, processing, and deletion is available in the [Privacy Policy](privacy-policy.md).
+Persistent user data, including Path of Steel game saves, is stored in an encrypted private storage system. Further information about data collection, storage, processing, and deletion is available in the [Privacy Policy](privacy-policy.md).
 
 ## 5. Third-Party Services
 

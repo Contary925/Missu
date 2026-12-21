@@ -36,6 +36,7 @@ Missu may store the following information:
 - User-created random selection lists.
 - Bot-specific permission settings.
 - AI-related history, memories, and notes, where applicable.
+- Path of Steel character data and game progress.
 - Other configuration data required by individual features.
 
 ### 2.3 Music and External Content
@@ -79,19 +80,17 @@ The private vault is encrypted using [age encryption](https://github.com/FiloSot
 
 The encryption process uses public recipient keys, while corresponding private identities are kept separately by the storage operator.
 
-The encrypted vault is synchronized with a Git repository configured by the operator.
+Persistent user data stored in this vault includes Path of Steel character saves and game progress.
 
-The encrypted vault and public recipient keys may therefore be accessible as repository files. The vault contents are not stored in plaintext in the repository.
+The encrypted vault is synchronized with a Git repository configured by the operator. The vault contents are encrypted before synchronization and are not stored in plaintext in the repository.
 
 ### 4.2 Other Storage
 
-Not all application data is stored in the encrypted vault.
+Not all application files are stored in the encrypted vault.
 
-Some configuration and game-related files may be stored in ordinary JSON format.
+Certain application configuration files and other non-user-data resources may be stored in ordinary formats, such as JSON.
 
-In particular, Path of Steel game saves may be stored without encryption and may be included in the configured Git synchronization process.
-
-Users should not assume that every piece of information processed by Missu is encrypted.
+This does not change the encrypted storage of persistent user data described in Section 4.1.
 
 ### 4.3 Security Limitations
 
@@ -133,9 +132,9 @@ Song searches may transmit search terms to the Genius API.
 
 The configured GitHub repository may be used to synchronize application data.
 
-Private user data stored in the vault is encrypted before synchronization. Other application files, including certain game saves and configuration files, may be synchronized in plaintext.
+Private user data stored in the PrivateStore vault, including Path of Steel game saves, is encrypted before synchronization.
 
-The visibility of synchronized files depends on the repository's access settings.
+The visibility of repository files depends on the repository's access settings. The encrypted vault does not expose its plaintext contents through the repository.
 
 The Developer does not control the independent privacy practices of these third-party services.
 
@@ -170,6 +169,7 @@ The request may cover:
 - Interaction statistics.
 - Custom aliases and reactions.
 - AI-related data stored by Missu.
+- Path of Steel character data and game progress.
 - Other persistent information associated with the Discord user ID.
 
 Deleting data from Missu does not automatically delete messages, information, or records held by Discord or other third-party services.
