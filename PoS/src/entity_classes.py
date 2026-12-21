@@ -1,7 +1,7 @@
 import json
 import math
 import random
-import copy
+from private_store.runtime import get_store
 with open('PoS/src/skills/jobs.json') as f:
     jobs_info = json.load(f)
 
@@ -388,11 +388,7 @@ class Player(Entity):
             "quests": self.quests,
             "completed_quests": self.completed_quests
         }
-        with open('PoS/saves/saves.json') as f:
-            saves_data = json.load(f)
-        saves_data[self.id] = self.player_data
-        with open('PoS/saves/saves.json', 'w') as f:
-            json.dump(saves_data, f, indent=4)
+        get_store().set("pos_saves", str(self.id), self.player_data)
     def remove_from_inventory(self, item, quantity=1):
         if not item in self.inventory:
             return

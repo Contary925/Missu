@@ -40,3 +40,11 @@ shared/user_data.json
 
 # Local encrypted backups
 private_store/*.bak
+
+# Temporary scripts, such as for file migration
+tempscripts
+
+# PoS user data
+PoS/saves
+PoS/saves/saves.json
+PoS/saves/saves.json.bak

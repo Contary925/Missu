@@ -86,6 +86,32 @@ class PrivateStore:
                 if type(data.get("version")) is not int or data["version"] != 1:
                     raise PrivateStoreError("Unsupported vault schema version")
 
+                # required_categories = (
+                #     "ai_history",
+                #     "user_memory",
+                #     "user_notes",
+                #     "discord_users",
+                #     "pos_saves",
+                # )
+
+                # for category in required_categories:
+                #     if category not in data:
+                #         raise PrivateStoreError(
+                #             f"Missing required vault category: {category}"
+                #         )
+
+                #     if not isinstance(data[category], dict):
+                #         raise PrivateStoreError(
+                #             f"Invalid vault category: {category}"
+                #         )
+
+
+
+
+
+
+
+
                 required_categories = (
                     "ai_history",
                     "user_memory",
@@ -104,6 +130,25 @@ class PrivateStore:
                             f"Invalid vault category: {category}"
                         )
 
+                # Миграция старой схемы
+                if "pos_saves" not in data:
+                    data["pos_saves"] = {}
+                    self._dirty = True
+                elif not isinstance(data["pos_saves"], dict):
+                    raise PrivateStoreError("Invalid vault category: pos_saves")
+
+
+
+
+
+
+
+
+
+
+
+
+
                 self._data = data
 
             else:
@@ -118,6 +163,7 @@ class PrivateStore:
                     "user_memory": {},
                     "user_notes": {},
                     "discord_users": {},
+                    "pos_saves": {},
                 }
 
                 self._dirty = True
