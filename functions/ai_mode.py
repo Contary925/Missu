@@ -1,6 +1,7 @@
 import os
 from dotenv import load_dotenv
 import asyncio
+from classes.user import User
 
 load_dotenv()
 openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -80,49 +81,19 @@ AI_MODELS = [
     "z-ai/glm-5.2:free",
 ]
 
-async def ai_mode(client, message, content):
-    waiting_msg = await message.channel.send('Awaiting response from the model...\nNote: please check important information.')
-    messages = []
-    messages.append({"role": "system", "content": system_prompt})
-    messages.append({"role": "user", "content": content})
-    try:
-        response = await asyncio.wait_for(
-            asyncio.to_thread(
-                openrouter_client.chat.completions.create,
-                model=AI_MODELS[0],
-                extra_body={
-                    "models": AI_MODELS[1:],
-                },
-                messages=messages,
-            ),
-            timeout=120,
-        )
-    except asyncio.TimeoutError:
-        await message.channel.send("No response from the AI received in 120 seconds.")
-        return
-    except Exception as e:
-        print(f"AI error: {e}")
-        await message.channel.send("Error sending a request.")
-        return
+ai_settings_normal = {
+    "task": openrouter_client.chat.completions.create,
+    "model": AI_MODELS[0],
+    "extra_body": {"models": AI_MODELS[1:]},
+    "timeout": 120,
+}
 
-    full_response = f"Response from **{response.model}**:\n\n{response.choices[0].message.content}"
-    await send_long_message(message.channel, full_response)
-    await waiting_msg.delete()
-
-async def ai_mode_deep(client, message, content):
-    waiting_msg = await message.channel.send('Awaiting response from the model...\nNote: please check important information.')
-    messages = []
-    messages.append({"role": "system", "content": system_prompt})
-    messages.append({"role": "user","content": content})
-    try:
-        response = await asyncio.wait_for(
-            asyncio.to_thread(
-                openrouter_client.chat.completions.create,
-                # model="openrouter/free",
-                model="deepseek/deepseek-v3.2",
-                extra_body={
-                    "models": ["deepseek/deepseek-v3.2"],
-                     "tools": [
+ai_settings_deep = {
+    "task": openrouter_client.chat.completions.create,
+    "model": "deepseek/deepseek-v3.2",
+    "extra_body": {
+        "models": ["deepseek/deepseek-v3.2"],
+        "tools": [
                 {
                     "type": "openrouter:web_search",
                     "parameters": {
@@ -134,19 +105,46 @@ async def ai_mode_deep(client, message, content):
                     },
                 }
             ],
-                },
+        },
+    "timeout": 180,
+}
+
+async def ai_deep(client, message, content):
+    await ai_mode(client, message, content, mode="deep")
+
+async def ai_mode(client, message, content, mode = "normal"):
+    waiting_msg = await message.channel.send('Awaiting response from the model...\nNote: please check important information.')
+    user = User(message.author.id)
+    dialogue_name = user.default_ai_dialogue
+    messages = []
+    messages.append({"role": "system", "content": system_prompt})
+    for msg in user.ai_dialogues.Get(dialogue_name, []):
+        messages.append(msg)
+    messages.append({"role": "user", "content": content})
+    match mode:
+        case "deep":
+            settings = ai_settings_deep
+        case _:
+            settings = ai_settings_normal
+    try:
+        response = await asyncio.wait_for(
+            asyncio.to_thread(
+                settings["task"],
+                model=settings["model"],
+                extra_body=settings["extra_body"]
                 messages=messages,
             ),
-            timeout=180,
+            timeout=settings["timeout"],
         )
     except asyncio.TimeoutError:
-        await message.channel.send("No response from the AI received in 180 seconds.")
+        await message.channel.send(f"No response from the AI received in {settings["timeout"]} seconds.")
         return
     except Exception as e:
-        print(f"AI error: {e}")
         await message.channel.send("Error sending a request.")
         return
-    
+    else:
+        user.add_message_to_ai_dialogue(dialogue_name, {"role": "user", "content": content})
+        user.add_message_to_ai_dialogue(dialogue_name, {"role": f"ai model - {response.model}", "content": response.choices[0].message.content})
     full_response = f"Response from **{response.model}**:\n\n{response.choices[0].message.content}"
     await send_long_message(message.channel, full_response)
     await waiting_msg.delete()
