@@ -2,6 +2,7 @@
 import functions.call_function
 
 
+
 async def help(client, message, content):
     new_content = "help_" + content.strip().lower()
     called = await functions.call_function.call_function(
@@ -12,38 +13,43 @@ async def help(client, message, content):
         text = """# Hello! I'm **Missu**, Kissu's personal Discord bot, written with discord.py.
 Use **uwu** (or **уву**) as the command prefix.
 
-**Music:** `play`, `pause`, `resume`, `skip`, `stop`, `queue`, `push`, `playnum`, `shuffle`, `repeat`, `link`.
+**AI Assistant:** persistent AI conversations, multiple dialogues, automatic context management and research mode.
+→ `uwu help ai`
+
+**Music:** `play`, `pause`, `resume`, `skip`, `stop`, `queue`, `push`, `playnum`, `shuffle`, `repeat`, `link`, `np`, `pin`, `unpin`.
 → `uwu help music`
 
-**Playlists & favlist:** save, organize and play your music.
+**Playlists & favlist:** save, organize, share and play your music collections.
 → `uwu help playlists` | `uwu help favlist`
 
 **Lyrics:** search for song lyrics using Genius.
 → `uwu help lyrics`
 
-**AI:** chat with AI models or use DeepSeek with web search.
-→ `uwu help ai`
-
 **Interactions:** `hug`, `kiss`, `pat`, `bite`, `boop`, `spank`, `lick`, `bonk`.
 → `uwu help interactions`
 
-**Aliases:** create personal shortcuts for mentions.
+**Personal aliases:** create shortcuts for user mentions.
 → `uwu help alias`
 
 **GIFs:** view and manage interaction GIFs.
 → `uwu help gifs`
 
-**Reactions & replies:** automatic reactions and responses to messages.
+**Reactions & replies:** configure automatic reactions and replies to messages.
 → `uwu help react` | `uwu help reply`
 
-**Misc:** `ping`, `choose`, `gamba`, `gamble`, `f`.
+**Miscellaneous:** `ping`, `choose`, `gamba`, `gamble`, `f`.
 → `uwu help misc`
 
 **Administration:** `perms`, `reboot`, `gitpush`, `shutdown`.
 → `uwu help admin`
 
-Use **uwu help [category]** to learn more about a command category."""
+**Custom command aliases:** create personal shortcuts for complete commands.
+→ `uwu commandalias`
+
+Use **uwu help [category]** to learn more about a command category.
+Use **uwu help** to return to this page."""
         await message.channel.send(text)
+
 
 
 async def help_alias(message):
@@ -225,14 +231,72 @@ Missu attempts to retrieve the lyrics automatically. If that fails, a link to th
     await message.channel.send(text)
 
 
-async def help_ai(message):
-    text = """# Chat with AI models!
-1. `uwu ai [prompt]` (or `uwu ии [prompt]`) — send a prompt to an AI model.
-2. `uwu ai_deep [prompt]` (or `uwu deepseek [prompt]`) — ask DeepSeek with web search enabled.
-   You can also use `uwu дипсик`.
 
-AI responses may take some time. Always verify important information and be careful with links provided by AI."""
+async def help_ai(message):
+    text = """# AI Assistant
+
+Missu provides two AI modes with separate purposes.
+
+## 1. Normal AI
+
+`uwu ai [prompt]` (or `uwu ии [prompt]`)
+
+Use this mode for:
+- Everyday questions and explanations.
+- Programming and technical assistance.
+- Calculations and brainstorming.
+- General conversation.
+
+## 2. Deep AI — Research Mode
+
+`uwu deepseek [prompt]` (or `uwu дипсик [prompt]`)
+
+Use this mode when you need:
+- Web research and source verification.
+- Current or version-dependent information.
+- Research into niche topics, games and obscure mechanics.
+- Official documentation, item statistics and technical details.
+- Answers supported by external sources.
+
+Deep AI has access to web search and is instructed to verify information rather than rely solely on its internal knowledge.
+
+Research may take longer than a normal AI response. Search availability, source quality and the amount of information found may vary.
+
+## 3. Managing conversations
+
+Normal AI conversations are saved separately for each user.
+
+**Available commands:**
+
+- `uwu ai ask [prompt]` — send a message to the current dialogue.
+- `uwu ai clear` — clear the current dialogue.
+- `uwu ai view` — view the current dialogue.
+- `uwu ai browse` — list your saved dialogues.
+- `uwu ai switch [name]` — select or create a dialogue with the specified name.
+
+You can use `uwu ai [prompt]` directly without the `ask` subcommand.
+
+### Conversation history
+
+- Dialogues are stored persistently.
+- The selected dialogue is remembered.
+- Long histories are automatically compressed when they approach the context limit.
+- Older messages are summarized while recent messages are preserved.
+- The summary is stored in the dialogue history and can be inspected using `uwu ai view`.
+- History viewing supports pagination. It opens at the newest page and provides buttons to navigate through older and newer messages.
+
+The displayed history size is an estimate, not an exact tokenizer count.
+
+### Important notes
+
+- Normal AI and Deep AI are different modes. Use `uwu deepseek` when external research is needed.
+- AI-generated answers can still contain mistakes. Verify critical information.
+- Deep AI searches when required, but search results may be incomplete or unavailable.
+- Previous conversation summaries preserve context, but should not be treated as independent evidence.
+
+AI responses may take some time. Very long responses are automatically split into multiple Discord messages."""
     await message.channel.send(text)
+
 
 
 async def help_misc(message):
