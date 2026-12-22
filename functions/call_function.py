@@ -22,7 +22,7 @@ from functions.press_F import press_F
 from functions.music.playlists import playlist, playlist_default
 from functions.music.find_lyrics import find_lyrics
 from functions.music.get_link import get_link
-from functions.ai_mode import ai_mode
+from functions.ai_mode import ai_mode, ai_deep
 from functions.reboot import reboot
 from functions.gamba import choose
 from functions.full_command_alias import full_command_alias
@@ -98,6 +98,7 @@ function_map: dict[str, Callable] = {
 
     # AI and lyrics
     "ai": ai_mode,
+    "deepseek": ai_deep,
     "lyrics": find_lyrics,
 
     # Miscellaneous
@@ -180,6 +181,8 @@ function_alias: dict[str, str] = {
     "чтоиграет": "now_playing",
     "пин": "pin",
     "ии": "ai",
+    "дипсик": "ai_deep",
+    "deepseek": "deepseek",
     "текст": "lyrics",
     "ссылка": "link",
     "gamble": "choose",

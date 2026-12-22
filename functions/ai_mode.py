@@ -111,6 +111,9 @@ ai_settings_deep = {
     "timeout": 180,
 }
 
+async def ai_deep(client, message, content):
+    await make_ai_call(client, message, content, mode="deep")
+
 async def ai_mode(client, message, content):
     COMMANDS = {
         "ask": make_ai_call,
