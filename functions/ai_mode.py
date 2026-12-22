@@ -136,11 +136,14 @@ async def make_ai_call(client, message, content, mode = "normal"):
     waiting_msg = await message.channel.send('Awaiting response from the model...\nNote: please check important information.')
     user = User(message.author.id)
     dialogue_name = user.selected_ai_dialogue
-    messages = []
-    messages.append({"role": "system", "content": system_prompt})
-    for msg in user.ai_dialogues.get(dialogue_name, []):
-        messages.append(msg)
-    messages.append({"role": "user", "content": content})
+    history, healthy = await history_size_check(message, user, dialogue_name, content)
+    if not healthy:
+        return
+    messages = [
+        {"role": "system", "content": system_prompt},
+        *history,
+        {"role": "user", "content": content},
+    ]
     match mode:
         case "deep":
             settings = ai_settings_deep
@@ -216,3 +219,34 @@ async def send_long_message(channel, text, limit=1900):
             chunk = text[:split_at]
             text = text[split_at:].lstrip("\n")
         await channel.send(chunk)
+
+async def history_size_check(message, user, dialogue_name, content):
+    history = user.ai_dialogues.get(dialogue_name, [])
+    history_status = check_dialogue_history(
+        history,
+        additional_content=content,
+    )
+    if history_status["needs_compression"]:
+        print(
+            f"Dialogue {dialogue_name}: "
+            f"{history_status['estimated_tokens']} estimated tokens. "
+            "Starting summarization."
+        )
+        compressed = await summarize_dialogue_history(
+            user,
+            dialogue_name,
+            additional_content=content,
+        )
+        history = user.ai_dialogues.get(dialogue_name, [])
+        if not compressed:
+            remaining_status = check_dialogue_history(
+                history,
+                additional_content=content,
+            )
+            if remaining_status["needs_compression"]:
+                await message.channel.send(
+                    "Dialogue history is too large and could not be summarized. "
+                    "Please try again later."
+                )
+                return [], False
+    return history, True

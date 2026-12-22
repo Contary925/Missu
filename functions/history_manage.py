@@ -1,11 +1,19 @@
-from functions.ai_mode import AI_MODELS, openrouter_client
 from classes.user import User
 import asyncio
+from dotenv import load_dotenv
+import os
+load_dotenv()
+openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
+from openai import OpenAI
+openrouter_client = OpenAI(
+    base_url="https://openrouter.ai/api/v1",
+    api_key=openrouter_api_key,
+)
 
 MAX_HISTORY_TOKENS = 12_000
 TARGET_HISTORY_TOKENS = 7_000
 RECENT_HISTORY_TOKENS = 4_500
-AI_SUMMARIZER_MODEL = AI_MODELS[0]
+AI_SUMMARIZER_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
 AI_SUMMARIZER_TIMEOUT = 60
 
 def estimate_message_tokens(message: dict) -> int:
@@ -40,6 +48,7 @@ async def summarize_dialogue_history(
     user: User,
     dialogue_name: str,
     model: str = AI_SUMMARIZER_MODEL,
+    additional_content: str = "",
 ) -> bool:
     """
     Summarizes the old part of a dialogue and preserves recent messages.
@@ -59,6 +68,8 @@ async def summarize_dialogue_history(
         estimate_message_tokens(message)
         for message in history_snapshot
     )
+
+    total_tokens += max(1, len(additional_content) // 3)
 
     if total_tokens <= MAX_HISTORY_TOKENS:
         return False
@@ -127,6 +138,7 @@ Return only the summary.
                     },
                     *old_messages,
                 ],
+                max_tokens=2500,
             ),
             timeout=AI_SUMMARIZER_TIMEOUT,
         )
