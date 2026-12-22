@@ -109,7 +109,7 @@ ai_settings_deep = {
     "timeout": 180,
 }
 
-async def ai_deep(client, message, content):
+async def ai_mode_deep(client, message, content):
     await ai_mode(client, message, content, mode="deep")
 
 async def ai_mode(client, message, content, mode = "normal"):
@@ -131,7 +131,7 @@ async def ai_mode(client, message, content, mode = "normal"):
             asyncio.to_thread(
                 settings["task"],
                 model=settings["model"],
-                extra_body=settings["extra_body"]
+                extra_body=settings["extra_body"],
                 messages=messages,
             ),
             timeout=settings["timeout"],
