@@ -89,7 +89,7 @@ async def summarize_dialogue_history(
 
     # Avoid starting the preserved section with an assistant message.
     while (
-        recent_start > 0
+        0 < recent_start < len(history_snapshot)
         and history_snapshot[recent_start].get("role") == "assistant"
     ):
         recent_start -= 1
