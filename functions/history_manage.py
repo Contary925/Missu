@@ -138,32 +138,56 @@ async def summarize_dialogue_history(
         int(summary_budget * SUMMARY_BUDGET_FACTOR),
     )
 
+    
     summarization_prompt = """
 You are a conversation-history summarizer.
 
-Create a compact summary of the conversation that will be used
-as context for another AI model.
+Your task is to create a concise, factual summary of the
+conversation for use as context by another AI assistant.
 
-Preserve information that may be important in future messages:
+The summary must preserve useful knowledge from the conversation,
+NOT reproduce the process by which the conversation happened.
 
-- Facts, names, dates, numbers and URLs.
+PRIORITIZE:
+- Confirmed facts, names, dates, numbers and URLs.
 - User preferences, requirements and constraints.
 - Technical details, code-related decisions and configurations.
+- Conclusions and answers that were actually established.
 - Decisions already made and their reasoning.
-- Completed tasks and unresolved problems.
-- Questions that still require an answer.
+- Completed tasks and unresolved questions.
+- Corrections made by the user to previous inaccurate answers.
 
-Rules:
-- Do not invent or infer missing information.
-- Clearly distinguish confirmed facts from assumptions.
-- Remove repetition, small talk and irrelevant details.
-- Preserve exact technical identifiers and values.
-- Prioritize information needed to continue the conversation.
-- Be concise, but do not discard important context.
-- Fit the summary within the available token budget.
+STRICTLY EXCLUDE:
+- Internal reasoning, chain-of-thought and self-talk.
+- Statements about the assistant's internal search process.
+- Search queries and lists of tool calls.
+- Raw JSON tool arguments and tool invocation payloads.
+- Intermediate attempts, failed searches and repetitive actions.
+- Generic conversational filler and apologies.
+- Unverified claims presented as established facts.
+
+IMPORTANT:
+- Preserve the actual subject and purpose of the discussion.
+- Summarize findings, not the steps taken to obtain them.
+- If a question was not answered reliably, explicitly mark it
+  as unresolved.
+- If the assistant gave incorrect information and the user
+  corrected it, preserve the correction.
+- Never turn a sequence of searches into a list of search queries.
+- Do not invent conclusions that were never established.
+- Distinguish confirmed facts from assumptions.
+- Preserve exact technical identifiers and values where relevant.
+- Be concise, but retain information needed to continue the
+  conversation naturally.
+
+OUTPUT FORMAT:
+Write a coherent, structured summary in natural language.
+Use short paragraphs or bullet points where appropriate.
+Do not include tool calls, JSON payloads or internal commentary.
 
 Return only the summary.
 """
+
 
     try:
         response = await asyncio.wait_for(
