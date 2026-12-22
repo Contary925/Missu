@@ -329,4 +329,4 @@ class User():
                 dialogues[dialogue_name] = []
             dialogues[dialogue_name].append(message)
             return True
-        self._mutate_data("ai_dialogues", add_message, default=[])
+        self._mutate_data("ai_dialogues", add_message, default={})
