@@ -35,7 +35,7 @@ class User():
         self.gamble_lists = self.data.get('gamble_lists', {})
         self.full_command_alias = self.data.get('full_command_alias', {})
         self.ai_dialogues = self.data.get('ai_dialogues', {})
-        self.default_ai_dialogue = self.data.get("default_ai_dialogue", "Main")
+        self.selected_ai_dialogue = self.data.get("selected_ai_dialogue", "Main")
 
     def data_update(self, key, value):
         store = get_store()
@@ -318,10 +318,19 @@ class User():
             return True
         self._mutate_data("ai_dialogues", create, default={})
 
-    def set_default_ai_dialogue(self, name):
+    def set_selected_ai_dialogue(self, name):
         if name not in self.ai_dialogues:
             self.ai_dialogues[name] = []
-        self._mutate_data("default_ai_dialogue", name)
+        self._mutate_data("selected_ai_dialogue", name)
+
+    def clear_selected_ai_dialogue(self):
+        dialogues = self.ai_dialogues
+        name = self.selected_ai_dialogue
+        if not name in dialogues:
+            return False
+        dialogues[name] = []
+        self.data_update("ai_dialogues", dialogues)
+        return True
 
     def add_message_to_ai_dialogue(self, dialogue_name, message):
         def add_message(dialogues):

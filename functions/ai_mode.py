@@ -109,10 +109,22 @@ ai_settings_deep = {
     "timeout": 180,
 }
 
-async def ai_mode_deep(client, message, content):
-    await ai_mode(client, message, content, mode="deep")
+async def ai_mode(client, message, content):
+    COMMANDS = {
+        "ask": make_ai_call,
+        "clear": clear,
+        "view": view,
+        "switch": switch,
+        "browse": browse,
+    }
+    for command in COMMANDS:
+        if content.casefold() == command or content.casefold().startswith(command + " "):
+            args = content[len(command):].strip()
+            handler = COMMANDS[command]
+            return await handler(client, message, args)
+    return await message.channel.send("Invalid syntax. Usage: uwu ai ask/clear/view/switch/browse.")
 
-async def ai_mode(client, message, content, mode = "normal"):
+async def make_ai_call(client, message, content, mode = "normal"):
     waiting_msg = await message.channel.send('Awaiting response from the model...\nNote: please check important information.')
     user = User(message.author.id)
     dialogue_name = user.default_ai_dialogue
@@ -145,10 +157,44 @@ async def ai_mode(client, message, content, mode = "normal"):
         return
     else:
         user.add_message_to_ai_dialogue(dialogue_name, {"role": "user", "content": content})
-        user.add_message_to_ai_dialogue(dialogue_name, {"role": f"ai model - {response.model}", "content": response.choices[0].message.content})
+        user.add_message_to_ai_dialogue(dialogue_name, {"role": "assistant", "content": response.choices[0].message.content})
     full_response = f"Response from **{response.model}**:\n\n{response.choices[0].message.content}"
     await send_long_message(message.channel, full_response)
     await waiting_msg.delete()
+
+async def clear(client, message, args):
+    user = User(message.author.id)
+    if not user.clear_selected_ai_dialogue():
+        return await message.channel.send("The selected dialogue is missing or corrupted.")
+    return await message.channel.send("Done!")
+
+async def view(client, message, args):
+    user = User(message.author.id)
+    if user.selected_ai_dialogue in user.ai_dialogues:
+        dialogue = user.ai_dialogues[user.selected_ai_dialogue]
+    else:
+        return await message.channel.send("The selected dialogue is missing or corrupted.")
+    if dialogue == []:
+        return await message.channel.send(f"The selected dialogue **{user.selected_ai_dialogue}** is empty!")
+    text = f"Dialogue history: **{user.selected_ai_dialogue}**\n"
+    for msg in dialogue:
+        text += f"\n**{msg["role"]}**:\n_{msg["content"]}_\n"
+    await send_long_message(message.channel, text)
+
+async def browse(client, message, args):
+    user = User(message.author.id)
+    text = f"**{message.author.display_name}**'s AI dialogues:"
+    counter = 0
+    for dialogue in user.ai_dialogues:
+        counter += 1
+        text += f"\n{counter}. _{dialogue}_"
+    await message.channel.send(text)
+
+async def switch(client, message, args):
+    user = User(message.author.id)
+    name = args.strip()
+    user.set_selected_ai_dialogue(name)
+    await message.channel.send(f"Done! Selected ai dialogue set to **{name}**.")
 
 async def send_long_message(channel, text, limit=1900):
     while text:
