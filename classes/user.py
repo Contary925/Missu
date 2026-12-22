@@ -316,7 +316,7 @@ class User():
                 return False
             dialogues[name] = {}
             return True
-        self._mutate_data("ai_dialogues", create, default={})
+        self._mutate_data("ai_dialogues", create, default=[])
 
     def set_selected_ai_dialogue(self, name):
         if name not in self.ai_dialogues:
