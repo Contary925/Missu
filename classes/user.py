@@ -328,7 +328,8 @@ class User():
         name = self.selected_ai_dialogue
         if not name in dialogues:
             return False
-        dialogues[name] = []
+        del dialogues[name]
+        self.set_selected_ai_dialogue("Main")
         self.data_update("ai_dialogues", dialogues)
         return True
 
