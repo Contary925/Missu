@@ -316,7 +316,7 @@ class User():
                 return False
             dialogues[name] = []
             return True
-        self._mutate_data("ai_dialogues", create, default=[])
+        self._mutate_data("ai_dialogues", create, default={})
 
     def set_selected_ai_dialogue(self, name):
         if name not in self.ai_dialogues:
@@ -329,8 +329,8 @@ class User():
         if not name in dialogues:
             return False
         del dialogues[name]
-        self.set_selected_ai_dialogue("Main")
         self.data_update("ai_dialogues", dialogues)
+        self.set_selected_ai_dialogue("Main")
         return True
 
     def add_message_to_ai_dialogue(self, dialogue_name, message):
@@ -339,4 +339,4 @@ class User():
                 dialogues[dialogue_name] = []
             dialogues[dialogue_name].append(message)
             return True
-        self._mutate_data("ai_dialogues", add_message, default=[])
+        self._mutate_data("ai_dialogues", add_message, default={})
