@@ -2,7 +2,7 @@ import os
 from dotenv import load_dotenv
 import asyncio
 from classes.user import User
-
+import discord
 from functions.history_manage import check_dialogue_history, summarize_dialogue_history
 
 load_dotenv()
@@ -13,6 +13,8 @@ openrouter_client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=openrouter_api_key,
 )
+
+HISTORY_PAGE_LIMIT = 1700
 
 system_prompt = """
 IDENTITY AND LANGUAGE:
@@ -179,19 +181,6 @@ async def clear(client, message, args):
         return await message.channel.send("The selected dialogue is missing or corrupted.")
     return await message.channel.send("Done!")
 
-async def view(client, message, args):
-    user = User(message.author.id)
-    if user.selected_ai_dialogue in user.ai_dialogues:
-        dialogue = user.ai_dialogues[user.selected_ai_dialogue]
-    else:
-        return await message.channel.send("The selected dialogue is missing or corrupted.")
-    if dialogue == []:
-        return await message.channel.send(f"The selected dialogue **{user.selected_ai_dialogue}** is empty!")
-    text = f"Dialogue history: **{user.selected_ai_dialogue}**\n"
-    for msg in dialogue:
-        text += f"\n**{msg["role"]}**:\n_{msg["content"]}_\n"
-    await send_long_message(message.channel, text)
-
 async def browse(client, message, args):
     user = User(message.author.id)
     text = f"**{message.author.display_name}**'s AI dialogues:"
@@ -259,3 +248,118 @@ async def history_size_check(message, user, dialogue_name, content):
         )
         return [], False
     return history, True
+
+
+def build_history_pages(history):
+    """Splits dialogue history into Discord-sized pages."""
+    pages = []
+    current_page = ""
+    for index, msg in enumerate(history, start=1):
+        role = msg.get("role", "unknown")
+        content = str(msg.get("content", ""))
+        entry = f"\n**{index}. {role}**:\n{content}\n"
+        # Split exceptionally long individual messages.
+        while len(entry) > HISTORY_PAGE_LIMIT:
+            available = HISTORY_PAGE_LIMIT - len(current_page)
+            if available <= 0:
+                pages.append(current_page)
+                current_page = ""
+                continue
+            chunk = entry[:available]
+            entry = entry[available:]
+            current_page += chunk
+            pages.append(current_page)
+            current_page = ""
+        if len(current_page) + len(entry) > HISTORY_PAGE_LIMIT:
+            pages.append(current_page)
+            current_page = ""
+        current_page += entry
+    if current_page:
+        pages.append(current_page)
+    return pages or ["The dialogue is empty."]
+
+class HistoryView(discord.ui.View):
+    def __init__(self, pages, history_status):
+        super().__init__(timeout=180)
+        self.pages = pages
+        self.history_status = history_status
+        # Start with the newest page.
+        self.current_page = len(pages) - 1
+        self.update_buttons()
+    def update_buttons(self):
+        self.first_page.disabled = self.current_page == 0
+        self.previous_page.disabled = self.current_page == 0
+        self.next_page.disabled = (
+            self.current_page >= len(self.pages) - 1
+        )
+    def get_content(self):
+        estimated = self.history_status["estimated_tokens"]
+        limit = self.history_status["limit"]
+        percentage = estimated / limit * 100 if limit else 0
+
+        return (
+            f"**Dialogue history: {self.dialogue_name}**\n"
+            f"Page {self.current_page + 1} / {len(self.pages)}\n"
+            f"History size: **{estimated:,} / {limit:,} tokens** "
+            f"({percentage:.1f}%)\n"
+            f"{'─' * 30}\n"
+            f"{self.pages[self.current_page]}"
+        )
+    @discord.ui.button(
+        label="⏮️",
+        style=discord.ButtonStyle.secondary,
+    )
+    async def first_page(self, interaction, button):
+        self.current_page = 0
+        self.update_buttons()
+        await interaction.response.edit_message(
+            content=self.get_content(),
+            view=self,
+        )
+    @discord.ui.button(
+        label="◀️",
+        style=discord.ButtonStyle.primary,
+    )
+    async def previous_page(self, interaction, button):
+        if self.current_page > 0:
+            self.current_page -= 1
+
+        self.update_buttons()
+        await interaction.response.edit_message(
+            content=self.get_content(),
+            view=self,
+        )
+    @discord.ui.button(
+        label="▶️",
+        style=discord.ButtonStyle.primary,
+    )
+    async def next_page(self, interaction, button):
+        if self.current_page < len(self.pages) - 1:
+            self.current_page += 1
+
+        self.update_buttons()
+        await interaction.response.edit_message(
+            content=self.get_content(),
+            view=self,
+        )
+
+async def view(client, message, args):
+    user = User(message.author.id)
+    dialogue_name = user.selected_ai_dialogue
+    dialogue = user.ai_dialogues.get(dialogue_name)
+    if not isinstance(dialogue, list):
+        return await message.channel.send(
+            "The selected dialogue is missing or corrupted."
+        )
+    if not dialogue:
+        return await message.channel.send(
+            f"The selected dialogue **{dialogue_name}** is empty!"
+        )
+    history_status = check_dialogue_history(dialogue)
+    pages = build_history_pages(dialogue)
+    view = HistoryView(pages, history_status)
+    view.dialogue_name = dialogue_name
+    await message.channel.send(
+        content=view.get_content(),
+        view=view,
+    )
