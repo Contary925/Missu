@@ -223,31 +223,71 @@ If music is already playing, saved songs will be added to the queue."""
     await message.channel.send(text)
 
 
+
 async def help_playlists(message):
     text = """# Create and manage playlists!
-**Your playlists:**
-- `uwu playlist create [name]` / `delete [name]` — create or delete a playlist.
-- `uwu playlist add [name] [source]` — add songs from YouTube search, video or playlist links. Use `np` for the currently playing song. Alias: `+`.
-- `uwu playlist remove [name] [index]` — remove a song. Alias: `-`.
-- `uwu playlist show [name]` — view a playlist.
-- `uwu playlist showall` — list your playlists.
-- `uwu playlist play [name]` / `push [name]` — add songs to the queue or its front. Add `-s` to shuffle.
 
-**Other users' playlists:**
-- `uwu playlist browse [@user]` — view their playlists. Add `= [playlist name]` to view a specific one.
-- `uwu playlist copy [@user] = [playlist name]` — copy a playlist. Add `AS [new name]` to rename your copy.
-- Personal aliases can replace user mentions.
+Your playlists are personal collections of YouTube songs.
 
-**Visibility:**
-- `uwu playlist visibility on` / `off` — allow or deny access to your playlists and favlist.
-- Disabled by default. Other users cannot browse or copy your collections without permission.
+## Managing your playlists
 
-**Default playlist:**
-- `uwu playlistdefault set [name]` (or `uwu pld set [name]`) — choose your default playlist.
-- Use `uwu playlistdefault [command]` to omit its name in supported commands, e.g. `play`, `show`, `add`.
+- `uwu playlist create [name]` — create a playlist.
+- `uwu playlist delete [name]` — delete a playlist.
+- `uwu playlist add [name] [source]` — add songs from a YouTube search, video link or playlist link.
+- `uwu playlist add [name] np` — add the currently playing song.
+- `uwu playlist remove [name] [index]` — remove a song by its index.
+- `uwu playlist show [name]` — view a playlist. Long playlists support pagination.
+- `uwu playlist showall` — list all your playlists.
 
-Playlists are personal to each user. Copying never modifies the original."""
+Aliases:
+- `+` = `add`
+- `-` = `remove`
+
+## Playing playlists
+
+- `uwu playlist play [name]` — add a playlist to the music queue.
+- `uwu playlist play [name] -s` — shuffle its songs.
+- `uwu playlist push [name]` — add a playlist to the front of the queue.
+- `uwu playlist pin [name]` — add a playlist as pinned songs, giving it priority over regular queued songs.
+- `uwu playlist play many [name 1], [name 2]` — play multiple playlists in sequence.
+- `uwu playlist play many [name 1], [name 2] -s` — shuffle the combined songs.
+
+## Other users' playlists
+
+You can browse and copy another user's playlists if they have enabled visibility.
+
+- `uwu playlist browse [@user]` — list their playlists.
+- `uwu playlist browse [@user] = [playlist name]` — view a specific playlist.
+- `uwu playlist copy [@user] = [playlist name]` — copy a playlist.
+- `uwu playlist copy [@user] = [playlist name] AS [new name]` — copy it under a different name.
+
+Personal aliases can be used instead of user mentions.
+
+Copying creates an independent collection. Changes to your copy do not affect the original playlist.
+
+## Visibility
+
+- `uwu playlist visibility on` — allow other users to browse and copy your playlists and view your favlist.
+- `uwu playlist visibility off` — disable access to your collections.
+
+Visibility is disabled by default.
+
+## Default playlist
+
+- `uwu playlistdefault set [name]` — set your default playlist.
+- `uwu pld set [name]` — alias for the command above.
+- `uwu playlistdefault [command]` — use your default playlist without specifying its name.
+
+For example:
+- `uwu playlistdefault add [source]`
+- `uwu playlistdefault show`
+- `uwu playlistdefault play`
+
+Your default playlist must already exist.
+
+**Note:** If music is already playing, playlist songs are added to the queue rather than interrupting the current track."""
     await message.channel.send(text)
+
 
 
 async def help_lyrics(message):

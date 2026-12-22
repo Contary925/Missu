@@ -5,7 +5,7 @@ class Queue():
         self.songs = []
         self.current_song = None
     def add(self, song):
-        self.songs.append(song)
+        self.insert(len(self.songs), song)
     def next(self):
         if self.songs:
             return self.songs.pop(0)

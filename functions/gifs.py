@@ -21,11 +21,11 @@ async def gif_add(client, message, content):
     gif = Gif(client, message, type, url)
     await gif.check()
 
-async def gif_list(client, message, content) :
-    type = content
-    if not type in ["hug", "pat", "kiss", "bite"] :
+async def gif_list(client, message, content):
+    gif_type = content.strip().lower()
+    if gif_type not in ["hug", "pat", "kiss", "bite", "lick", "bonk"]:
         return await message.channel.send("Wrong gif type!")
-    gif = Gif(client, message, type, None)
+    gif = Gif(client, message, gif_type, None)
     await gif.list()
 
 async def gif_remove(client, message, content):

@@ -211,7 +211,7 @@ function_alias: dict[str, str] = {
     "help_ru_взаимодействия": "help_ru_interactions",
     "help_ru_гиф": "help_ru_gifs",
     "help_ru_коммандалиасы": "help_ru_commandalias",
-    "уву помощь командные_алиасы": "help_ru_commandalias",
+    "help_ru_командные_алиасы": "help_ru_commandalias",
     "help_ru_пос": "help_ru_pos",
     "help_ru_pos": "help_ru_pos",
     "help_ru_путь_стали": "help_ru_pos",
