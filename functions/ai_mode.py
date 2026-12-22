@@ -118,7 +118,7 @@ async def ai_mode(client, message, content, mode = "normal"):
     dialogue_name = user.default_ai_dialogue
     messages = []
     messages.append({"role": "system", "content": system_prompt})
-    for msg in user.ai_dialogues.Get(dialogue_name, []):
+    for msg in user.ai_dialogues.get(dialogue_name, []):
         messages.append(msg)
     messages.append({"role": "user", "content": content})
     match mode:
