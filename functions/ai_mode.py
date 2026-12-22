@@ -5,7 +5,10 @@ from classes.user import User
 import discord
 from functions.history_manage import check_dialogue_history, summarize_dialogue_history
 
-load_dotenv()
+load_dotenv(
+    dotenv_path=os.path.join(os.getcwd(), ".env"),
+    override=True,
+)
 openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
 
 from openai import OpenAI

@@ -5,7 +5,10 @@ from pathlib import Path
 from shared.intents import intents
 
 def log_in():
-    load_dotenv(dotenv_path=Path.cwd() / ".env")
+    load_dotenv(
+        dotenv_path=Path.cwd() / ".env",
+        override=True,
+    )
     client = discord.Client(intents=intents)
     api_key = os.environ.get("DISCORD_TOKEN")
     if not api_key:

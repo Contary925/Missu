@@ -4,7 +4,10 @@ import asyncio
 from dotenv import load_dotenv
 import os
 
-load_dotenv()
+load_dotenv(
+    dotenv_path=os.path.join(os.getcwd(), ".env"),
+    override=True,
+)
 openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
 
 from openai import OpenAI
