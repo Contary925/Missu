@@ -320,7 +320,7 @@ class User():
 
     def set_selected_ai_dialogue(self, name):
         if name not in self.ai_dialogues:
-            self.ai_dialogues[name] = []
+            self.create_ai_dialogue(name)
         self.data_update("selected_ai_dialogue", name)
 
     def clear_selected_ai_dialogue(self):
