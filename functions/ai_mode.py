@@ -3,10 +3,12 @@ from dotenv import load_dotenv
 import asyncio
 from classes.user import User
 
+from functions.history_manage import check_dialogue_history, summarize_dialogue_history
+
 load_dotenv()
 openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
-from openai import OpenAI
 
+from openai import OpenAI
 openrouter_client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=openrouter_api_key,
