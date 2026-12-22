@@ -142,57 +142,37 @@ Missu sends the configured response when a message contains the specified text."
 
 
 async def help_music(message):
-    text = """# Play music from YouTube!
+    text = """# YouTube Music
 
-You must be in a voice channel to use music commands. If music is already playing, new songs are added to the queue.
+Join a voice channel before using music commands. New songs are queued if playback is active.
 
-## Playback
+**Playback**
+- `play [source]` — play a YouTube search, video or playlist.
+- `play [source] -s` — shuffle results.
+- `play [prompt] -select [count]` — choose from search results (1–10, default 5).
+- `play np` — queue the current song.
+- `play favlist` / `play all` — play saved songs.
+- `play all -[playlist]` — exclude a playlist.
+- `pause`, `resume`, `skip` (`next`), `stop`.
+- `repeat [count]` — repeat the current song (default: 1).
 
-- `uwu play [source]` — play songs from a YouTube search, video link or playlist link.
-- `uwu play [source] -s` — shuffle the search or playlist results.
-- `uwu play [prompt] -select [count]` — choose from search results instead of automatically playing the first match. Defaults to 5 results; maximum 10.
-- `uwu play np` — add the currently playing song to the queue.
-- `uwu play favlist` — play your saved favourites.
-- `uwu play all` / `uwu play everything` — play all songs saved in your favlist and playlists.
-- `uwu play all -[playlist name]` — exclude a playlist from the combined collection.
-- `uwu pause` / `uwu resume` — pause or resume playback.
-- `uwu skip` (or `uwu next`) — skip the current song.
-- `uwu stop` — stop playback, disconnect and clear the queue.
-- `uwu repeat [count]` — repeat the current song. Defaults to once.
+**Queue**
+- `queue` — view the queue.
+- `queue remove [index|last]` — remove a song.
+- `push [index|last|source]` — move a song or add new songs to the front.
+- `playnum [index|last]` — immediately play a queued song.
+- `shuffle` — shuffle the queue.
 
-## Queue management
+**Pinned songs**
+- `pin [index|last|source]` — pin queued songs or add new pinned songs.
+- `unpin [index|last]` — remove a pin.
+Pinned songs have priority over regular songs, including when new tracks are added or the queue is shuffled. The current song cannot be pinned.
 
-- `uwu queue` — view the queue. Long queues support pagination.
-- `uwu queue remove [index]` — remove a queued song.
-- `uwu queue remove last` — remove the last queued song.
-- `uwu push [index]` — move a queued song to the next position.
-- `uwu push last` — move the last queued song to the next position.
-- `uwu push [source]` — add new songs to the front of the queue.
-- `uwu playnum [index]` — immediately play a queued song.
-- `uwu playnum last` — immediately play the last queued song.
-- `uwu shuffle` — shuffle the queue.
-
-## Pinned songs
-
-Pinned songs have priority over regular queued songs.
-
-- `uwu pin [index]` — pin a queued song and move it to the front of the queue.
-- `uwu pin last` — pin the last queued song.
-- `uwu pin [source]` — add new songs as pinned songs at the front of the queue.
-- `uwu unpin [index]` — remove the pin from a queued song.
-- `uwu unpin last` — unpin the last queued song.
-
-Pinned songs remain ahead of ordinary songs when new tracks are added or the queue is shuffled. The currently playing song cannot be pinned or unpinned.
-
-## Other commands
-
-- `uwu link` (or `uwu ссылка`) — get a link to the currently playing song.
-- `uwu np` — show the currently playing song and its YouTube link.
-
-## Personal music collections
-
-- `uwu favlist` — manage your favourite songs.
-- `uwu playlist` — create, manage, share and play playlists.
+**Other**
+- `link` — get the current song's link.
+- `np` — show the current song and its YouTube link.
+- `favlist` — manage favourite songs.
+- `playlist` — manage playlists.
 
 See `uwu help favlist` and `uwu help playlists` for details."""
     await message.channel.send(text)
@@ -225,67 +205,42 @@ If music is already playing, saved songs will be added to the queue."""
 
 
 async def help_playlists(message):
-    text = """# Create and manage playlists!
+    text = """# Playlists
 
 Your playlists are personal collections of YouTube songs.
 
-## Managing your playlists
+**Manage**
+- `playlist create [name]` / `delete [name]`
+- `playlist add [name] [source|np]` — add songs or the current track.
+- `playlist remove [name] [index]`
+- `playlist show [name]` — view songs.
+- `playlist showall` — list your playlists.
+- Aliases: `+` = add, `-` = remove.
 
-- `uwu playlist create [name]` — create a playlist.
-- `uwu playlist delete [name]` — delete a playlist.
-- `uwu playlist add [name] [source]` — add songs from a YouTube search, video link or playlist link.
-- `uwu playlist add [name] np` — add the currently playing song.
-- `uwu playlist remove [name] [index]` — remove a song by its index.
-- `uwu playlist show [name]` — view a playlist. Long playlists support pagination.
-- `uwu playlist showall` — list all your playlists.
+**Playback**
+- `playlist play [name] [-s]` — queue a playlist, optionally shuffled.
+- `playlist push [name]` — add songs to the front.
+- `playlist pin [name]` — add songs as pinned tracks.
+- `playlist play many [name1], [name2] [-s]` — play multiple playlists, optionally shuffled.
 
-Aliases:
-- `+` = `add`
-- `-` = `remove`
+**Browse and copy**
+- `playlist browse [@user]` — list another user's playlists.
+- `playlist browse [@user] = [name]` — view a playlist.
+- `playlist copy [@user] = [name] [AS new name]` — copy a playlist.
 
-## Playing playlists
+The owner must enable visibility. Personal aliases can replace user mentions. Copies are independent of their originals.
 
-- `uwu playlist play [name]` — add a playlist to the music queue.
-- `uwu playlist play [name] -s` — shuffle its songs.
-- `uwu playlist push [name]` — add a playlist to the front of the queue.
-- `uwu playlist pin [name]` — add a playlist as pinned songs, giving it priority over regular queued songs.
-- `uwu playlist play many [name 1], [name 2]` — play multiple playlists in sequence.
-- `uwu playlist play many [name 1], [name 2] -s` — shuffle the combined songs.
+**Visibility**
+- `playlist visibility on/off` — allow or deny access to your playlists and favlist. Off by default.
 
-## Other users' playlists
+**Default playlist**
+- `playlistdefault set [name]` — choose your default playlist.
+- `playlistdefault [command]` — use it without specifying its name.
+- Alias: `pld`.
 
-You can browse and copy another user's playlists if they have enabled visibility.
+Examples: `playlistdefault add [source]`, `playlistdefault show`, `playlistdefault play`.
 
-- `uwu playlist browse [@user]` — list their playlists.
-- `uwu playlist browse [@user] = [playlist name]` — view a specific playlist.
-- `uwu playlist copy [@user] = [playlist name]` — copy a playlist.
-- `uwu playlist copy [@user] = [playlist name] AS [new name]` — copy it under a different name.
-
-Personal aliases can be used instead of user mentions.
-
-Copying creates an independent collection. Changes to your copy do not affect the original playlist.
-
-## Visibility
-
-- `uwu playlist visibility on` — allow other users to browse and copy your playlists and view your favlist.
-- `uwu playlist visibility off` — disable access to your collections.
-
-Visibility is disabled by default.
-
-## Default playlist
-
-- `uwu playlistdefault set [name]` — set your default playlist.
-- `uwu pld set [name]` — alias for the command above.
-- `uwu playlistdefault [command]` — use your default playlist without specifying its name.
-
-For example:
-- `uwu playlistdefault add [source]`
-- `uwu playlistdefault show`
-- `uwu playlistdefault play`
-
-Your default playlist must already exist.
-
-**Note:** If music is already playing, playlist songs are added to the queue rather than interrupting the current track."""
+The default playlist must already exist. New songs are queued if playback is active."""
     await message.channel.send(text)
 
 
@@ -305,66 +260,45 @@ Missu attempts to retrieve the lyrics automatically. If that fails, a link to th
 async def help_ai(message):
     text = """# AI Assistant
 
-Missu provides two AI modes with separate purposes.
+Missu provides two AI modes.
 
-## 1. Normal AI
+**Normal AI**
+- `uwu ai [prompt]` or `uwu ии [prompt]`
+- General questions, programming, calculations, explanations and brainstorming.
 
-`uwu ai [prompt]` (or `uwu ии [prompt]`)
+**Deep AI — Research Mode**
+- `uwu deepseek [prompt]` or `uwu дипсик [prompt]`
+- Web research, source verification, current information, niche topics and technical details.
 
-Use this mode for:
-- Everyday questions and explanations.
-- Programming and technical assistance.
-- Calculations and brainstorming.
-- General conversation.
+Deep AI can use web search and is instructed to verify information. Search availability and source quality may vary; research can take longer.
 
-## 2. Deep AI — Research Mode
-
-`uwu deepseek [prompt]` (or `uwu дипсик [prompt]`)
-
-Use this mode when you need:
-- Web research and source verification.
-- Current or version-dependent information.
-- Research into niche topics, games and obscure mechanics.
-- Official documentation, item statistics and technical details.
-- Answers supported by external sources.
-
-Deep AI has access to web search and is instructed to verify information rather than rely solely on its internal knowledge.
-
-Research may take longer than a normal AI response. Search availability, source quality and the amount of information found may vary.
-
-## 3. Managing conversations
+**Dialogue management**
 
 Normal AI conversations are saved separately for each user.
 
-**Available commands:**
-
-- `uwu ai ask [prompt]` — send a message to the current dialogue.
+- `uwu ai [prompt]` — send a message directly.
+- `uwu ai ask [prompt]` — same, explicit form.
 - `uwu ai clear` — clear the current dialogue.
-- `uwu ai view` — view the current dialogue.
-- `uwu ai browse` — list your saved dialogues.
-- `uwu ai switch [name]` — select or create a dialogue with the specified name.
+- `uwu ai view` — view its history.
+- `uwu ai browse` — list saved dialogues.
+- `uwu ai switch [name]` — select or create a dialogue.
 
-You can use `uwu ai [prompt]` directly without the `ask` subcommand.
-
-### Conversation history
-
-- Dialogues are stored persistently.
+**History**
+- Dialogues persist between bot restarts.
 - The selected dialogue is remembered.
-- Long histories are automatically compressed when they approach the context limit.
-- Older messages are summarized while recent messages are preserved.
-- The summary is stored in the dialogue history and can be inspected using `uwu ai view`.
-- History viewing supports pagination. It opens at the newest page and provides buttons to navigate through older and newer messages.
+- Long histories are automatically summarized: older messages are compressed while recent ones are preserved.
+- Summaries are stored in the history and visible in `ai view`.
+- History supports pagination and opens at the newest page.
 
-The displayed history size is an estimate, not an exact tokenizer count.
+Displayed history size is an estimate, not an exact token count.
 
-### Important notes
+**Notes**
+- Use Deep AI when external research is needed.
+- AI answers can contain mistakes; verify critical information.
+- Search results may be incomplete or unavailable.
+- Summaries preserve context but are not independent evidence.
 
-- Normal AI and Deep AI are different modes. Use `uwu deepseek` when external research is needed.
-- AI-generated answers can still contain mistakes. Verify critical information.
-- Deep AI searches when required, but search results may be incomplete or unavailable.
-- Previous conversation summaries preserve context, but should not be treated as independent evidence.
-
-AI responses may take some time. Very long responses are automatically split into multiple Discord messages."""
+Long AI responses are automatically split into multiple Discord messages."""
     await message.channel.send(text)
 
 
