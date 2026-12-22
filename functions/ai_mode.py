@@ -220,33 +220,42 @@ async def send_long_message(channel, text, limit=1900):
             text = text[split_at:].lstrip("\n")
         await channel.send(chunk)
 
+
 async def history_size_check(message, user, dialogue_name, content):
     history = user.ai_dialogues.get(dialogue_name, [])
     history_status = check_dialogue_history(
         history,
         additional_content=content,
     )
-    if history_status["needs_compression"]:
+    if not history_status["needs_compression"]:
+        return history, True
+    print(
+        f"Dialogue {dialogue_name}: "
+        f"{history_status['estimated_tokens']} estimated tokens. "
+        "Starting summarization."
+    )
+    compressed = await summarize_dialogue_history(
+        user,
+        dialogue_name,
+        additional_content=content,
+    )
+    # Reload history because successful compression updates PrivateStore.
+    history = user.ai_dialogues.get(dialogue_name, [])
+    remaining_status = check_dialogue_history(
+        history,
+        additional_content=content,
+    )
+    if remaining_status["needs_compression"]:
         print(
             f"Dialogue {dialogue_name}: "
-            f"{history_status['estimated_tokens']} estimated tokens. "
-            "Starting summarization."
+            f"history still exceeds the limit "
+            f"({remaining_status['estimated_tokens']} / "
+            f"{remaining_status['limit']} estimated tokens). "
+            f"Compression successful: {compressed}."
         )
-        compressed = await summarize_dialogue_history(
-            user,
-            dialogue_name,
-            additional_content=content,
+        await message.channel.send(
+            "Dialogue history is too large and could not be "
+            "compressed sufficiently. Please try again later."
         )
-        history = user.ai_dialogues.get(dialogue_name, [])
-        if not compressed:
-            remaining_status = check_dialogue_history(
-                history,
-                additional_content=content,
-            )
-            if remaining_status["needs_compression"]:
-                await message.channel.send(
-                    "Dialogue history is too large and could not be summarized. "
-                    "Please try again later."
-                )
-                return [], False
+        return [], False
     return history, True
