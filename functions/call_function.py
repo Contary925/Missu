@@ -181,7 +181,7 @@ function_alias: dict[str, str] = {
     "чтоиграет": "now_playing",
     "пин": "pin",
     "ии": "ai",
-    "дипсик": "ai_deep",
+    "дипсик": "deepseek",
     "deepseek": "deepseek",
     "текст": "lyrics",
     "ссылка": "link",
