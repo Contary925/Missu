@@ -120,6 +120,8 @@ function_map: dict[str, Callable] = {
     "help_ai": help_ai,
     "help_misc": help_misc,
     "help_admin": help_admin,
+    "help_commandalias": help_commandalias,
+    "help_pos": help_pos,
 
     # Russian help
     "help_ru": help_ru,
@@ -135,6 +137,8 @@ function_map: dict[str, Callable] = {
     "help_ru_alias": help_ru_alias,
     "help_ru_interactions": help_ru_interactions,
     "help_ru_gifs": help_ru_gifs,
+    "help_ru_commandalias": help_ru_commandalias,
+    "help_ru_pos": help_ru_pos,
 
     #full command alias
     "commandalias": full_command_alias,
@@ -206,6 +210,11 @@ function_alias: dict[str, str] = {
     "help_ru_алиасы": "help_ru_alias",
     "help_ru_взаимодействия": "help_ru_interactions",
     "help_ru_гиф": "help_ru_gifs",
+    "help_ru_коммандалиасы": "help_ru_commandalias",
+    "уву помощь командные_алиасы": "help_ru_commandalias",
+    "help_ru_пос": "help_ru_pos",
+    "help_ru_pos": "help_ru_pos",
+    "help_ru_путь_стали": "help_ru_pos",
 
     # Misc.
     "пинг": "ping",

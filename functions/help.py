@@ -43,8 +43,11 @@ Use **uwu** (or **уву**) as the command prefix.
 **Administration:** `perms`, `reboot`, `gitpush`, `shutdown`.
 → `uwu help admin`
 
-**Custom command aliases:** create personal shortcuts for complete commands.
-→ `uwu commandalias`
+**Command aliases:** create shortcuts for complete commands.
+→ `uwu help commandalias`
+
+**Path of Steel:** play Missu's integrated text RPG.
+→ `uwu help pos`
 
 Use **uwu help [category]** to learn more about a command category.
 Use **uwu help** to return to this page."""
@@ -137,36 +140,63 @@ Missu sends the configured response when a message contains the specified text."
     await message.channel.send(text)
 
 
+
 async def help_music(message):
     text = """# Play music from YouTube!
-You must be in a voice channel to use these commands. If music is already playing, new songs will be added to the queue.
 
-1. `uwu play [source]` — play songs from a YouTube search, video link or playlist link.
-   Example: `uwu play Toram Online BGM - King Piton`.
-   Add `-s` to shuffle playlist results: `uwu play [source] -s`.
+You must be in a voice channel to use music commands. If music is already playing, new songs are added to the queue.
 
-2. `uwu play [prompt] -select [count]` — choose a song from search results instead of automatically playing the first match.
-   By default, 5 results are shown; you can request up to 10.
-   Example: `uwu play Toram Online BGM -select 10`.
+## Playback
 
-3. `uwu pause` / `uwu resume` — pause or resume playback.
-4. `uwu skip` (or `uwu next`) — skip the current song.
-5. `uwu stop` — stop playback, disconnect and clear the queue.
-6. `uwu queue` — view the queue. Use `uwu queue remove [index]` or `uwu queue remove last` to remove a song.
-7. `uwu push [index]` — move a queued song to the next position.
-   Use `uwu push last` to move the last song, or `uwu push [source]` to add new songs to the front of the queue.
-8. `uwu playnum [index]` — play a queued song immediately. Also supports `last`.
-9. `uwu shuffle` — shuffle the queue.
-10. `uwu repeat` — play the current song again after it finishes.
-11. `uwu link` (or `uwu ссылка`) — get a link to the currently playing song.
-12. `uwu play np` — add the currently playing song to the queue.
+- `uwu play [source]` — play songs from a YouTube search, video link or playlist link.
+- `uwu play [source] -s` — shuffle the search or playlist results.
+- `uwu play [prompt] -select [count]` — choose from search results instead of automatically playing the first match. Defaults to 5 results; maximum 10.
+- `uwu play np` — add the currently playing song to the queue.
+- `uwu play favlist` — play your saved favourites.
+- `uwu play all` / `uwu play everything` — play all songs saved in your favlist and playlists.
+- `uwu play all -[playlist name]` — exclude a playlist from the combined collection.
+- `uwu pause` / `uwu resume` — pause or resume playback.
+- `uwu skip` (or `uwu next`) — skip the current song.
+- `uwu stop` — stop playback, disconnect and clear the queue.
+- `uwu repeat [count]` — repeat the current song. Defaults to once.
 
-Missu supports personal music collections:
+## Queue management
+
+- `uwu queue` — view the queue. Long queues support pagination.
+- `uwu queue remove [index]` — remove a queued song.
+- `uwu queue remove last` — remove the last queued song.
+- `uwu push [index]` — move a queued song to the next position.
+- `uwu push last` — move the last queued song to the next position.
+- `uwu push [source]` — add new songs to the front of the queue.
+- `uwu playnum [index]` — immediately play a queued song.
+- `uwu playnum last` — immediately play the last queued song.
+- `uwu shuffle` — shuffle the queue.
+
+## Pinned songs
+
+Pinned songs have priority over regular queued songs.
+
+- `uwu pin [index]` — pin a queued song and move it to the front of the queue.
+- `uwu pin last` — pin the last queued song.
+- `uwu pin [source]` — add new songs as pinned songs at the front of the queue.
+- `uwu unpin [index]` — remove the pin from a queued song.
+- `uwu unpin last` — unpin the last queued song.
+
+Pinned songs remain ahead of ordinary songs when new tracks are added or the queue is shuffled. The currently playing song cannot be pinned or unpinned.
+
+## Other commands
+
+- `uwu link` (or `uwu ссылка`) — get a link to the currently playing song.
+- `uwu np` — show the currently playing song and its YouTube link.
+
+## Personal music collections
+
 - `uwu favlist` — manage your favourite songs.
-- `uwu playlist` — create, manage and share playlists.
+- `uwu playlist` — create, manage, share and play playlists.
 
 See `uwu help favlist` and `uwu help playlists` for details."""
     await message.channel.send(text)
+
 
 
 async def help_favlist(message):
@@ -339,4 +369,78 @@ async def help_admin(message):
 - `uwu shutdown` — shut down Missu.
 
 Use these commands with care!"""
+    await message.channel.send(text)
+
+
+async def help_commandalias(message):
+    text = """# Custom command aliases
+
+Create personal shortcuts for complete commands, including their arguments.
+
+**Commands:**
+
+- `uwu commandalias` — view your saved command aliases.
+- `uwu commandalias view` — same as above.
+- `uwu commandalias create [shortcut] = [command]` — create an alias.
+- `uwu commandalias add [shortcut] = [command]` — same as `create`.
+- `uwu commandalias delete [shortcut]` — delete an alias.
+- `uwu commandalias remove [shortcut]` — same as `delete`.
+
+**Example:**
+
+`uwu commandalias add chill = uwu play favlist -s`
+
+After creating it, simply send:
+
+`uwu chill`
+
+Missu will execute the saved command as if you had entered it directly.
+
+**Important:**
+- Aliases are personal to your Discord account.
+- Shortcut names are case-insensitive.
+- An existing shortcut cannot be created again.
+- The words `commandalias` are prohibited in shortcut names and saved commands to prevent recursive interpretation.
+- Removing an alias does not affect the command it previously represented."""
+    await message.channel.send(text)
+
+
+
+async def help_pos(message):
+    text = """# Path of Steel — Text RPG
+
+Play an interactive RPG directly in Discord.
+
+**Start the game:**
+
+`uwu pos`
+
+Missu will check whether you already have a character save:
+- If a save exists, you can continue playing with that character.
+- Otherwise, you can start a new game.
+- You can change your character's name when starting a new game.
+
+Your character progress is saved persistently.
+
+## Town
+
+The main town provides access to the following activities:
+
+1. **Hunt Monsters** — enter a dungeon and fight enemies.
+2. **Inventory & Equipment** — manage your items and equipment.
+3. **Blacksmith** — craft items.
+4. **Church** — restore HP and MP.
+5. **Merchant** — visit the merchant.
+6. **Quests** — view and manage quests.
+7. **Character Sheet** — inspect your character's stats.
+
+The game uses interactive Discord buttons and menus.
+
+**Game data management (bot owner only):**
+
+`uwu pos add`
+
+Opens the entity and game-content creation interface. This command is restricted to the bot owner.
+
+Path of Steel is an integrated RPG module of Missu. Your character save is stored separately from ordinary AI conversations and music collections."""
     await message.channel.send(text)
