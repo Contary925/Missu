@@ -127,7 +127,7 @@ async def ai_mode(client, message, content):
 async def make_ai_call(client, message, content, mode = "normal"):
     waiting_msg = await message.channel.send('Awaiting response from the model...\nNote: please check important information.')
     user = User(message.author.id)
-    dialogue_name = user.default_ai_dialogue
+    dialogue_name = user.selected_ai_dialogue
     messages = []
     messages.append({"role": "system", "content": system_prompt})
     for msg in user.ai_dialogues.get(dialogue_name, []):
