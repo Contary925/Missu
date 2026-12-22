@@ -34,6 +34,7 @@ class User():
         self.default_playlist = self.data.get('default_playlist', None)
         self.gamble_lists = self.data.get('gamble_lists', {})
         self.full_command_alias = self.data.get('full_command_alias', {})
+        self.ai_dialogues = self.data.get('ai_dialogues', {})
 
     def data_update(self, key, value):
         store = get_store()
@@ -43,7 +44,6 @@ class User():
             key,
             value,
         )
-
         self.data = store.get("discord_users", self.id, {})
         self.load()
 
@@ -308,4 +308,12 @@ class User():
         def remove(alias):
             alias.pop(key, None)
         self._mutate_data("full_command_alias", remove, default={})
+
+    def create_ai_dialogue(self, name):
+        def create(dialogues):
+            if name in dialogues:
+                return False
+            dialogues[name] = {}
+            return True
+        self._mutate_data("ai_dialogues", create, default={})
         
