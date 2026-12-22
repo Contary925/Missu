@@ -140,6 +140,7 @@ async def ai_mode(client, message, content, mode = "normal"):
         await message.channel.send(f"No response from the AI received in {settings["timeout"]} seconds.")
         return
     except Exception as e:
+        print(e)
         await message.channel.send("Error sending a request.")
         return
     else:
