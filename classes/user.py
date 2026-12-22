@@ -314,7 +314,7 @@ class User():
         def create(dialogues):
             if name in dialogues:
                 return False
-            dialogues[name] = {}
+            dialogues[name] = []
             return True
         self._mutate_data("ai_dialogues", create, default=[])
 
