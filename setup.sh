@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.1"
+readonly SCRIPT_VERSION="0.6.2"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 readonly REPOSITORY_URL="https://github.com/Contary925/Missu.git"
 readonly REPOSITORY_DIR="Missu"
@@ -104,7 +104,7 @@ install_termux_packages() {
 
     have git || die "Git installation failed."
     have ffmpeg || die "FFmpeg installation failed."
-    have python || die "Python installation failed."
+    have python3 || die "Python 3 installation failed."
     have curl || die "curl installation failed."
 }
 
@@ -230,10 +230,6 @@ check_python() {
     if have python3; then
         local version
         version="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
-        ok "System Python: $version"
-    elif have python; then
-        local version
-        version="$(python -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
         ok "System Python: $version"
     else
         warn "Python executable not found yet; uv can install the required Python runtime."
@@ -939,6 +935,20 @@ from pathlib import Path
 # source shape changes. This prevents silently producing a half-patched runtime.
 updates = {}
 
+sync_source = Path("private_store/sync.py").read_text(encoding="utf-8")
+required_sync_fragments = (
+    '_git("add", "--all", "--", ".")',
+    "def _validate_staged_paths()",
+    "def sync_on_shutdown()",
+)
+missing = [fragment for fragment in required_sync_fragments if fragment not in sync_source]
+if missing:
+    raise SystemExit(
+        "private_store/sync.py is not the required new-file-aware version. "
+        "Install the updated sync.py before enabling Git synchronization. "
+        f"Missing: {missing}"
+    )
+
 def replace_once(path, old, new):
     p = Path(path)
     text = updates.get(path, p.read_text(encoding="utf-8"))
@@ -1022,50 +1032,54 @@ prompt_git_identity() {
     fi
 }
 
-set_fork_remote() {
-    local fork_url current_origin current_upstream
-    current_origin="$(git -C "$PROJECT_DIR" remote get-url origin 2>/dev/null || true)"
-    current_upstream="$(git -C "$PROJECT_DIR" remote get-url upstream 2>/dev/null || true)"
+SELECTED_REPO_PATH=""
+SELECTED_HTTPS_URL=""
+SELECTED_SSH_URL=""
+GIT_SYNC_USER_DISABLED="false"
 
+normalize_github_repo_url() {
+    local input="$1" path=""
+    case "$input" in
+        https://github.com/*) path="${input#https://github.com/}" ;;
+        git@github.com:*)     path="${input#git@github.com:}" ;;
+        ssh://git@github.com/*) path="${input#ssh://git@github.com/}" ;;
+        *) return 1 ;;
+    esac
+    path="${path%/}"
+    path="${path%.git}"
+    [[ "$path" != */*/* && "$path" == */* ]] || return 1
+    local owner="${path%%/*}" repo="${path#*/}"
+    [[ "$owner" =~ ^[A-Za-z0-9-]+$ && "$repo" == "Missu" ]] || return 1
+    SELECTED_REPO_PATH="$owner/$repo"
+    SELECTED_HTTPS_URL="https://github.com/$SELECTED_REPO_PATH.git"
+    SELECTED_SSH_URL="git@github.com:$SELECTED_REPO_PATH.git"
+}
+
+set_fork_remote() {
+    local input current_origin
+    current_origin="$(git -C "$PROJECT_DIR" remote get-url origin 2>/dev/null || true)"
     printf '\nGit remote configuration\n'
     printf 'Current origin: %s\n' "${current_origin:-<not configured>}"
-    printf 'Enter the HTTPS or SSH URL of a writable Missu repository.\n'
+    printf 'Enter the HTTPS or SSH URL of a writable GitHub repository named Missu.\n'
+    printf 'The origin will not be changed until authentication and push access pass validation.\n'
     if [[ -n "$current_origin" ]]; then
-        printf 'Press Enter to keep the current origin, or enter another repository URL.\n'
-    else
-        printf 'A writable repository URL is required to enable Git sync.\n'
+        printf 'Press Enter to use the current origin, or enter another repository URL.\n'
     fi
-    printf 'Repository URL (Enter = keep current; - = disable): '
-    IFS= read -r fork_url
+    printf 'Repository URL (Enter = current; - = disable): '
+    IFS= read -r input
 
-    if [[ "$fork_url" == "-" || ( -z "$fork_url" && -z "$current_origin" ) ]]; then
+    if [[ "$input" == "-" || ( -z "$input" && -z "$current_origin" ) ]]; then
+        GIT_SYNC_USER_DISABLED="true"
         write_env_setting GIT_SYNC_ENABLED false
-        warn "Git synchronization disabled. Missu will save locally and shut down without attempting Git operations."
+        warn "Git synchronization disabled. Missu will continue with local encrypted storage."
         return 1
     fi
-    if [[ -z "$fork_url" ]]; then
-        fork_url="$current_origin"
+    [[ -n "$input" ]] || input="$current_origin"
+    if ! normalize_github_repo_url "$input"; then
+        warn "Unsupported URL. Use https://github.com/OWNER/Missu[.git] or git@github.com:OWNER/Missu.git."
+        return 1
     fi
-
-    case "$fork_url" in
-        https://github.com/*/Missu|https://github.com/*/Missu.git|git@github.com:*/Missu.git|ssh://git@github.com/*/Missu.git) ;;
-        *) die "Expected a GitHub Missu fork URL (HTTPS or SSH)." ;;
-    esac
-
-    if [[ -n "$current_origin" && "$current_origin" != "$fork_url" ]]; then
-        if [[ -z "$current_upstream" && ( "$current_origin" == "https://github.com/Contary925/Missu.git" || "$current_origin" == "https://github.com/Contary925/Missu" || "$current_origin" == "git@github.com:Contary925/Missu.git" ) ]]; then
-            git -C "$PROJECT_DIR" remote add upstream "$current_origin"
-            log "Preserved the canonical project as upstream."
-        elif [[ -z "$(git -C "$PROJECT_DIR" remote get-url previous-origin 2>/dev/null || true)" ]]; then
-            git -C "$PROJECT_DIR" remote add previous-origin "$current_origin"
-            log "Preserved the previous origin as previous-origin."
-        fi
-        git -C "$PROJECT_DIR" remote set-url origin "$fork_url"
-    elif [[ -z "$current_origin" ]]; then
-        git -C "$PROJECT_DIR" remote add origin "$fork_url"
-    fi
-
-    ok "origin is now configured as the selected writable repository."
+    ok "Repository selected: $SELECTED_REPO_PATH (origin unchanged for now)."
     return 0
 }
 
@@ -1163,11 +1177,8 @@ def main():
             fields[key] = value
 
     if operation == "erase":
-        if fields.get("host") == "github.com":
-            try:
-                os.unlink(TOKEN_FILE)
-            except FileNotFoundError:
-                pass
+        # Git may issue "erase" after a failed attempt or a dry-run. Keep the
+        # encrypted token; replacement/removal is an explicit installer action.
         return 0
 
     if operation != "get":
@@ -1212,8 +1223,8 @@ PYHELPER
         git -C "$PROJECT_DIR" config --local credential.interactive false
 
         log "Validating the token against GitHub (read access and push dry-run)..."
-        if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" ls-remote origin HEAD >/dev/null 2>&1 \
-            && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" push --dry-run origin main >/dev/null 2>&1; then
+        if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_HTTPS_URL" ls-remote origin HEAD >/dev/null 2>&1 \
+            && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_HTTPS_URL" push --dry-run origin main >/dev/null 2>&1; then
             ok "GitHub token validated. Encrypted credential helper configured."
             return 0
         fi
@@ -1230,14 +1241,49 @@ PYHELPER
     return 1
 }
 
+ensure_github_host_key() {
+    local known_hosts="$HOME/.ssh/known_hosts" scan_file fingerprint answer
+    mkdir -p "$HOME/.ssh"
+    chmod 700 "$HOME/.ssh"
+    if ssh-keygen -F github.com -f "$known_hosts" >/dev/null 2>&1; then
+        log "A GitHub host key is already present in known_hosts; SSH will verify it normally."
+        return 0
+    fi
+
+    printf '\nGitHub SSH host-key verification\n'
+    printf 'No github.com host key is present in %s.\n' "$known_hosts"
+    printf 'The installer will retrieve the public host key, but will NOT trust it automatically.\n'
+    printf 'Compare the fingerprint below with GitHub’s official documentation in your browser:\n'
+    printf 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints\n\n'
+    scan_file="$(mktemp "$HOME/.ssh/.github-hostkey.XXXXXX")"
+    if ! ssh-keyscan -T 10 -t ed25519 github.com > "$scan_file" 2>/dev/null || [[ ! -s "$scan_file" ]]; then
+        rm -f -- "$scan_file"
+        warn "Could not retrieve GitHub's SSH host key."
+        return 1
+    fi
+    fingerprint="$(ssh-keygen -lf "$scan_file" -E sha256 2>/dev/null | head -n 1)"
+    printf 'Retrieved fingerprint: %s\n' "$fingerprint"
+    printf 'Have you independently verified that this exact fingerprint matches GitHub’s official page? [y/N]: '
+    IFS= read -r answer
+    if [[ "${answer,,}" != "y" && "${answer,,}" != "yes" ]]; then
+        rm -f -- "$scan_file"
+        warn "Host key was not trusted; SSH setup cancelled."
+        return 1
+    fi
+    touch "$known_hosts"
+    chmod 600 "$known_hosts"
+    cat "$scan_file" >> "$known_hosts"
+    rm -f -- "$scan_file"
+    ok "Verified GitHub host key added to known_hosts."
+}
+
 configure_ssh_auth() {
-    local key="$HOME/.ssh/missu_ed25519" public_key
+    local key="$HOME/.ssh/missu_ed25519" public_key ssh_command public_key_tmp
 
     printf '\n%sSSH key authentication%s\n' "$BLUE" "$RESET"
-    printf 'The installer will create a dedicated Ed25519 key for Missu if needed.\n'
-    printf 'Because shutdown synchronization runs unattended, the key will have no passphrase.\n'
-    printf 'Its private half stays on this machine with permissions 0600; only the public half is shown.\n'
-    printf 'You will add the public key to GitHub, then return here and press Enter.\n\n'
+    printf 'A dedicated Ed25519 key allows unattended shutdown synchronization.\n'
+    printf 'For unattended use it has no passphrase; protect this device and the private key carefully.\n'
+    printf 'An existing Missu key will be reused and never overwritten.\n\n'
 
     mkdir -p "$HOME/.ssh"
     chmod 700 "$HOME/.ssh"
@@ -1245,40 +1291,64 @@ configure_ssh_auth() {
         warn "The dedicated Missu SSH key path is a symbolic link; refusing to use it."
         return 1
     }
-    if [[ ! -f "$key" ]]; then
-        ssh-keygen -q -t ed25519 -N "" -C "missu@$(hostname)" -f "$key" ||
+    if [[ -e "$key" && ! -f "$key" ]] || [[ -e "$key.pub" && ! -f "$key.pub" ]]; then
+        warn "The dedicated SSH key path is not a regular file."
+        return 1
+    fi
+    if [[ -f "$key" && ! -f "$key.pub" ]]; then
+        public_key_tmp="$(mktemp "$HOME/.ssh/.missu-pub.XXXXXX")"
+        if ! ssh-keygen -y -f "$key" > "$public_key_tmp"; then
+            rm -f -- "$public_key_tmp"
+            warn "Could not derive the public key from the existing private key."
             return 1
+        fi
+        mv -- "$public_key_tmp" "$key.pub"
+    elif [[ ! -f "$key" && -f "$key.pub" ]]; then
+        warn "A public key exists without its private key; refusing to overwrite or regenerate it."
+        return 1
+    elif [[ ! -f "$key" ]]; then
+        ssh-keygen -q -t ed25519 -N "" -C "missu@$(hostname)" -f "$key" || return 1
     fi
     chmod 600 "$key"
-    if [[ ! -f "$key.pub" ]]; then
-        ssh-keygen -y -f "$key" > "$key.pub" || return 1
-    fi
     chmod 644 "$key.pub"
     public_key="$key.pub"
 
-    printf 'Add this key in GitHub → Settings → SSH and GPG keys → New SSH key:\n\n'
+    if ! ensure_github_host_key; then
+        return 1
+    fi
+
+    printf '\nAdd this public key in GitHub → Settings → SSH and GPG keys → New SSH key:\n\n'
     cat "$public_key"
-    printf '\nAfter saving the key on GitHub, press Enter to continue...'
+    printf '\nAfter saving the key on GitHub, press Enter to test access...'
     IFS= read -r _
 
-    git -C "$PROJECT_DIR" config --local core.sshCommand \
-        "ssh -i $key -o IdentitiesOnly=yes -o BatchMode=yes"
-    log "Checking GitHub SSH access and push permission without creating a commit..."
-    GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" ls-remote origin HEAD >/dev/null 2>&1 || return 1
-    GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" push --dry-run origin main >/dev/null 2>&1 || return 1
-    ok "GitHub SSH authentication and push access verified."
+    printf -v ssh_command 'ssh -i %q -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes' "$key"
+    log "Checking SSH read access and push permission without creating a commit..."
+    if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" \
+        git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_SSH_URL" ls-remote origin HEAD >/dev/null 2>&1; then
+        warn "GitHub SSH authentication/read access failed."
+        return 1
+    fi
+    if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" \
+        git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_SSH_URL" push --dry-run origin main >/dev/null 2>&1; then
+        warn "SSH authentication succeeded, but push permission was not verified."
+        return 1
+    fi
+
+    SELECTED_SSH_COMMAND="$ssh_command"
+    ok "GitHub SSH authentication and push dry-run passed."
     return 0
 }
 
 configure_git_auth() {
-    local mode remote_url confirm auth_ok local_repo_path
+    local mode confirm auth_ok remote_url old_origin old_upstream
 
     while true; do
         printf '\n%sGitHub synchronization setup%s\n' "$BLUE" "$RESET"
         printf 'Choose how this installation should authenticate to GitHub:\n'
         printf '  [1] HTTPS — use credentials already configured on this system\n'
-        printf '  [2] HTTPS — create and securely store a Fine-grained PAT (recommended for a clean WSL)\n'
-        printf '  [3] SSH — create a dedicated key and add it to GitHub\n'
+        printf '  [2] HTTPS — create and securely store a Fine-grained PAT\n'
+        printf '  [3] SSH — use a dedicated key for unattended synchronization\n'
         printf '  [4] Skip Git synchronization (local-only operation)\n'
         while true; do
             printf 'Choose 1/2/3/4: '
@@ -1288,35 +1358,25 @@ configure_git_auth() {
         done
 
         if [[ "$mode" == "4" ]]; then
-            printf '\nMissu will keep its encrypted vault locally. No GitHub login, remote access, commit, or push is required.\n'
-            printf 'Press Enter to continue with Git synchronization disabled...'
-            IFS= read -r _
             write_env_setting GIT_SYNC_ENABLED false
-            warn "Git synchronization disabled. Local saves and normal shutdown remain enabled."
+            warn "Git synchronization disabled. Local PrivateStore remains fully functional."
             return 0
         fi
 
-        case "$mode" in
-            1)
-                printf '\nThis option uses credentials already available to Git on this machine.\n'
-                printf 'If this is a clean WSL installation, choose option 2 instead.\n'
-                printf 'The installer will test read and write access; it will not ask you to run Git commands.\n\n'
-                ;;
-            2)
-                printf '\nYou will need your GitHub username and a Fine-grained PAT.\n'
-                printf 'The next screen explains the exact repository and permission to select.\n\n'
-                ;;
-            3)
-                printf '\nYou will need access to your GitHub account in a browser to register a public SSH key.\n'
-                printf 'The installer generates the key and displays the public half for you.\n\n'
-                ;;
-        esac
-
+        GIT_SYNC_USER_DISABLED="false"
         if ! set_fork_remote; then
-            warn "Could not configure a writable GitHub remote. Choose another URL or disable synchronization."
+            if [[ "$GIT_SYNC_USER_DISABLED" == "true" ]]; then
+                return 0
+            fi
+            printf 'Try selecting a repository again? [Y/n]: '
+            IFS= read -r confirm
+            [[ "${confirm,,}" == "n" || "${confirm,,}" == "no" ]] && {
+                write_env_setting GIT_SYNC_ENABLED false
+                return 0
+            }
             continue
         fi
-        remote_url="$(git -C "$PROJECT_DIR" remote get-url origin)"
+
         if [[ "$(git -C "$PROJECT_DIR" branch --show-current)" != "main" ]]; then
             warn "Missu synchronization requires the local main branch."
             continue
@@ -1325,69 +1385,80 @@ configure_git_auth() {
         auth_ok=0
         case "$mode" in
             1)
-                if [[ "$remote_url" == https://github.com/* ]] \
-                    && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" ls-remote origin HEAD >/dev/null 2>&1 \
-                    && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" push --dry-run origin main >/dev/null 2>&1; then
-                    ok "Existing HTTPS credentials have read and write access."
+                remote_url="$SELECTED_HTTPS_URL"
+                log "Testing existing HTTPS credentials against $remote_url..."
+                if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$remote_url" ls-remote origin HEAD >/dev/null 2>&1 \
+                    && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$remote_url" push --dry-run origin main >/dev/null 2>&1; then
+                    ok "Existing HTTPS credentials have read access and passed push dry-run."
                     auth_ok=1
                 else
-                    warn "No working HTTPS credentials with push access were found. Nothing was stored or changed."
+                    warn "Existing HTTPS credentials did not pass read and push checks."
                 fi
                 ;;
             2)
-                if [[ "$remote_url" == https://github.com/* ]]; then
-                    configure_pat_credential_helper && auth_ok=1
-                else
-                    warn "PAT authentication requires an HTTPS GitHub remote."
-                fi
+                remote_url="$SELECTED_HTTPS_URL"
+                configure_pat_credential_helper && auth_ok=1
                 ;;
             3)
-                if [[ "$remote_url" == https://github.com/* ]]; then
-                    # Keep the repository selection but switch its transport to SSH.
-                    local_repo_path="${remote_url#https://github.com/}"
-                    local_repo_path="${local_repo_path%.git}"
-                    remote_url="git@github.com:${local_repo_path}.git"
-                    git -C "$PROJECT_DIR" remote set-url origin "$remote_url"
-                    log "Converted origin to SSH: $remote_url"
-                fi
-                if [[ "$remote_url" == git@github.com:* || "$remote_url" == ssh://git@github.com/* ]]; then
-                    configure_ssh_auth && auth_ok=1
-                else
-                    warn "SSH authentication requires a GitHub SSH remote."
-                fi
+                remote_url="$SELECTED_SSH_URL"
+                configure_ssh_auth && auth_ok=1
                 ;;
         esac
 
         if (( auth_ok == 0 )); then
-            printf '\nWould you like to choose another authentication method? [Y/n]: '
+            printf '\nChoose another authentication method? [Y/n]: '
             IFS= read -r confirm
-            case "${confirm,,}" in
-                n|no)
-                    write_env_setting GIT_SYNC_ENABLED false
-                    warn "Git synchronization disabled. Missu will continue in local-only mode."
-                    return 0
-                    ;;
-                *) continue ;;
-            esac
+            if [[ "${confirm,,}" == "n" || "${confirm,,}" == "no" ]]; then
+                write_env_setting GIT_SYNC_ENABLED false
+                warn "Git synchronization disabled. Local-only operation remains available."
+                return 0
+            fi
+            continue
         fi
 
         printf '\nCurrent changes that automatic shutdown sync may commit and upload:\n'
         git -C "$PROJECT_DIR" status --short
-        printf '\nThis includes private_store/vault.age. Non-ignored files may also be uploaded.\n'
+        printf '\nThe encrypted vault (private_store/vault.age) is included by design.\n'
+        printf 'New non-ignored project files will also be included. Review .gitignore and the sync deny-list.\n'
         printf 'Enable automatic Git synchronization for this installation? [y/N]: '
         IFS= read -r confirm
         case "${confirm,,}" in
             y|yes) ;;
             *)
                 write_env_setting GIT_SYNC_ENABLED false
-                warn "Git authentication is configured, but synchronization remains disabled. No commit or push was performed."
+                warn "Authentication is configured, but synchronization remains disabled. Origin was not changed."
                 return 0
                 ;;
         esac
 
         prompt_git_identity
+
+        # Preserve the canonical project remote or previous origin before
+        # replacing it, but do not mutate origin until all checks and opt-in pass.
+        old_origin="$(git -C "$PROJECT_DIR" remote get-url origin 2>/dev/null || true)"
+        old_upstream="$(git -C "$PROJECT_DIR" remote get-url upstream 2>/dev/null || true)"
+        if [[ -n "$old_origin" && "$old_origin" != "$remote_url" ]]; then
+            if [[ -z "$old_upstream" && ( "$old_origin" == "https://github.com/Contary925/Missu" || "$old_origin" == "https://github.com/Contary925/Missu.git" || "$old_origin" == "git@github.com:Contary925/Missu.git" || "$old_origin" == "ssh://git@github.com/Contary925/Missu.git" ) ]]; then
+                git -C "$PROJECT_DIR" remote add upstream "$old_origin"
+                log "Preserved the original canonical repository as upstream."
+            elif [[ -z "$(git -C "$PROJECT_DIR" remote get-url previous-origin 2>/dev/null || true)" ]]; then
+                git -C "$PROJECT_DIR" remote add previous-origin "$old_origin"
+                log "Preserved the previous origin as previous-origin."
+            fi
+        fi
+        if git -C "$PROJECT_DIR" remote get-url origin >/dev/null 2>&1; then
+            git -C "$PROJECT_DIR" remote set-url origin "$remote_url"
+        else
+            git -C "$PROJECT_DIR" remote add origin "$remote_url"
+        fi
+
+        if [[ "$mode" == "3" ]]; then
+            git -C "$PROJECT_DIR" config --local core.sshCommand "$SELECTED_SSH_COMMAND"
+        fi
+
         write_env_setting GIT_SYNC_ENABLED true
-        ok "GitHub authentication configured and push dry-run passed. No real push was performed."
+        ok "GitHub authentication verified; origin configured and Git synchronization enabled."
+        log "The installer performed only a push dry-run; it did not create a commit or upload project data."
         return 0
     done
 }
@@ -1430,6 +1501,8 @@ configure_git_sync() {
     write_env_setting GIT_SYNC_ENABLED false
     printf '\n%sGit synchronization setup%s\n' "$BLUE" "$RESET"
     printf 'Missu can synchronize its encrypted vault and project changes with a writable GitHub repository.\n'
+    printf 'Shutdown sync stages all non-ignored additions, modifications, and deletions (git add --all).\n'
+    printf 'Sensitive local paths are checked again by private_store/sync.py before a commit is created.\n'
     printf 'Use the current origin if it is writable, or provide your own fork URL.\n'
     printf 'The installer will never perform a real push.\n'
 
