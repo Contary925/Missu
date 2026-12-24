@@ -9,8 +9,10 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.3"
+readonly SCRIPT_VERSION="0.6.4"
 readonly REQUIRED_AGE_VERSION="1.3.1"
+AGE_BIN=""
+AGE_KEYGEN_BIN=""
 readonly REPOSITORY_URL="https://github.com/Contary925/Missu.git"
 readonly SYNC_RAW_URL="https://raw.githubusercontent.com/Contary925/Missu/main/private_store/sync.py"
 readonly REPOSITORY_DIR="Missu"
@@ -110,19 +112,24 @@ install_termux_packages() {
 }
 
 configure_local_bin_path() {
-    local profile="$HOME/.profile"
-    local path_line='export PATH="$HOME/.local/bin:$PATH"'
+    local profile path_line='export PATH="$HOME/.local/bin:$PATH"'
 
     mkdir -p "$HOME/.local/bin"
     export PATH="$HOME/.local/bin:$PATH"
+    hash -r
 
-    if ! grep -Fqx "$path_line" "$profile" 2>/dev/null; then
-        {
-            printf '\n# Added by the Missu installer\n'
-            printf '%s\n' "$path_line"
-        } >> "$profile"
-        log "Added ~/.local/bin to PATH in ~/.profile"
-    fi
+    # .profile covers login shells; .bashrc covers interactive non-login
+    # shells commonly used by WSL terminals. The installer also exports PATH
+    # in its own process, so these edits are not needed for the current run.
+    for profile in "$HOME/.profile" "$HOME/.bashrc"; do
+        if ! grep -Fqx "$path_line" "$profile" 2>/dev/null; then
+            {
+                printf '\n# Added by the Missu installer\n'
+                printf '%s\n' "$path_line"
+            } >> "$profile"
+            log "Added ~/.local/bin to PATH in ${profile/#$HOME/~}"
+        fi
+    done
 }
 
 version_ge() {
@@ -131,22 +138,43 @@ version_ge() {
 
 age_version() {
     local output
-    output="$(age --version 2>/dev/null | head -n 1 || true)"
+    [[ -n "$AGE_BIN" && -x "$AGE_BIN" ]] || return 1
+    output="$("$AGE_BIN" --version 2>/dev/null | head -n 1 || true)"
     output="${output#v}"
     printf '%s' "$output"
 }
 
 age_has_pq_support() {
-    local test_dir test_identity result=1
-    # age-keygen -o requires a path that does NOT exist. mktemp creates
-    # its target, so reserve a directory and put the output path inside it.
+    local test_dir test_identity test_recipient test_cipher test_plain test_expected
     test_dir="$(mktemp -d "${TMPDIR:-/tmp}/missu-age-test.XXXXXX")" || return 1
     test_identity="$test_dir/identity-pq.txt"
+    test_cipher="$test_dir/test.age"
+    test_plain="$test_dir/plain.txt"
+    test_expected="$test_dir/expected.txt"
 
-    if age-keygen -pq -o "$test_identity" >/dev/null 2>&1; then
-        result=0
+    # Test the exact age/age-keygen binaries that will be used later. Key
+    # generation alone is insufficient: verify a complete PQ encrypt/decrypt
+    # round-trip before allowing the installer to create or use a vault.
+    if ! "$AGE_KEYGEN_BIN" -pq -o "$test_identity" >/dev/null 2>&1; then
+        rm -rf -- "$test_dir"
+        return 1
+    fi
+    test_recipient="$("$AGE_KEYGEN_BIN" -y "$test_identity" 2>/dev/null)" || {
+        rm -rf -- "$test_dir"
+        return 1
+    }
+    printf '%s' 'missu-age-pq-self-test' > "$test_expected"
+    if ! "$AGE_BIN" -r "$test_recipient" -o "$test_cipher" "$test_expected" >/dev/null 2>&1; then
+        rm -rf -- "$test_dir"
+        return 1
+    fi
+    if ! "$AGE_BIN" -d -i "$test_identity" -o "$test_plain" "$test_cipher" >/dev/null 2>&1; then
+        rm -rf -- "$test_dir"
+        return 1
     fi
 
+    local result=0
+    cmp -s "$test_expected" "$test_plain" || result=$?
     rm -rf -- "$test_dir"
     return "$result"
 }
@@ -172,33 +200,42 @@ install_age_from_go() {
     [[ -x "$HOME/.local/bin/age" ]] || die "Go build did not produce ~/.local/bin/age."
     [[ -x "$HOME/.local/bin/age-keygen" ]] || die "Go build did not produce ~/.local/bin/age-keygen."
 
+    AGE_BIN="$HOME/.local/bin/age"
+    AGE_KEYGEN_BIN="$HOME/.local/bin/age-keygen"
     export PATH="$HOME/.local/bin:$PATH"
     hash -r
 }
 
 ensure_age() {
-    local version=""
+    local version="" candidate_age candidate_keygen
 
-    if have age; then
-        version="$(age_version)"
+    # Prefer ~/.local/bin (prepended by configure_local_bin_path), but pin the
+    # exact resolved executables so later PATH changes cannot silently select
+    # an older distro-provided age binary.
+    candidate_age="$(command -v age 2>/dev/null || true)"
+    candidate_keygen="$(command -v age-keygen 2>/dev/null || true)"
+    if [[ -n "$candidate_age" && -x "$candidate_age" && -n "$candidate_keygen" && -x "$candidate_keygen" ]]; then
+        AGE_BIN="$(readlink -f -- "$candidate_age" 2>/dev/null || printf '%s' "$candidate_age")"
+        AGE_KEYGEN_BIN="$(readlink -f -- "$candidate_keygen" 2>/dev/null || printf '%s' "$candidate_keygen")"
+        version="$(age_version || true)"
         if [[ -n "$version" ]] && version_ge "$version" "$REQUIRED_AGE_VERSION" && age_has_pq_support; then
-            ok "age $version is installed and supports post-quantum keys."
+            ok "age $version is installed at $AGE_BIN and passes the post-quantum round-trip test."
             return
         fi
-        warn "Found age ${version:-unknown}; age ${REQUIRED_AGE_VERSION}+ with -pq support is required."
+        warn "Found age ${version:-unknown} at $AGE_BIN; age ${REQUIRED_AGE_VERSION}+ with working PQ encryption/decryption is required."
     else
-        warn "age is not installed."
+        warn "A complete age/age-keygen installation was not found."
     fi
 
     install_age_from_go
-    hash -r
+    [[ -x "$AGE_BIN" && -x "$AGE_KEYGEN_BIN" ]] || die "The required age binaries are missing."
 
     version="$(age_version)"
     [[ -n "$version" ]] || die "Could not determine the installed age version."
     version_ge "$version" "$REQUIRED_AGE_VERSION" || die "Installed age $version is older than required $REQUIRED_AGE_VERSION."
-    age_has_pq_support || die "age-keygen does not support -pq; refusing to continue."
+    age_has_pq_support || die "age $version failed the post-quantum encryption/decryption self-test; refusing to continue."
 
-    ok "Installed age $version with post-quantum key generation support."
+    ok "Installed age $version at $AGE_BIN; PQ encryption/decryption self-test passed."
 }
 
 install_uv() {
@@ -694,7 +731,7 @@ validate_identity_and_get_recipient() {
     [[ -f "$identity" && ! -L "$identity" ]] || die "Age identity is not a regular file: $identity"
     [[ -r "$identity" ]] || die "Age identity is not readable: $identity"
 
-    recipient="$(age-keygen -y "$identity" 2>/dev/null)" ||
+    recipient="$("$AGE_KEYGEN_BIN" -y "$identity" 2>/dev/null)" ||
         die "The configured age identity is invalid or cannot be read."
     [[ "$recipient" == age1pq1* ]] ||
         die "The configured identity is not a post-quantum age identity (expected age1pq1...)."
@@ -721,7 +758,7 @@ create_identity_if_missing() {
     # while age-keygen refuses to overwrite an existing output path.
     tmpdir="$(mktemp -d "$dir/.identity-pq.tmp.XXXXXX")"
     tmp="$tmpdir/identity-pq.txt"
-    if ! age-keygen -pq -o "$tmp"; then
+    if ! "$AGE_KEYGEN_BIN" -pq -o "$tmp"; then
         rm -rf -- "$tmpdir"
         die "Could not generate a post-quantum age identity."
     fi
@@ -730,7 +767,7 @@ create_identity_if_missing() {
         die "age-keygen did not create the expected identity file."
     }
     chmod 600 "$tmp"
-    recipient="$(age-keygen -y "$tmp" 2>/dev/null)" || {
+    recipient="$("$AGE_KEYGEN_BIN" -y "$tmp" 2>/dev/null)" || {
         rm -rf -- "$tmpdir"
         die "Generated age identity failed validation."
     }
@@ -773,7 +810,7 @@ vault_is_valid_for_identity() {
     local plaintext
     plaintext="$(mktemp "$PRIVATE_DIR/.vault-check.XXXXXX")"
     chmod 600 "$plaintext"
-    if ! age -d -i "$IDENTITY_PATH" -o "$plaintext" "$VAULT_FILE" >/dev/null 2>&1; then
+    if ! "$AGE_BIN" -d -i "$IDENTITY_PATH" -o "$plaintext" "$VAULT_FILE" >/dev/null 2>&1; then
         rm -f -- "$plaintext"
         return 1
     fi
@@ -1166,6 +1203,17 @@ set_fork_remote() {
     return 0
 }
 
+print_git_diagnostic() {
+    local file="$1"
+    [[ -s "$file" ]] || { warn "Git returned no diagnostic text."; return 0; }
+    # Do not print credential-like values if a Git implementation includes
+    # them in an error message. Limit output to keep installer logs readable.
+    sed -E \
+        -e 's/(password|token|authorization)([=: ]+)[^ ]+/\1\2[REDACTED]/Ig' \
+        -e 's#(https?://)[^/@ ]+:[^/@ ]+@#\1[REDACTED]@#g' \
+        "$file" | head -n 8 || true
+}
+
 configure_pat_credential_helper() {
     local username token recipient config_dir token_file helper helper_command tmp attempt
 
@@ -1219,7 +1267,7 @@ configure_pat_credential_helper() {
 
         umask 077
         tmp="$(mktemp -d "$config_dir/.github-pat.tmp.XXXXXX")"
-        if ! printf '%s' "$token" | age -r "$recipient" -o "$tmp/github-pat.age" >/dev/null 2>&1; then
+        if ! printf '%s' "$token" | "$AGE_BIN" -r "$recipient" -o "$tmp/github-pat.age" >/dev/null 2>&1; then
             unset token
             rm -rf -- "$tmp"
             die "Could not encrypt the GitHub token with the installation age identity."
@@ -1232,12 +1280,12 @@ configure_pat_credential_helper() {
 
         # The helper implements Git's credential-helper protocol. It decrypts
         # the token only into process memory and writes it to Git over stdout.
-        python3 - "$IDENTITY_PATH" "$token_file" "$username" > "$helper" <<'PYHELPER'
+        python3 - "$IDENTITY_PATH" "$token_file" "$username" "$AGE_BIN" > "$helper" <<'PYHELPER'
 import os
 import subprocess
 import sys
 
-identity, token_file, username = sys.argv[1:]
+identity, token_file, username, age_bin = sys.argv[1:]
 source = r'''#!/usr/bin/env python3
 import os
 import subprocess
@@ -1246,6 +1294,7 @@ import sys
 IDENTITY = __IDENTITY__
 TOKEN_FILE = __TOKEN_FILE__
 USERNAME = __USERNAME__
+AGE_BIN = __AGE_BIN__
 
 
 def main():
@@ -1274,7 +1323,7 @@ def main():
         return 0
 
     result = subprocess.run(
-        ["age", "-d", "-i", IDENTITY, TOKEN_FILE],
+        [AGE_BIN, "-d", "-i", IDENTITY, TOKEN_FILE],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
@@ -1293,9 +1342,43 @@ if __name__ == "__main__":
 source = source.replace("__IDENTITY__", repr(identity))
 source = source.replace("__TOKEN_FILE__", repr(token_file))
 source = source.replace("__USERNAME__", repr(username))
+source = source.replace("__AGE_BIN__", repr(age_bin))
 sys.stdout.write(source)
 PYHELPER
         chmod 700 "$helper"
+
+        # Validate the exact helper and its absolute age binary before GitHub
+        # is contacted. The PAT is captured in memory and never printed.
+        if ! python3 - "$helper" "$username" <<'PYHELPERTEST'
+import subprocess
+import sys
+
+helper, expected_username = sys.argv[1:]
+request = (
+    "protocol=https\nhost=github.com\n"
+    f"username={expected_username}\n\n"
+).encode()
+try:
+    result = subprocess.run(
+        [helper, "get"], input=request, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, check=False,
+    )
+except OSError:
+    raise SystemExit(1)
+fields = {}
+for line in result.stdout.splitlines():
+    key, sep, value = line.partition(b"=")
+    if sep:
+        fields[key.decode("ascii", "replace")] = value
+if result.returncode != 0 or fields.get("username", b"").decode("utf-8", "replace") != expected_username or not fields.get("password"):
+    raise SystemExit(1)
+PYHELPERTEST
+        then
+            warn "The encrypted PAT or credential helper failed its local decryption test."
+            warn "Check the age identity, encrypted token file, and age binary at: $AGE_BIN"
+            return 1
+        fi
+        ok "Credential helper passed its local encrypted-token test using $AGE_BIN."
 
         # Clear inherited helpers for this repository and use only the
         # age-backed helper installed above.
@@ -1305,19 +1388,34 @@ PYHELPER
         git -C "$PROJECT_DIR" config --local --add credential.helper "$helper_command"
         git -C "$PROJECT_DIR" config --local credential.interactive false
 
-        log "Validating the token against GitHub (read access and push dry-run)..."
-        if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_HTTPS_URL" ls-remote origin HEAD >/dev/null 2>&1 \
-            && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_HTTPS_URL" push --dry-run origin main >/dev/null 2>&1; then
-            ok "GitHub token validated. Encrypted credential helper configured."
+        local git_error
+        git_error="$(mktemp "$config_dir/.git-auth-error.XXXXXX")"
+        log "Checking GitHub HTTPS read access..."
+        if ! GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_HTTPS_URL" \
+            ls-remote origin HEAD >/dev/null 2>"$git_error"; then
+            warn "GitHub HTTPS read-access check failed. Git diagnostic:"
+            print_git_diagnostic "$git_error"
+            rm -f -- "$git_error"
+            if (( attempt < 3 )); then
+                printf 'Check the username, token validity, repository selection, and repository access.\n'
+            fi
+            continue
+        fi
+
+        : > "$git_error"
+        log "Checking GitHub Contents write permission with a push dry-run (no commit or upload)..."
+        if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_HTTPS_URL" \
+            push --dry-run origin main >/dev/null 2>"$git_error"; then
+            rm -f -- "$git_error"
+            ok "GitHub token passed read access and push dry-run. Encrypted credential helper configured."
             return 0
         fi
 
-        warn "GitHub rejected the credentials or the token lacks repository write permission."
-        if [[ ! -f "$token_file" ]]; then
-            warn "The rejected credential was cleared by Git; enter a corrected token."
-        fi
+        warn "GitHub read access succeeded, but the push dry-run failed. Git diagnostic:"
+        print_git_diagnostic "$git_error"
+        rm -f -- "$git_error"
         if (( attempt < 3 )); then
-            printf 'Check the username, repository selection, and Contents: Read and write permission, then try again.\n'
+            printf 'Check Contents: Read and write permission, repository selection, and branch protection rules.\n'
         fi
     done
 
@@ -1406,17 +1504,28 @@ configure_ssh_auth() {
     IFS= read -r _
 
     printf -v ssh_command 'ssh -i %q -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes' "$key"
-    log "Checking SSH read access and push permission without creating a commit..."
+    local git_error
+    git_error="$(mktemp "${TMPDIR:-/tmp}/missu-ssh-check.XXXXXX")"
+    log "Checking SSH read access..."
     if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" \
-        git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_SSH_URL" ls-remote origin HEAD >/dev/null 2>&1; then
-        warn "GitHub SSH authentication/read access failed."
+        git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_SSH_URL" \
+        ls-remote origin HEAD >/dev/null 2>"$git_error"; then
+        warn "GitHub SSH authentication/read access failed. Git diagnostic:"
+        print_git_diagnostic "$git_error"
+        rm -f -- "$git_error"
         return 1
     fi
+    : > "$git_error"
+    log "Checking SSH push permission with a dry-run (no commit or upload)..."
     if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" \
-        git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_SSH_URL" push --dry-run origin main >/dev/null 2>&1; then
-        warn "SSH authentication succeeded, but push permission was not verified."
+        git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_SSH_URL" \
+        push --dry-run origin main >/dev/null 2>"$git_error"; then
+        warn "SSH read access succeeded, but push permission was not verified. Git diagnostic:"
+        print_git_diagnostic "$git_error"
+        rm -f -- "$git_error"
         return 1
     fi
+    rm -f -- "$git_error"
 
     SELECTED_SSH_COMMAND="$ssh_command"
     ok "GitHub SSH authentication and push dry-run passed."
@@ -1469,14 +1578,26 @@ configure_git_auth() {
         case "$mode" in
             1)
                 remote_url="$SELECTED_HTTPS_URL"
-                log "Testing existing HTTPS credentials against $remote_url..."
-                if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$remote_url" ls-remote origin HEAD >/dev/null 2>&1 \
-                    && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$remote_url" push --dry-run origin main >/dev/null 2>&1; then
-                    ok "Existing HTTPS credentials have read access and passed push dry-run."
-                    auth_ok=1
+                local git_error
+                git_error="$(mktemp "${TMPDIR:-/tmp}/missu-https-check.XXXXXX")"
+                log "Testing existing HTTPS credentials against $remote_url (read access)..."
+                if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$remote_url" \
+                    ls-remote origin HEAD >/dev/null 2>"$git_error"; then
+                    : > "$git_error"
+                    log "Read access passed; checking push permission with a dry-run..."
+                    if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$remote_url" \
+                        push --dry-run origin main >/dev/null 2>"$git_error"; then
+                        ok "Existing HTTPS credentials have read access and passed push dry-run."
+                        auth_ok=1
+                    else
+                        warn "HTTPS read access succeeded, but push dry-run failed. Git diagnostic:"
+                        print_git_diagnostic "$git_error"
+                    fi
                 else
-                    warn "Existing HTTPS credentials did not pass read and push checks."
+                    warn "Existing HTTPS read-access check failed. Git diagnostic:"
+                    print_git_diagnostic "$git_error"
                 fi
+                rm -f -- "$git_error"
                 ;;
             2)
                 remote_url="$SELECTED_HTTPS_URL"
@@ -1606,7 +1727,7 @@ show_summary() {
     printf 'Git:      %s\n' "$(git --version)"
     printf 'uv:       %s\n' "$(uv --version)"
     printf 'FFmpeg:   %s\n' "$(ffmpeg -version | head -n 1)"
-    printf 'age:      %s\n' "$(age --version 2>&1 | head -n 1)"
+    printf 'age:      %s\n' "$("$AGE_BIN" --version 2>&1 | head -n 1)"
     printf 'Python:   %s\n' "$(uv python find 3.13)"
     printf 'Project:  %s\n' "$TARGET_DIR"
     printf 'Git sync: %s\n' "$(read_env_value GIT_SYNC_ENABLED | tr '[:lower:]' '[:upper:]')"
