@@ -25,6 +25,11 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 - AI conversations through OpenRouter.
 - Multiple model configurations.
 - A separate deep AI mode with web search capabilities.
+- Automatic conversation-history compression when the estimated history exceeds its configured limit.
+- History summarization tries the primary `openai/gpt-oss-120b` model first and then the free `google/gemma-4-26b-a4b-it:free` fallback.
+- If both summarizers are unavailable, a local fallback keeps recent context and inserts an explicit omission marker instead of leaving the AI command blocked. This last-resort compression is lossy: older messages are removed from the active dialogue, and the marker makes that omission explicit.
+
+The free Gemma endpoint can be rate-limited or temporarily unavailable. The fallback is therefore best-effort, not a service-availability guarantee.
 
 ### Private storage
 - Persistent user data, playlists, preferences, AI history, memories, and notes.
@@ -50,11 +55,13 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 
 ## Supported platforms
 
-The interactive installer supports:
+The interactive installer (`setup.sh`, currently version **0.6.8**) supports:
 
 - Ubuntu
 - Ubuntu on WSL2
 - Termux on Android
+
+It requires `age` **1.3.1 or newer** with working post-quantum identity support. The installer tests the exact `age` and `age-keygen` binaries it will use with an encryption/decryption round trip; an older system package is not accepted just because the command exists.
 
 The installer provisions the system tools, Python 3.13 environment, project dependencies, application configuration, and encrypted PrivateStore. On Ubuntu and WSL2 it uses `sudo` when installing system packages. Run it as your regular user, **not as root**.
 
@@ -127,9 +134,11 @@ The installer offers four choices:
 
 For PAT authentication, create a fine-grained token that grants **Contents: Read and write** access to the repository you select. The installer masks the token input and stores it encrypted using the installation's age recipient. It does not put the token in the repository URL or `.env`.
 
-The installer starts with the official Missu repository as the project source. For synchronization, you can keep the current remote if you have write access, or enter a writable repository URL (for example, your own fork). The original project remote is preserved as `upstream` when a different writable remote is selected.
+The installer downloads the project source from the official Missu repository. Git synchronization is configured separately: you must enter the HTTPS or SSH URL of **your own writable GitHub repository named `Missu`**. There is no default synchronization repository, and the existing `origin` is not selected automatically. Enter `-` to disable synchronization.
 
-Before enabling synchronization, the installer displays the working-tree changes that may be committed and uploaded. It tests push access using a dry run; it does **not** perform a real commit or push during installation.
+The installer validates repository access before changing `origin`. It supports existing HTTPS credentials, an encrypted fine-grained PAT, or a dedicated SSH key. For PAT mode, the token is encrypted with the installation's age recipient and stored under `.missu/`; the age binary path used by the credential helper is the exact binary validated by the installer.
+
+Before enabling synchronization, the installer displays the working-tree changes that may be committed and uploaded. It tests push access using a dry run; it does **not** create a commit or perform a real push during installation. A non-fast-forward rejection is reported as remote-history divergence, not as an authentication failure. The installer will not pull, merge, rebase, overwrite, or force-push to resolve it.
 
 Git synchronization is optional. If disabled, Missu still saves its encrypted vault locally and shuts down normally.
 
@@ -142,7 +151,7 @@ cd Missu
 uv run main.py
 ```
 
-Run the command from the Missu project directory. The installer creates the project directory beside `setup.sh`.
+Run the command from the Missu project directory. The installer creates the project directory beside `setup.sh`. It also saves the required PATH configuration in the shell startup files. If `uv` is not found in the Bash terminal that was already open during installation, run `source ~/.bashrc` or open a new terminal; the installer cannot modify the environment of its parent shell.
 
 ---
 
@@ -200,19 +209,22 @@ When enabled, Missu uses `private_store/sync.py`.
 ### Startup
 - Checks that the current branch is `main`.
 - Fetches updates from `origin`.
-- Fast-forwards when the remote branch is ahead and the local working tree is clean.
+- Fast-forwards only when the remote branch is ahead and the local working tree is clean.
+- Leaves the local branch alone when it is ahead of the remote.
 - Refuses to overwrite local changes or automatically reconcile divergent histories.
 
 ### Shutdown
-- Stops periodic autosaving.
-- Saves the private store.
-- Fetches the latest remote state and checks for incompatible history.
-- Stages non-ignored changes, creates a commit when needed, and pushes to `origin/main`.
-- Verifies that local and remote commits match before completing shutdown.
+- Stops periodic autosaving and saves the private store.
+- Fetches the latest remote state and checks branch compatibility.
+- Stages additions, modifications, and deletions with `git add --all` (Git ignore rules still apply).
+- Checks staged paths against an explicit deny-list before creating a commit.
+- Creates a commit when there are staged changes, pushes to `origin/main` without force, and verifies that local and remote commits match.
 
-If synchronization is disabled, the private vault is still saved locally and the Discord client can shut down normally.
+If the remote branch has commits missing locally, shutdown synchronization refuses to push. It does not pull, merge, rebase, or force-push automatically. Resolve the history deliberately before retrying.
 
-The shutdown synchronization stages changes using `git add .`. Check `.gitignore` and your working tree carefully. Never leave private keys, `.env`, or unencrypted private data in files that Git can stage.
+If synchronization is disabled (`GIT_SYNC_ENABLED=false`), the private vault is still saved locally and the Discord client can shut down normally.
+
+The deny-list is a second safety layer, not a replacement for `.gitignore`. Keep `.env`, `.missu/`, SSH private keys, age identities, and unencrypted private data out of Git. Review `git status --short` and `.gitignore` before enabling automatic synchronization.
 
 The owner-only `gitpush` command can request synchronization while the bot is running, provided Git synchronization is enabled.
 
@@ -255,6 +267,7 @@ Missu/
 │
 ├── functions/
 │   ├── ai_mode.py
+│   ├── history_manage.py
 │   ├── alias.py
 │   ├── call_function.py
 │   ├── check_confirmation.py
