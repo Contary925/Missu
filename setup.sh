@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.4"
+readonly SCRIPT_VERSION="0.6.5"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 AGE_BIN=""
 AGE_KEYGEN_BIN=""
@@ -1176,25 +1176,24 @@ normalize_github_repo_url() {
 }
 
 set_fork_remote() {
-    local input current_origin
-    current_origin="$(git -C "$PROJECT_DIR" remote get-url origin 2>/dev/null || true)"
+    local input
     printf '\nGit remote configuration\n'
-    printf 'Current origin: %s\n' "${current_origin:-<not configured>}"
-    printf 'Enter the HTTPS or SSH URL of a writable GitHub repository named Missu.\n'
+    printf 'Enter the HTTPS or SSH URL of YOUR writable GitHub repository named Missu.\n'
+    printf 'There is no default repository: the current origin and upstream are never selected automatically.\n'
     printf 'The origin will not be changed until authentication and push access pass validation.\n'
-    if [[ -n "$current_origin" ]]; then
-        printf 'Press Enter to use the current origin, or enter another repository URL.\n'
-    fi
-    printf 'Repository URL (Enter = current; - = disable): '
+    printf 'Repository URL (required; - = disable): '
     IFS= read -r input
 
-    if [[ "$input" == "-" || ( -z "$input" && -z "$current_origin" ) ]]; then
+    if [[ "$input" == "-" ]]; then
         GIT_SYNC_USER_DISABLED="true"
         write_env_setting GIT_SYNC_ENABLED false
         warn "Git synchronization disabled. Missu will continue with local encrypted storage."
         return 1
     fi
-    [[ -n "$input" ]] || input="$current_origin"
+    if [[ -z "$input" ]]; then
+        warn "A repository URL is required; no default repository is provided."
+        return 1
+    fi
     if ! normalize_github_repo_url "$input"; then
         warn "Unsupported URL. Use https://github.com/OWNER/Missu[.git] or git@github.com:OWNER/Missu.git."
         return 1
@@ -1391,8 +1390,8 @@ PYHELPERTEST
         local git_error
         git_error="$(mktemp "$config_dir/.git-auth-error.XXXXXX")"
         log "Checking GitHub HTTPS read access..."
-        if ! GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_HTTPS_URL" \
-            ls-remote origin HEAD >/dev/null 2>"$git_error"; then
+        if ! GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" \
+            ls-remote "$SELECTED_HTTPS_URL" HEAD >/dev/null 2>"$git_error"; then
             warn "GitHub HTTPS read-access check failed. Git diagnostic:"
             print_git_diagnostic "$git_error"
             rm -f -- "$git_error"
@@ -1404,8 +1403,8 @@ PYHELPERTEST
 
         : > "$git_error"
         log "Checking GitHub Contents write permission with a push dry-run (no commit or upload)..."
-        if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_HTTPS_URL" \
-            push --dry-run origin main >/dev/null 2>"$git_error"; then
+        if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" \
+            push --dry-run "$SELECTED_HTTPS_URL" main >/dev/null 2>"$git_error"; then
             rm -f -- "$git_error"
             ok "GitHub token passed read access and push dry-run. Encrypted credential helper configured."
             return 0
@@ -1508,8 +1507,7 @@ configure_ssh_auth() {
     git_error="$(mktemp "${TMPDIR:-/tmp}/missu-ssh-check.XXXXXX")"
     log "Checking SSH read access..."
     if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" \
-        git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_SSH_URL" \
-        ls-remote origin HEAD >/dev/null 2>"$git_error"; then
+        git -C "$PROJECT_DIR" ls-remote "$SELECTED_SSH_URL" HEAD >/dev/null 2>"$git_error"; then
         warn "GitHub SSH authentication/read access failed. Git diagnostic:"
         print_git_diagnostic "$git_error"
         rm -f -- "$git_error"
@@ -1518,8 +1516,7 @@ configure_ssh_auth() {
     : > "$git_error"
     log "Checking SSH push permission with a dry-run (no commit or upload)..."
     if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" \
-        git -C "$PROJECT_DIR" -c "remote.origin.url=$SELECTED_SSH_URL" \
-        push --dry-run origin main >/dev/null 2>"$git_error"; then
+        git -C "$PROJECT_DIR" push --dry-run "$SELECTED_SSH_URL" main >/dev/null 2>"$git_error"; then
         warn "SSH read access succeeded, but push permission was not verified. Git diagnostic:"
         print_git_diagnostic "$git_error"
         rm -f -- "$git_error"
@@ -1581,12 +1578,12 @@ configure_git_auth() {
                 local git_error
                 git_error="$(mktemp "${TMPDIR:-/tmp}/missu-https-check.XXXXXX")"
                 log "Testing existing HTTPS credentials against $remote_url (read access)..."
-                if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$remote_url" \
-                    ls-remote origin HEAD >/dev/null 2>"$git_error"; then
+                if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" \
+                    ls-remote "$remote_url" HEAD >/dev/null 2>"$git_error"; then
                     : > "$git_error"
                     log "Read access passed; checking push permission with a dry-run..."
-                    if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" -c "remote.origin.url=$remote_url" \
-                        push --dry-run origin main >/dev/null 2>"$git_error"; then
+                    if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" \
+                        push --dry-run "$remote_url" main >/dev/null 2>"$git_error"; then
                         ok "Existing HTTPS credentials have read access and passed push dry-run."
                         auth_ok=1
                     else
@@ -1655,6 +1652,10 @@ configure_git_auth() {
         else
             git -C "$PROJECT_DIR" remote add origin "$remote_url"
         fi
+        # A pre-existing remote.origin.pushurl takes precedence over origin's
+        # fetch URL for pushes. Replace every configured push URL so shutdown
+        # sync cannot silently target an old upstream or previous repository.
+        git -C "$PROJECT_DIR" config --local --replace-all remote.origin.pushurl "$remote_url"
 
         if [[ "$mode" == "3" ]]; then
             git -C "$PROJECT_DIR" config --local core.sshCommand "$SELECTED_SSH_COMMAND"
