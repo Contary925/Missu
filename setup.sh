@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.7"
+readonly SCRIPT_VERSION="0.6.8"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 REMOTE_DIVERGED="false"
 AGE_BIN=""
@@ -1578,9 +1578,17 @@ configure_git_auth() {
         printf '  [4] Skip Git synchronization (local-only operation)\n'
         while true; do
             printf 'Choose 1/2/3/4: '
-            IFS= read -r mode
-            [[ "$mode" =~ ^[1-4]$ ]] && break
-            warn "Choose 1, 2, 3, or 4."
+            if ! IFS= read -r mode; then
+                die "Input stream closed while waiting for the Git synchronization choice. No selection was applied."
+            fi
+
+            if [[ "$mode" =~ ^[1-4]$ ]]; then
+                break
+            elif [[ -z "$mode" ]]; then
+                warn "No selection entered. Please type 1, 2, 3, or 4."
+            else
+                warn "Unrecognized input. Please enter 1, 2, 3, or 4."
+            fi
         done
 
         if [[ "$mode" == "4" ]]; then
@@ -1783,6 +1791,13 @@ show_summary() {
     printf 'Git sync: %s\n' "$(read_env_value GIT_SYNC_ENABLED | tr '[:lower:]' '[:upper:]')"
     printf '\n'
     ok "PrivateStore: identity, recipients, and encrypted vault initialized and validated."
+
+    if [[ -f "$HOME/.bashrc" ]]; then
+        printf '\n'
+        log "PATH configuration was saved to your shell startup files."
+        log "To use uv in this already-open Bash terminal, run: source ~/.bashrc"
+        log "Alternatively, open a new terminal."
+    fi
 }
 
 main() {
