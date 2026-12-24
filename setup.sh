@@ -9,9 +9,10 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.2"
+readonly SCRIPT_VERSION="0.6.3"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 readonly REPOSITORY_URL="https://github.com/Contary925/Missu.git"
+readonly SYNC_RAW_URL="https://raw.githubusercontent.com/Contary925/Missu/main/private_store/sync.py"
 readonly REPOSITORY_DIR="Missu"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly TARGET_DIR="$SCRIPT_DIR/$REPOSITORY_DIR"
@@ -924,7 +925,89 @@ write_env_setting() {
     chmod 600 "$ENV_FILE"
 }
 
+ensure_new_file_aware_sync() {
+    local sync_file="$PROJECT_DIR/private_store/sync.py"
+    local download_file backup_file
+
+    [[ -d "$PROJECT_DIR/private_store" ]] || die "private_store directory is missing."
+
+    # Keep a compatible local copy; otherwise download and validate the
+    # published version before replacing anything in the working tree.
+    if [[ -f "$sync_file" ]] && python3 - "$sync_file" <<'PYVALIDATE'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text(encoding="utf-8")
+required = (
+    '_git("add", "--all", "--", ".")',
+    "def _validate_staged_paths()",
+    "def sync_on_shutdown()",
+)
+if not all(fragment in source for fragment in required):
+    raise SystemExit(1)
+compile(source, sys.argv[1], "exec")
+PYVALIDATE
+    then
+        ok "New-file-aware private_store/sync.py is already installed."
+        return
+    fi
+
+    log "Local sync.py is outdated or missing; downloading the published version..."
+    download_file="$(mktemp "$PROJECT_DIR/private_store/.sync.py.download.XXXXXX")" \
+        || die "Could not create a temporary file for sync.py."
+
+    if ! curl --fail --location --silent --show-error \
+        --retry 2 --connect-timeout 10 --max-time 60 \
+        "$SYNC_RAW_URL" -o "$download_file"; then
+        rm -f -- "$download_file"
+        die "Could not download the updated sync.py from GitHub. No local sync.py was replaced."
+    fi
+
+    if ! python3 - "$download_file" <<'PYVALIDATE'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text(encoding="utf-8")
+required = (
+    '_git("add", "--all", "--", ".")',
+    "def _validate_staged_paths()",
+    "def sync_on_shutdown()",
+)
+missing = [fragment for fragment in required if fragment not in source]
+if missing:
+    raise SystemExit(
+        "Downloaded sync.py does not contain the required safety features: "
+        + repr(missing)
+    )
+compile(source, sys.argv[1], "exec")
+PYVALIDATE
+    then
+        rm -f -- "$download_file"
+        die "Downloaded sync.py failed validation. No local sync.py was replaced."
+    fi
+
+    chmod 644 "$download_file"
+
+    if [[ -f "$sync_file" ]]; then
+        backup_file="$(mktemp "${sync_file}.bak.$(date +%Y%m%d-%H%M%S).XXXXXX")" \
+            || { rm -f -- "$download_file"; die "Could not reserve a backup path for sync.py."; }
+        if ! cp -p -- "$sync_file" "$backup_file"; then
+            rm -f -- "$download_file" "$backup_file"
+            die "Could not back up the existing sync.py. It was not replaced."
+        fi
+        log "Previous sync.py backed up to: ${backup_file##*/}"
+    fi
+
+    if ! mv -f -- "$download_file" "$sync_file"; then
+        rm -f -- "$download_file"
+        die "Could not install the validated sync.py."
+    fi
+
+    ok "Downloaded and installed the validated new-file-aware sync.py."
+}
+
 apply_git_sync_runtime_support() {
+    ensure_new_file_aware_sync
     log "Adding the GIT_SYNC_ENABLED switch to Missu runtime..."
     (
         cd "$PROJECT_DIR"
