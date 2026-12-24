@@ -1,0 +1,1486 @@
+#!/usr/bin/env bash
+#
+# Missu installer — bootstrap stage
+# Supported targets: Ubuntu, WSL2 (Ubuntu), Termux.
+#
+# Installs prerequisites, configures Missu, and initializes its encrypted
+# PrivateStore. Existing vault data is never backed up or silently discarded.
+
+set -Eeuo pipefail
+IFS=$'\n\t'
+
+readonly SCRIPT_VERSION="0.6.1"
+readonly REQUIRED_AGE_VERSION="1.3.1"
+readonly REPOSITORY_URL="https://github.com/Contary925/Missu.git"
+readonly REPOSITORY_DIR="Missu"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly TARGET_DIR="$SCRIPT_DIR/$REPOSITORY_DIR"
+
+RED=$'\033[0;31m'
+GREEN=$'\033[0;32m'
+YELLOW=$'\033[0;33m'
+BLUE=$'\033[0;34m'
+RESET=$'\033[0m'
+
+log()  { printf '%s[INFO]%s %s\n' "$BLUE" "$RESET" "$*"; }
+ok()   { printf '%s[ OK ]%s %s\n' "$GREEN" "$RESET" "$*"; }
+warn() { printf '%s[WARN]%s %s\n' "$YELLOW" "$RESET" "$*"; }
+die()  { printf '%s[FAIL]%s %s\n' "$RED" "$RESET" "$*" >&2; exit 1; }
+
+on_error() {
+    local code=$?
+    printf '\n%s[FAIL]%s Installer stopped at line %s (exit code %s).\n' \
+        "$RED" "$RESET" "${BASH_LINENO[0]:-?}" "$code" >&2
+    exit "$code"
+}
+trap on_error ERR
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+detect_platform() {
+    if [[ -n "${TERMUX_VERSION:-}" || "${PREFIX:-}" == *com.termux* ]]; then
+        PLATFORM="termux"
+        return
+    fi
+
+    [[ -r /etc/os-release ]] || die "Cannot identify this Linux distribution."
+    # shellcheck disable=SC1091
+    . /etc/os-release
+
+    case "${ID:-}" in
+        ubuntu) PLATFORM="ubuntu" ;;
+        *)
+            if grep -qi microsoft /proc/version 2>/dev/null; then
+                warn "WSL detected, but the distribution is not Ubuntu (${ID:-unknown})."
+            fi
+            die "Unsupported distribution: ${PRETTY_NAME:-${ID:-unknown}}. Ubuntu and Termux are supported."
+            ;;
+    esac
+
+    if grep -qi microsoft /proc/version 2>/dev/null || [[ -n "${WSL_DISTRO_NAME:-}" ]]; then
+        PLATFORM="wsl2"
+    fi
+}
+
+check_privileges() {
+    case "$PLATFORM" in
+        ubuntu|wsl2)
+            if (( EUID == 0 )); then
+                die "Do not run the installer as root. Run it as your normal user; sudo will be requested only for package installation."
+            fi
+            have sudo || die "'sudo' is required to install system packages."
+            sudo -v
+            ;;
+        termux)
+            if (( EUID == 0 )); then
+                die "Do not run the installer as root in Termux."
+            fi
+            ;;
+    esac
+}
+
+install_ubuntu_packages() {
+    log "Updating apt package indexes..."
+    sudo apt-get update
+
+    log "Installing system prerequisites..."
+    sudo apt-get install -y \
+        ca-certificates curl git ffmpeg age openssh-client \
+        build-essential pkg-config python3 python3-venv
+
+    have git || die "Git installation failed."
+    have ffmpeg || die "FFmpeg installation failed."
+    have curl || die "curl installation failed."
+}
+
+install_termux_packages() {
+    have pkg || die "Termux package manager (pkg) was not found."
+
+    log "Updating Termux package indexes..."
+    pkg update -y
+    pkg install -y \
+        ca-certificates curl git ffmpeg python openssh \
+        clang make pkg-config golang
+
+    have git || die "Git installation failed."
+    have ffmpeg || die "FFmpeg installation failed."
+    have python || die "Python installation failed."
+    have curl || die "curl installation failed."
+}
+
+configure_local_bin_path() {
+    local profile="$HOME/.profile"
+    local path_line='export PATH="$HOME/.local/bin:$PATH"'
+
+    mkdir -p "$HOME/.local/bin"
+    export PATH="$HOME/.local/bin:$PATH"
+
+    if ! grep -Fqx "$path_line" "$profile" 2>/dev/null; then
+        {
+            printf '\n# Added by the Missu installer\n'
+            printf '%s\n' "$path_line"
+        } >> "$profile"
+        log "Added ~/.local/bin to PATH in ~/.profile"
+    fi
+}
+
+version_ge() {
+    [[ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n 1)" == "$2" ]]
+}
+
+age_version() {
+    local output
+    output="$(age --version 2>/dev/null | head -n 1 || true)"
+    output="${output#v}"
+    printf '%s' "$output"
+}
+
+age_has_pq_support() {
+    local test_dir test_identity result=1
+    # age-keygen -o requires a path that does NOT exist. mktemp creates
+    # its target, so reserve a directory and put the output path inside it.
+    test_dir="$(mktemp -d "${TMPDIR:-/tmp}/missu-age-test.XXXXXX")" || return 1
+    test_identity="$test_dir/identity-pq.txt"
+
+    if age-keygen -pq -o "$test_identity" >/dev/null 2>&1; then
+        result=0
+    fi
+
+    rm -rf -- "$test_dir"
+    return "$result"
+}
+
+install_age_from_go() {
+    if ! have go; then
+        if [[ "$PLATFORM" == "termux" ]]; then
+            pkg install -y golang
+        else
+            log "Installing Go compiler..."
+            sudo apt-get install -y golang-go
+        fi
+    fi
+
+    have go || die "Go is required to build age ${REQUIRED_AGE_VERSION}."
+
+    log "Building age ${REQUIRED_AGE_VERSION} into ~/.local/bin..."
+    mkdir -p "$HOME/.local/bin"
+
+    GOBIN="$HOME/.local/bin" CGO_ENABLED=0 \
+        go install filippo.io/age/cmd/...@v1.3.1
+
+    [[ -x "$HOME/.local/bin/age" ]] || die "Go build did not produce ~/.local/bin/age."
+    [[ -x "$HOME/.local/bin/age-keygen" ]] || die "Go build did not produce ~/.local/bin/age-keygen."
+
+    export PATH="$HOME/.local/bin:$PATH"
+    hash -r
+}
+
+ensure_age() {
+    local version=""
+
+    if have age; then
+        version="$(age_version)"
+        if [[ -n "$version" ]] && version_ge "$version" "$REQUIRED_AGE_VERSION" && age_has_pq_support; then
+            ok "age $version is installed and supports post-quantum keys."
+            return
+        fi
+        warn "Found age ${version:-unknown}; age ${REQUIRED_AGE_VERSION}+ with -pq support is required."
+    else
+        warn "age is not installed."
+    fi
+
+    install_age_from_go
+    hash -r
+
+    version="$(age_version)"
+    [[ -n "$version" ]] || die "Could not determine the installed age version."
+    version_ge "$version" "$REQUIRED_AGE_VERSION" || die "Installed age $version is older than required $REQUIRED_AGE_VERSION."
+    age_has_pq_support || die "age-keygen does not support -pq; refusing to continue."
+
+    ok "Installed age $version with post-quantum key generation support."
+}
+
+install_uv() {
+    if have uv; then
+        ok "uv is already installed: $(uv --version)"
+        return
+    fi
+
+    if [[ "$PLATFORM" == "termux" ]]; then
+        if pkg list-all 2>/dev/null | grep -qE '^uv/'; then
+            log "Installing uv from Termux repositories..."
+            pkg install -y uv
+            have uv && { ok "Installed $(uv --version)"; return; }
+        fi
+        die "uv is not available in the configured Termux repositories. We will handle the Termux-specific uv installation separately rather than use an unverified installer."
+    fi
+
+    have curl || die "curl is required to install uv."
+    log "Installing uv for the current user..."
+    # The official installer writes into the user's home directory.
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+
+    export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+    have uv || die "uv installation did not complete. Check the installer output and PATH."
+    ok "Installed $(uv --version)"
+}
+
+
+check_python() {
+    if have python3; then
+        local version
+        version="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
+        ok "System Python: $version"
+    elif have python; then
+        local version
+        version="$(python -c 'import sys; print(".".join(map(str, sys.version_info[:3])))')"
+        ok "System Python: $version"
+    else
+        warn "Python executable not found yet; uv can install the required Python runtime."
+    fi
+
+    log "Ensuring Python 3.13 is available through uv..."
+    uv python install 3.13
+    uv python find 3.13 >/dev/null
+    ok "Python 3.13 is available."
+}
+
+
+verify_repository() {
+    local repo_dir="$1"
+    local remote_url
+
+    [[ -d "$repo_dir/.git" ]] || die "Target exists but is not a Git repository: $repo_dir"
+
+    remote_url="$(git -C "$repo_dir" remote get-url origin 2>/dev/null || true)"
+    case "$remote_url" in
+        https://github.com/*/Missu|https://github.com/*/Missu.git|git@github.com:*/Missu.git|ssh://git@github.com/*/Missu.git) ;;
+        *) die "The existing repository has an unexpected origin: ${remote_url:-<none>}. Refusing to modify it." ;;
+    esac
+
+    [[ -f "$repo_dir/pyproject.toml" ]] || die "Repository is missing pyproject.toml."
+    [[ -f "$repo_dir/uv.lock" ]] || die "Repository is missing uv.lock."
+    [[ -f "$repo_dir/main.py" ]] || die "Repository is missing main.py."
+    [[ -d "$repo_dir/private_store" ]] || die "Repository is missing private_store/."
+
+    ok "Repository structure verified."
+}
+
+clone_repository() {
+    if [[ -e "$TARGET_DIR" ]]; then
+        if [[ -d "$TARGET_DIR/.git" ]]; then
+            log "Found an existing Missu checkout; validating it without pulling or overwriting files."
+            verify_repository "$TARGET_DIR"
+            return
+        fi
+
+        if [[ -d "$TARGET_DIR" ]] && [[ -z "$(find "$TARGET_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+            rmdir "$TARGET_DIR"
+        else
+            die "Target path already exists and is not an empty directory: $TARGET_DIR. Move it or choose another location."
+        fi
+    fi
+
+    log "Cloning Missu into: $TARGET_DIR"
+    git clone "$REPOSITORY_URL" "$TARGET_DIR"
+    verify_repository "$TARGET_DIR"
+}
+
+install_project_dependencies() {
+    log "Synchronizing Python dependencies from uv.lock..."
+    (
+        cd "$TARGET_DIR"
+        uv sync --frozen --python 3.13
+    )
+
+    log "Checking key Python imports..."
+    (
+        cd "$TARGET_DIR"
+        uv run --frozen --python 3.13 python3 -c '
+import discord
+import nacl
+import openai
+import yt_dlp
+from dotenv import load_dotenv
+print("discord.py:", discord.__version__)
+print("PyNaCl:", nacl.__version__)
+print("OpenAI SDK:", openai.__version__)
+print("yt-dlp:", yt_dlp.version.__version__)
+print("Core imports: OK")
+'
+    )
+
+    ok "Python environment is ready."
+}
+
+
+# Stage 3: application configuration.
+ENV_FILE=""
+OWNER_FILE=""
+PROJECT_DIR=""
+CONFIG_MODE="keep"
+
+read_env_value() {
+    local key="$1"
+    local line value
+
+    [[ -f "$ENV_FILE" ]] || { printf ''; return; }
+
+    line="$(grep -m 1 -E "^${key}=" "$ENV_FILE" 2>/dev/null || true)"
+    value="${line#*=}"
+
+    if [[ "$value" == \"* && ${#value} -ge 2 ]]; then
+        value="${value:1:${#value}-2}"
+    elif [[ "$value" == \'* && ${#value} -ge 2 ]]; then
+        value="${value:1:${#value}-2}"
+    fi
+
+    printf '%s' "$value"
+}
+
+read_owner_id() {
+    local value=""
+
+    if [[ -f "$OWNER_FILE" ]]; then
+        value="$(
+            sed -nE \
+                's/^[[:space:]]*OWNER_ID[[:space:]]*=[[:space:]]*([0-9]+).*$/\1/p' \
+                "$OWNER_FILE" | head -n 1
+        )"
+    fi
+
+    printf '%s' "$value"
+}
+
+show_config_status() {
+    local discord_token openrouter_key genius_token age_path owner_id
+
+    discord_token="$(read_env_value DISCORD_TOKEN)"
+    openrouter_key="$(read_env_value OPENROUTER_API_KEY)"
+    genius_token="$(read_env_value GENIUS_ACCESS_TOKEN)"
+    age_path="$(read_env_value AGE_IDENTITY_PATH)"
+    owner_id="$(read_owner_id)"
+
+    printf '\nConfiguration status:\n'
+    [[ -n "$discord_token" ]] && printf '  DISCORD_TOKEN:      [CONFIGURED]\n' || printf '  DISCORD_TOKEN:      [NOT CONFIGURED]\n'
+    [[ -n "$openrouter_key" ]] && printf '  OPENROUTER_API_KEY: [CONFIGURED]\n' || printf '  OPENROUTER_API_KEY: [NOT CONFIGURED]\n'
+    [[ -n "$genius_token" ]] && printf '  GENIUS_ACCESS_TOKEN:       [CONFIGURED]\n' || printf '  GENIUS_ACCESS_TOKEN:       [NOT CONFIGURED] (optional)\n'
+    [[ -n "$age_path" ]] && printf '  AGE_IDENTITY_PATH:  [CONFIGURED]\n' || printf '  AGE_IDENTITY_PATH:  [NOT CONFIGURED]\n'
+    [[ "$owner_id" =~ ^[0-9]{15,22}$ ]] && printf '  OWNER_ID:           [CONFIGURED]\n' || printf '  OWNER_ID:           [NOT CONFIGURED]\n'
+}
+
+read_secret_masked() {
+    # Read one character at a time so the terminal can show masking stars
+    # without ever echoing the actual token.
+    local char=""
+    REPLY=""
+    while true; do
+        char=""
+        IFS= read -r -s -n 1 char || {
+            printf '\n' >&2
+            return 1
+        }
+        [[ -z "$char" ]] && break  # Enter
+        case "$char" in
+            $'\177'|$'\b')
+                if [[ -n "$REPLY" ]]; then
+                    REPLY="${REPLY%?}"
+                    printf '\b \b'
+                fi
+                ;;
+            $'\025') # Ctrl+U: clear the current input
+                while [[ -n "$REPLY" ]]; do
+                    REPLY="${REPLY%?}"
+                    printf '\b \b'
+                done
+                ;;
+            *)
+                REPLY+="$char"
+                printf '*'
+                ;;
+        esac
+    done
+    printf '\n'
+}
+
+prompt_secret() {
+    local label="$1"
+    local current="$2"
+    local required="$3"
+    local value=""
+
+    if [[ -n "$current" && "$CONFIG_MODE" == "keep" ]]; then
+        REPLY="$current"
+        return
+    fi
+
+    while true; do
+        if [[ -n "$current" ]]; then
+            printf '%s is already configured. Enter a new value, or press Enter to keep it: ' "$label"
+        elif [[ "$required" == "yes" ]]; then
+            printf 'Enter %s (* = hidden): ' "$label"
+        else
+            printf 'Enter %s (optional; press Enter to skip; * = hidden): ' "$label"
+        fi
+
+        read_secret_masked || die "Could not read $label from the terminal."
+        value="$REPLY"
+
+        if [[ -z "$value" ]]; then
+            if [[ -n "$current" ]]; then
+                REPLY="$current"
+                return
+            fi
+            if [[ "$required" == "no" ]]; then
+                REPLY=""
+                return
+            fi
+            warn "$label is required."
+            continue
+        fi
+
+        if [[ "$value" == "-" && "$required" == "no" ]]; then
+            REPLY=""
+            return
+        fi
+
+        if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+            warn "$label must not contain line breaks."
+            continue
+        fi
+
+        REPLY="$value"
+        return
+    done
+}
+
+prompt_owner_id() {
+    local current="$1"
+    local value=""
+
+    if [[ -n "$current" && "$CONFIG_MODE" == "keep" ]]; then
+        REPLY="$current"
+        return
+    fi
+
+    while true; do
+        if [[ -n "$current" ]]; then
+            printf 'OWNER_ID is already configured. Enter a new Discord user ID, or press Enter to keep it: '
+        else
+            printf 'Enter your Discord user ID (OWNER_ID): '
+        fi
+
+        IFS= read -r value
+
+        if [[ -z "$value" && -n "$current" ]]; then
+            value="$current"
+        fi
+
+        if [[ "$value" =~ ^[0-9]{15,22}$ ]]; then
+            REPLY="$value"
+            return
+        fi
+
+        warn "OWNER_ID must be a numeric Discord snowflake (15–22 digits)."
+    done
+}
+
+prompt_identity_path() {
+    local current="$1"
+    local default_path="$HOME/.config/missu/age/identity-pq.txt"
+    local value=""
+
+    if [[ -n "$current" && "$CONFIG_MODE" == "keep" ]]; then
+        REPLY="$current"
+        return
+    fi
+
+    while true; do
+        if [[ -n "$current" ]]; then
+            printf 'AGE_IDENTITY_PATH is currently %s. Enter a new absolute path, or press Enter to keep it:\n> ' "$current"
+        else
+            printf 'Path for the age identity [%s]:\n> ' "$default_path"
+        fi
+
+        IFS= read -r value
+
+        if [[ -z "$value" ]]; then
+            value="${current:-$default_path}"
+        fi
+
+        if [[ "$value" == /* ]]; then
+            REPLY="$value"
+            return
+        fi
+
+        warn "Please enter an absolute path."
+    done
+}
+
+write_env_file() {
+    local discord_token="$1"
+    local openrouter_key="$2"
+    local genius_token="$3"
+    local age_path="$4"
+    local temp_file
+
+    if [[ -L "$ENV_FILE" ]]; then
+        die ".env is a symbolic link. Refusing to replace it."
+    fi
+    if [[ -e "$ENV_FILE" && ! -f "$ENV_FILE" ]]; then
+        die ".env exists but is not a regular file."
+    fi
+
+    umask 077
+    temp_file="$(mktemp "$PROJECT_DIR/.env.tmp.XXXXXX")"
+
+    if [[ -f "$ENV_FILE" ]]; then
+        awk '
+            index($0, "=") > 0 {
+                key = substr($0, 1, index($0, "=") - 1)
+                if (key == "DISCORD_TOKEN" ||
+                    key == "OPENROUTER_API_KEY" ||
+                    key == "GENIUS_ACCESS_TOKEN" ||
+                    key == "AGE_IDENTITY_PATH") next
+            }
+            { print }
+        ' "$ENV_FILE" > "$temp_file"
+    fi
+
+    {
+        printf 'DISCORD_TOKEN=%s\n' "$discord_token"
+        printf 'OPENROUTER_API_KEY=%s\n' "$openrouter_key"
+        [[ -n "$genius_token" ]] && printf 'GENIUS_ACCESS_TOKEN=%s\n' "$genius_token"
+        printf 'AGE_IDENTITY_PATH=%s\n' "$age_path"
+    } >> "$temp_file"
+
+    chmod 600 "$temp_file"
+    mv -f -- "$temp_file" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+}
+
+write_owner_file() {
+    local owner_id="$1"
+    local temp_file
+
+    if [[ -L "$OWNER_FILE" ]]; then
+        die "shared/ID.py is a symbolic link. Refusing to replace it."
+    fi
+    if [[ -e "$OWNER_FILE" && ! -f "$OWNER_FILE" ]]; then
+        die "shared/ID.py exists but is not a regular file."
+    fi
+
+    mkdir -p "$(dirname "$OWNER_FILE")"
+    umask 077
+    temp_file="$(mktemp "$(dirname "$OWNER_FILE")/.ID.py.tmp.XXXXXX")"
+
+    if [[ -f "$OWNER_FILE" ]]; then
+        awk -v id="$owner_id" '
+            /^[[:space:]]*OWNER_ID[[:space:]]*=/ {
+                if (!written) {
+                    print "OWNER_ID = " id
+                    written = 1
+                }
+                next
+            }
+            { print }
+            END {
+                if (!written) print "OWNER_ID = " id
+            }
+        ' "$OWNER_FILE" > "$temp_file"
+    else
+        printf 'OWNER_ID = %s\n' "$owner_id" > "$temp_file"
+    fi
+
+    chmod 600 "$temp_file"
+    mv -f -- "$temp_file" "$OWNER_FILE"
+    chmod 600 "$OWNER_FILE"
+}
+
+configure_application() {
+    local discord_token openrouter_key genius_token age_path owner_id
+    PROJECT_DIR="$TARGET_DIR"
+    ENV_FILE="$PROJECT_DIR/.env"
+    OWNER_FILE="$PROJECT_DIR/shared/ID.py"
+
+    [[ -d "$PROJECT_DIR/shared" ]] || die "Repository is missing shared/."
+
+    printf '\n%sMissu configuration%s\n' "$BLUE" "$RESET"
+    show_config_status
+
+    if [[ -e "$ENV_FILE" || -e "$OWNER_FILE" ]]; then
+        printf '\nExisting configuration detected.\n'
+        printf '[K]eep configured values and fill missing fields\n'
+        printf '[U]pdate values (press Enter on a field to keep its current value)\n'
+        printf '[E]xit without changing configuration\n'
+        while true; do
+            printf 'Choose K/U/E: '
+            IFS= read -r choice
+            case "${choice,,}" in
+                k) CONFIG_MODE="keep"; break ;;
+                u) CONFIG_MODE="update"; break ;;
+                e) log "Configuration skipped by user."; return ;;
+                *) warn "Please choose K, U, or E." ;;
+            esac
+        done
+    fi
+
+    discord_token="$(read_env_value DISCORD_TOKEN)"
+    openrouter_key="$(read_env_value OPENROUTER_API_KEY)"
+    genius_token="$(read_env_value GENIUS_ACCESS_TOKEN)"
+    age_path="$(read_env_value AGE_IDENTITY_PATH)"
+    owner_id="$(read_owner_id)"
+
+    printf '\nDiscord bot token (required)\n'
+    printf '  Used to authenticate Missu with Discord and connect it to your bot account.\n'
+    printf '  Get it from: https://discord.com/developers/applications\n'
+    printf '  Open your application → Bot → Reset Token / View Token. Keep it private.\n'
+    prompt_secret "DISCORD_TOKEN" "$discord_token" yes
+    discord_token="$REPLY"
+
+    printf '\nOpenRouter API key (required)\n'
+    printf '  Used by Missu to access the configured AI models through OpenRouter.\n'
+    printf '  Create a key at: https://openrouter.ai/keys\n'
+    printf '  API usage may require an account balance or an available free model. Keep the key private.\n'
+    prompt_secret "OPENROUTER_API_KEY" "$openrouter_key" yes
+    openrouter_key="$REPLY"
+
+    printf '\nGenius API access token (optional)\n'
+    printf '  Used by the uwu lyrics feature to search for song lyrics on Genius.\n'
+    printf '  Create an API client / access token at: https://genius.com/api-clients\n'
+    printf '  Press Enter to skip; the Genius-dependent lyrics lookup will be unavailable.\n'
+    prompt_secret "GENIUS_ACCESS_TOKEN" "$genius_token" no
+    genius_token="$REPLY"
+
+    printf '\nAge identity file path (required)\n'
+    printf '  This is the private key file used to decrypt Missu private data.\n'
+    printf '  The installer will create it securely during stage 4; you only choose where to store it.\n'
+    prompt_identity_path "$age_path"
+    age_path="$REPLY"
+
+    printf '\nDiscord owner user ID (required)\n'
+    printf '  Identifies the bot owner for owner-only commands and permissions.\n'
+    printf '  In Discord: User Settings → Advanced → enable Developer Mode, then right-click your profile and choose Copy User ID.\n'
+    prompt_owner_id "$owner_id"
+    owner_id="$REPLY"
+
+    write_env_file "$discord_token" "$openrouter_key" "$genius_token" "$age_path"
+    write_owner_file "$owner_id"
+
+    ok "Application configuration saved."
+    show_config_status
+    log "The .env file permissions are restricted to the current user (0600)."
+    log "Age identity generation and vault initialization are intentionally deferred to stage 4."
+}
+
+
+# Stage 4: initialize the encrypted PrivateStore.
+PRIVATE_DIR=""
+IDENTITY_PATH=""
+RECIPIENTS_FILE=""
+VAULT_FILE=""
+
+load_identity_path() {
+    local raw
+    raw="$(read_env_value AGE_IDENTITY_PATH)"
+    [[ -n "$raw" ]] || die "AGE_IDENTITY_PATH is missing. Complete stage 3 first."
+    [[ "$raw" == /* ]] || die "AGE_IDENTITY_PATH must be an absolute path."
+    IDENTITY_PATH="$raw"
+    PRIVATE_DIR="$PROJECT_DIR/private_store"
+    RECIPIENTS_FILE="$PRIVATE_DIR/recipients.txt"
+    VAULT_FILE="$PRIVATE_DIR/vault.age"
+}
+
+validate_identity_and_get_recipient() {
+    local identity="$1"
+    local recipient
+    [[ -f "$identity" && ! -L "$identity" ]] || die "Age identity is not a regular file: $identity"
+    [[ -r "$identity" ]] || die "Age identity is not readable: $identity"
+
+    recipient="$(age-keygen -y "$identity" 2>/dev/null)" ||
+        die "The configured age identity is invalid or cannot be read."
+    [[ "$recipient" == age1pq1* ]] ||
+        die "The configured identity is not a post-quantum age identity (expected age1pq1...)."
+    printf '%s' "$recipient"
+}
+
+create_identity_if_missing() {
+    local dir tmpdir tmp recipient
+    dir="$(dirname "$IDENTITY_PATH")"
+    mkdir -p "$dir"
+    chmod 700 "$dir"
+
+    if [[ -e "$IDENTITY_PATH" || -L "$IDENTITY_PATH" ]]; then
+        [[ ! -L "$IDENTITY_PATH" ]] || die "AGE_IDENTITY_PATH is a symbolic link; refusing to follow it."
+        recipient="$(validate_identity_and_get_recipient "$IDENTITY_PATH")"
+        chmod 600 "$IDENTITY_PATH"
+        ok "Existing post-quantum age identity validated."
+        return
+    fi
+
+    log "Generating a new post-quantum age identity..."
+    umask 077
+    # Do not use mktemp for the output file itself: it pre-creates the file,
+    # while age-keygen refuses to overwrite an existing output path.
+    tmpdir="$(mktemp -d "$dir/.identity-pq.tmp.XXXXXX")"
+    tmp="$tmpdir/identity-pq.txt"
+    if ! age-keygen -pq -o "$tmp"; then
+        rm -rf -- "$tmpdir"
+        die "Could not generate a post-quantum age identity."
+    fi
+    [[ -f "$tmp" && ! -L "$tmp" ]] || {
+        rm -rf -- "$tmpdir"
+        die "age-keygen did not create the expected identity file."
+    }
+    chmod 600 "$tmp"
+    recipient="$(age-keygen -y "$tmp" 2>/dev/null)" || {
+        rm -rf -- "$tmpdir"
+        die "Generated age identity failed validation."
+    }
+    [[ "$recipient" == age1pq1* ]] || {
+        rm -rf -- "$tmpdir"
+        die "Generated identity is not post-quantum."
+    }
+
+    # Hard-link installation is atomic and refuses to overwrite a file that
+    # may have appeared concurrently.
+    if ! ln -- "$tmp" "$IDENTITY_PATH" 2>/dev/null; then
+        rm -rf -- "$tmpdir"
+        die "Identity path appeared during generation; refusing to overwrite it."
+    fi
+    rm -rf -- "$tmpdir"
+    chmod 600 "$IDENTITY_PATH"
+    ok "New post-quantum age identity created."
+}
+
+write_recipients_atomically() {
+    local recipient="$1" tmp
+    if [[ -L "$RECIPIENTS_FILE" ]]; then
+        die "recipients.txt is a symbolic link; refusing to replace it."
+    fi
+    if [[ -e "$RECIPIENTS_FILE" && ! -f "$RECIPIENTS_FILE" ]]; then
+        die "recipients.txt exists but is not a regular file."
+    fi
+
+    umask 077
+    tmp="$(mktemp "$PRIVATE_DIR/.recipients.tmp.XXXXXX")"
+    printf '%s\n' "$recipient" > "$tmp"
+    chmod 600 "$tmp"
+    mv -f -- "$tmp" "$RECIPIENTS_FILE"
+    chmod 600 "$RECIPIENTS_FILE"
+}
+
+vault_is_valid_for_identity() {
+    # Decrypt to a private temporary file; never place plaintext in shell
+    # variables or print it to the terminal.
+    local plaintext
+    plaintext="$(mktemp "$PRIVATE_DIR/.vault-check.XXXXXX")"
+    chmod 600 "$plaintext"
+    if ! age -d -i "$IDENTITY_PATH" -o "$plaintext" "$VAULT_FILE" >/dev/null 2>&1; then
+        rm -f -- "$plaintext"
+        return 1
+    fi
+
+    if ! (
+        cd "$PROJECT_DIR"
+        uv run --frozen --python 3.13 python3 - "$plaintext" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+try:
+    data = json.loads(p.read_text(encoding="utf-8"))
+    required = ("ai_history", "user_memory", "user_notes", "discord_users", "pos_saves")
+    assert type(data.get("version")) is int and data["version"] == 1
+    assert all(isinstance(data.get(key), dict) for key in required)
+except Exception:
+    raise SystemExit(1)
+PY
+    ); then
+        rm -f -- "$plaintext"
+        return 1
+    fi
+    rm -f -- "$plaintext"
+    return 0
+}
+
+initialize_private_store() {
+    local recipient existing_recipient answer
+
+    PROJECT_DIR="$TARGET_DIR"
+    PRIVATE_DIR="$PROJECT_DIR/private_store"
+    [[ -d "$PRIVATE_DIR" ]] || die "private_store/ is missing."
+    load_identity_path
+    create_identity_if_missing
+    recipient="$(validate_identity_and_get_recipient "$IDENTITY_PATH")"
+
+    # Existing recipients are treated as configuration, not blindly trusted.
+    existing_recipient=""
+    if [[ -e "$RECIPIENTS_FILE" || -L "$RECIPIENTS_FILE" ]]; then
+        [[ ! -L "$RECIPIENTS_FILE" && -f "$RECIPIENTS_FILE" ]] ||
+            die "recipients.txt is not a regular file."
+        existing_recipient="$(grep -E '^age1' "$RECIPIENTS_FILE" | head -n 1 || true)"
+    fi
+
+    if [[ -e "$VAULT_FILE" || -L "$VAULT_FILE" ]]; then
+        [[ ! -L "$VAULT_FILE" && -f "$VAULT_FILE" ]] ||
+            die "vault.age is not a regular file."
+        if vault_is_valid_for_identity; then
+            if [[ "$existing_recipient" == "$recipient" ]]; then
+                chmod 600 "$RECIPIENTS_FILE" "$VAULT_FILE"
+                ok "Existing PrivateStore is valid; leaving identity, recipients, and vault unchanged."
+                return
+            fi
+            die "The existing vault decrypts correctly, but recipients.txt does not match this identity. Refusing to discard or rewrite potentially valuable data."
+        fi
+
+        printf '\n'
+        warn "An existing vault.age cannot be decrypted and validated with the configured identity."
+        printf 'This installer will permanently discard that vault and create a new empty one.\n'
+        printf 'As agreed, no backup will be made. This cannot be undone.\n'
+        printf 'Type RESET to confirm deletion of the existing vault: '
+        IFS= read -r answer
+        [[ "$answer" == "RESET" ]] || die "Stage 4 cancelled; existing vault was not changed."
+
+        rm -f -- "$VAULT_FILE"
+        ok "Unusable existing vault removed (no backup created)."
+    fi
+
+    if [[ "$existing_recipient" != "$recipient" ]]; then
+        log "Updating recipients.txt to the public recipient derived from this identity."
+        write_recipients_atomically "$recipient"
+    else
+        chmod 600 "$RECIPIENTS_FILE"
+    fi
+
+    [[ -s "$RECIPIENTS_FILE" ]] || die "recipients.txt is missing or empty."
+    grep -Fqx -- "$recipient" "$RECIPIENTS_FILE" ||
+        die "recipients.txt does not contain the recipient for the configured identity."
+
+    log "Creating and validating a fresh empty encrypted vault through Missu's PrivateStore API..."
+    (
+        cd "$PROJECT_DIR"
+        uv run --frozen --python 3.13 python3 - "$IDENTITY_PATH" <<'PY'
+import sys
+from pathlib import Path
+from private_store import PrivateStore
+
+identity = Path(sys.argv[1])
+store = PrivateStore(
+    vault_path=Path("private_store/vault.age"),
+    recipients_path=Path("private_store/recipients.txt"),
+    identity_path=identity,
+)
+try:
+    store.acquire_process_lock()
+    store.initialize(allow_create=True)
+    store.save()
+finally:
+    store.close()
+PY
+    )
+
+    [[ -s "$VAULT_FILE" ]] || die "PrivateStore did not create a non-empty vault.age."
+    chmod 600 "$VAULT_FILE" "$RECIPIENTS_FILE" "$IDENTITY_PATH"
+
+    # Independent validation via the application's normal initialization path.
+    (
+        cd "$PROJECT_DIR"
+        uv run --frozen --python 3.13 python3 - "$IDENTITY_PATH" <<'PY'
+import sys
+from pathlib import Path
+from private_store import PrivateStore
+
+store = PrivateStore(
+    vault_path=Path("private_store/vault.age"),
+    recipients_path=Path("private_store/recipients.txt"),
+    identity_path=Path(sys.argv[1]),
+)
+try:
+    store.acquire_process_lock()
+    store.initialize(allow_create=False)
+    data = store.snapshot()
+    expected = ("ai_history", "user_memory", "user_notes", "discord_users", "pos_saves")
+    assert data.get("version") == 1
+    assert all(isinstance(data.get(key), dict) and not data[key] for key in expected)
+    print("PrivateStore schema and empty collections: OK")
+finally:
+    store.close()
+PY
+    )
+
+    ok "PrivateStore initialized: identity, recipients, and fresh empty vault validated."
+    log "Identity permissions: $(stat -c '%a' "$IDENTITY_PATH" 2>/dev/null || stat -f '%Lp' "$IDENTITY_PATH")"
+    log "Vault permissions:    $(stat -c '%a' "$VAULT_FILE" 2>/dev/null || stat -f '%Lp' "$VAULT_FILE")"
+}
+
+
+# Stage 5: configure optional, safe Git synchronization.
+write_env_setting() {
+    local key="$1" value="$2" tmp
+    umask 077
+    tmp="$(mktemp "$PROJECT_DIR/.env.stage5.tmp.XXXXXX")"
+    if [[ -f "$ENV_FILE" ]]; then
+        awk -v key="$key" 'index($0, "=") > 0 { k=substr($0,1,index($0,"=")-1); if (k==key) next } { print }' "$ENV_FILE" > "$tmp"
+    fi
+    printf '%s=%s\n' "$key" "$value" >> "$tmp"
+    chmod 600 "$tmp"
+    mv -f -- "$tmp" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+}
+
+apply_git_sync_runtime_support() {
+    log "Adding the GIT_SYNC_ENABLED switch to Missu runtime..."
+    (
+        cd "$PROJECT_DIR"
+        python3 - <<'PYCODE'
+from pathlib import Path
+
+# Each transformation is idempotent and fails closed if the expected upstream
+# source shape changes. This prevents silently producing a half-patched runtime.
+updates = {}
+
+def replace_once(path, old, new):
+    p = Path(path)
+    text = updates.get(path, p.read_text(encoding="utf-8"))
+    if new in text:
+        updates[path] = text
+        return
+    if old not in text:
+        raise SystemExit(f"Cannot safely patch {path}: expected source fragment not found")
+    updates[path] = text.replace(old, new, 1)
+
+replace_once(
+    "private_store/sync.py",
+    "import subprocess\n",
+    "import os\nimport subprocess\n",
+)
+replace_once(
+    "private_store/sync.py",
+    'BRANCH = "main"\n',
+    """BRANCH = \"main\"\n\n\ndef git_sync_enabled() -> bool:\n    \"\"\"Return whether automatic and manual Git synchronization is enabled.\"\"\"\n    value = os.environ.get(\"GIT_SYNC_ENABLED\", \"true\").strip().lower()\n    return value not in {\"0\", \"false\", \"no\", \"off\", \"disabled\"}\n""",
+)
+replace_once(
+    "main.py",
+    "from private_store.sync import sync_on_startup",
+    "from private_store.sync import git_sync_enabled, sync_on_startup",
+)
+replace_once(
+    "main.py",
+    "    preflight=sync_on_startup,\n",
+    "    preflight=sync_on_startup if git_sync_enabled() else None,\n",
+)
+replace_once(
+    "private_store/runtime.py",
+    "from .sync import sync_on_shutdown",
+    "from .sync import git_sync_enabled, sync_on_shutdown",
+)
+replace_once(
+    "private_store/runtime.py",
+    """                        sync_ok = await asyncio.to_thread(\n                            sync_on_shutdown\n                        )\n\n                        if not sync_ok:\n                            raise RuntimeError(\n                                \"GitHub synchronization failed. \"\n                                \"Discord remains connected and the vault lock \"\n                                \"is preserved. Retry shutdown after resolving \"\n                                \"the synchronization problem.\"\n                            )\n""",
+    """                        if git_sync_enabled():\n                            sync_ok = await asyncio.to_thread(\n                                sync_on_shutdown\n                            )\n\n                            if not sync_ok:\n                                raise RuntimeError(\n                                    \"GitHub synchronization failed. \"\n                                    \"Discord remains connected and the vault lock \"\n                                    \"is preserved. Retry shutdown after resolving \"\n                                    \"the synchronization problem.\"\n                                )\n                        else:\n                            logger.info(\"Git synchronization disabled; skipping shutdown sync\")\n""",
+)
+replace_once(
+    "auto_git_push.py",
+    "from private_store.sync import sync_on_shutdown",
+    "from private_store.sync import git_sync_enabled, sync_on_shutdown",
+)
+replace_once(
+    "auto_git_push.py",
+    """    if not (is_owner or (admin_allow and is_admin)):\n        return False\n\n    try:\n""",
+    """    if not (is_owner or (admin_allow and is_admin)):\n        return False\n\n    if not git_sync_enabled():\n        await message.channel.send(\"Git synchronization is disabled in this installation.\")\n        return False\n\n    try:\n""",
+)
+
+# Only write files after every expected upstream fragment has been validated.
+for filename, content in updates.items():
+    Path(filename).write_text(content, encoding="utf-8")
+PYCODE
+    ) || die "Could not safely add Git-sync runtime support. No Git authentication changes were made."
+    ok "Missu runtime now supports GIT_SYNC_ENABLED=true/false."
+}
+
+prompt_git_identity() {
+    local name email
+    name="$(git -C "$PROJECT_DIR" config user.name || true)"
+    email="$(git -C "$PROJECT_DIR" config user.email || true)"
+
+    if [[ -z "$name" ]]; then
+        printf 'Git commit author name: '
+        IFS= read -r name
+        [[ -n "$name" ]] || die "Git author name cannot be empty."
+        git -C "$PROJECT_DIR" config user.name "$name"
+    else
+        printf 'Git commit author name: %s\n' "$name"
+    fi
+
+    if [[ -z "$email" ]]; then
+        printf 'Git commit author email: '
+        IFS= read -r email
+        [[ -n "$email" ]] || die "Git author email cannot be empty."
+        git -C "$PROJECT_DIR" config user.email "$email"
+    else
+        printf 'Git commit author email: %s\n' "$email"
+    fi
+}
+
+set_fork_remote() {
+    local fork_url current_origin current_upstream
+    current_origin="$(git -C "$PROJECT_DIR" remote get-url origin 2>/dev/null || true)"
+    current_upstream="$(git -C "$PROJECT_DIR" remote get-url upstream 2>/dev/null || true)"
+
+    printf '\nGit remote configuration\n'
+    printf 'Current origin: %s\n' "${current_origin:-<not configured>}"
+    printf 'Enter the HTTPS or SSH URL of a writable Missu repository.\n'
+    if [[ -n "$current_origin" ]]; then
+        printf 'Press Enter to keep the current origin, or enter another repository URL.\n'
+    else
+        printf 'A writable repository URL is required to enable Git sync.\n'
+    fi
+    printf 'Repository URL (Enter = keep current; - = disable): '
+    IFS= read -r fork_url
+
+    if [[ "$fork_url" == "-" || ( -z "$fork_url" && -z "$current_origin" ) ]]; then
+        write_env_setting GIT_SYNC_ENABLED false
+        warn "Git synchronization disabled. Missu will save locally and shut down without attempting Git operations."
+        return 1
+    fi
+    if [[ -z "$fork_url" ]]; then
+        fork_url="$current_origin"
+    fi
+
+    case "$fork_url" in
+        https://github.com/*/Missu|https://github.com/*/Missu.git|git@github.com:*/Missu.git|ssh://git@github.com/*/Missu.git) ;;
+        *) die "Expected a GitHub Missu fork URL (HTTPS or SSH)." ;;
+    esac
+
+    if [[ -n "$current_origin" && "$current_origin" != "$fork_url" ]]; then
+        if [[ -z "$current_upstream" && ( "$current_origin" == "https://github.com/Contary925/Missu.git" || "$current_origin" == "https://github.com/Contary925/Missu" || "$current_origin" == "git@github.com:Contary925/Missu.git" ) ]]; then
+            git -C "$PROJECT_DIR" remote add upstream "$current_origin"
+            log "Preserved the canonical project as upstream."
+        elif [[ -z "$(git -C "$PROJECT_DIR" remote get-url previous-origin 2>/dev/null || true)" ]]; then
+            git -C "$PROJECT_DIR" remote add previous-origin "$current_origin"
+            log "Preserved the previous origin as previous-origin."
+        fi
+        git -C "$PROJECT_DIR" remote set-url origin "$fork_url"
+    elif [[ -z "$current_origin" ]]; then
+        git -C "$PROJECT_DIR" remote add origin "$fork_url"
+    fi
+
+    ok "origin is now configured as the selected writable repository."
+    return 0
+}
+
+configure_pat_credential_helper() {
+    local username token recipient config_dir token_file helper helper_command tmp attempt
+
+    load_identity_path
+    recipient="$(validate_identity_and_get_recipient "$IDENTITY_PATH")"
+    config_dir="$PROJECT_DIR/.missu"
+    [[ ! -L "$config_dir" ]] || die ".missu is a symbolic link; refusing to store credentials there."
+    mkdir -p "$config_dir"
+    [[ -d "$config_dir" ]] || die ".missu exists but is not a directory."
+    chmod 700 "$config_dir"
+    token_file="$config_dir/github-pat.age"
+    helper="$config_dir/git-credential-missu"
+    [[ ! -L "$token_file" && ! -L "$helper" ]] || die "A Git credential path is a symbolic link; refusing to overwrite it."
+    if [[ -e "$token_file" && ! -f "$token_file" ]]; then
+        die "The encrypted GitHub token path is not a regular file."
+    fi
+    if [[ -e "$helper" && ! -f "$helper" ]]; then
+        die "The Git credential helper path is not a regular file."
+    fi
+    if ! git -C "$PROJECT_DIR" check-ignore -q .missu/github-pat.age; then
+        printf '\n# Local Missu installer credentials\n.missu/\n' >> "$PROJECT_DIR/.git/info/exclude"
+    fi
+
+    printf '\n%sHTTPS + Personal Access Token%s\n' "$BLUE" "$RESET"
+    printf 'Create a GitHub Fine-grained personal access token:\n'
+    printf '  https://github.com/settings/personal-access-tokens/new?name=Missu&contents=write\n'
+    printf 'Select only the writable repository configured as origin and grant:\n'
+    printf '  Repository permissions → Contents → Read and write\n'
+    printf 'The token will be encrypted with this installation’s age identity.\n'
+    printf 'It will not be written to .env, Git config, shell history, or plaintext files.\n\n'
+
+    for attempt in 1 2 3; do
+        printf 'GitHub username: '
+        IFS= read -r username
+        if [[ ! "$username" =~ ^[A-Za-z0-9-]+$ ]]; then
+            warn "Enter a valid GitHub username (letters, digits, and hyphens only)."
+            continue
+        fi
+        printf 'Fine-grained PAT (hidden): '
+        if ! read_secret_masked; then
+            warn "Could not read PAT."
+            continue
+        fi
+        token="$REPLY"
+        REPLY=""
+        if [[ -z "$token" ]]; then
+            warn "PAT cannot be empty."
+            unset token
+            continue
+        fi
+
+        umask 077
+        tmp="$(mktemp -d "$config_dir/.github-pat.tmp.XXXXXX")"
+        if ! printf '%s' "$token" | age -r "$recipient" -o "$tmp/github-pat.age" >/dev/null 2>&1; then
+            unset token
+            rm -rf -- "$tmp"
+            die "Could not encrypt the GitHub token with the installation age identity."
+        fi
+        unset token
+        chmod 600 "$tmp/github-pat.age"
+        mv -f -- "$tmp/github-pat.age" "$token_file"
+        rmdir "$tmp"
+        chmod 600 "$token_file"
+
+        # The helper implements Git's credential-helper protocol. It decrypts
+        # the token only into process memory and writes it to Git over stdout.
+        python3 - "$IDENTITY_PATH" "$token_file" "$username" > "$helper" <<'PYHELPER'
+import os
+import subprocess
+import sys
+
+identity, token_file, username = sys.argv[1:]
+source = r'''#!/usr/bin/env python3
+import os
+import subprocess
+import sys
+
+IDENTITY = __IDENTITY__
+TOKEN_FILE = __TOKEN_FILE__
+USERNAME = __USERNAME__
+
+
+def main():
+    operation = sys.argv[1] if len(sys.argv) > 1 else ""
+    fields = {}
+    for line in sys.stdin:
+        line = line.rstrip("\n")
+        if not line:
+            break
+        key, sep, value = line.partition("=")
+        if sep:
+            fields[key] = value
+
+    if operation == "erase":
+        if fields.get("host") == "github.com":
+            try:
+                os.unlink(TOKEN_FILE)
+            except FileNotFoundError:
+                pass
+        return 0
+
+    if operation != "get":
+        return 0
+    if fields.get("protocol") != "https" or fields.get("host") != "github.com":
+        return 0
+    if fields.get("username") and fields["username"] != USERNAME:
+        return 0
+    if not os.path.isfile(TOKEN_FILE):
+        return 0
+
+    result = subprocess.run(
+        ["age", "-d", "-i", IDENTITY, TOKEN_FILE],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    if result.returncode != 0 or not result.stdout:
+        return 1
+    sys.stdout.buffer.write(b"username=" + USERNAME.encode() + b"\n")
+    sys.stdout.buffer.write(b"password=" + result.stdout + b"\n\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
+source = source.replace("__IDENTITY__", repr(identity))
+source = source.replace("__TOKEN_FILE__", repr(token_file))
+source = source.replace("__USERNAME__", repr(username))
+sys.stdout.write(source)
+PYHELPER
+        chmod 700 "$helper"
+
+        # Clear inherited helpers for this repository and use only the
+        # age-backed helper installed above.
+        git -C "$PROJECT_DIR" config --local --unset-all credential.helper 2>/dev/null || true
+        git -C "$PROJECT_DIR" config --local --add credential.helper ""
+        printf -v helper_command '!%q' "$helper"
+        git -C "$PROJECT_DIR" config --local --add credential.helper "$helper_command"
+        git -C "$PROJECT_DIR" config --local credential.interactive false
+
+        log "Validating the token against GitHub (read access and push dry-run)..."
+        if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" ls-remote origin HEAD >/dev/null 2>&1 \
+            && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" push --dry-run origin main >/dev/null 2>&1; then
+            ok "GitHub token validated. Encrypted credential helper configured."
+            return 0
+        fi
+
+        warn "GitHub rejected the credentials or the token lacks repository write permission."
+        if [[ ! -f "$token_file" ]]; then
+            warn "The rejected credential was cleared by Git; enter a corrected token."
+        fi
+        if (( attempt < 3 )); then
+            printf 'Check the username, repository selection, and Contents: Read and write permission, then try again.\n'
+        fi
+    done
+
+    return 1
+}
+
+configure_ssh_auth() {
+    local key="$HOME/.ssh/missu_ed25519" public_key
+
+    printf '\n%sSSH key authentication%s\n' "$BLUE" "$RESET"
+    printf 'The installer will create a dedicated Ed25519 key for Missu if needed.\n'
+    printf 'Because shutdown synchronization runs unattended, the key will have no passphrase.\n'
+    printf 'Its private half stays on this machine with permissions 0600; only the public half is shown.\n'
+    printf 'You will add the public key to GitHub, then return here and press Enter.\n\n'
+
+    mkdir -p "$HOME/.ssh"
+    chmod 700 "$HOME/.ssh"
+    [[ ! -L "$key" && ! -L "$key.pub" ]] || {
+        warn "The dedicated Missu SSH key path is a symbolic link; refusing to use it."
+        return 1
+    }
+    if [[ ! -f "$key" ]]; then
+        ssh-keygen -q -t ed25519 -N "" -C "missu@$(hostname)" -f "$key" ||
+            return 1
+    fi
+    chmod 600 "$key"
+    if [[ ! -f "$key.pub" ]]; then
+        ssh-keygen -y -f "$key" > "$key.pub" || return 1
+    fi
+    chmod 644 "$key.pub"
+    public_key="$key.pub"
+
+    printf 'Add this key in GitHub → Settings → SSH and GPG keys → New SSH key:\n\n'
+    cat "$public_key"
+    printf '\nAfter saving the key on GitHub, press Enter to continue...'
+    IFS= read -r _
+
+    git -C "$PROJECT_DIR" config --local core.sshCommand \
+        "ssh -i $key -o IdentitiesOnly=yes -o BatchMode=yes"
+    log "Checking GitHub SSH access and push permission without creating a commit..."
+    GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" ls-remote origin HEAD >/dev/null 2>&1 || return 1
+    GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" push --dry-run origin main >/dev/null 2>&1 || return 1
+    ok "GitHub SSH authentication and push access verified."
+    return 0
+}
+
+configure_git_auth() {
+    local mode remote_url confirm auth_ok local_repo_path
+
+    while true; do
+        printf '\n%sGitHub synchronization setup%s\n' "$BLUE" "$RESET"
+        printf 'Choose how this installation should authenticate to GitHub:\n'
+        printf '  [1] HTTPS — use credentials already configured on this system\n'
+        printf '  [2] HTTPS — create and securely store a Fine-grained PAT (recommended for a clean WSL)\n'
+        printf '  [3] SSH — create a dedicated key and add it to GitHub\n'
+        printf '  [4] Skip Git synchronization (local-only operation)\n'
+        while true; do
+            printf 'Choose 1/2/3/4: '
+            IFS= read -r mode
+            [[ "$mode" =~ ^[1-4]$ ]] && break
+            warn "Choose 1, 2, 3, or 4."
+        done
+
+        if [[ "$mode" == "4" ]]; then
+            printf '\nMissu will keep its encrypted vault locally. No GitHub login, remote access, commit, or push is required.\n'
+            printf 'Press Enter to continue with Git synchronization disabled...'
+            IFS= read -r _
+            write_env_setting GIT_SYNC_ENABLED false
+            warn "Git synchronization disabled. Local saves and normal shutdown remain enabled."
+            return 0
+        fi
+
+        case "$mode" in
+            1)
+                printf '\nThis option uses credentials already available to Git on this machine.\n'
+                printf 'If this is a clean WSL installation, choose option 2 instead.\n'
+                printf 'The installer will test read and write access; it will not ask you to run Git commands.\n\n'
+                ;;
+            2)
+                printf '\nYou will need your GitHub username and a Fine-grained PAT.\n'
+                printf 'The next screen explains the exact repository and permission to select.\n\n'
+                ;;
+            3)
+                printf '\nYou will need access to your GitHub account in a browser to register a public SSH key.\n'
+                printf 'The installer generates the key and displays the public half for you.\n\n'
+                ;;
+        esac
+
+        if ! set_fork_remote; then
+            warn "Could not configure a writable GitHub remote. Choose another URL or disable synchronization."
+            continue
+        fi
+        remote_url="$(git -C "$PROJECT_DIR" remote get-url origin)"
+        if [[ "$(git -C "$PROJECT_DIR" branch --show-current)" != "main" ]]; then
+            warn "Missu synchronization requires the local main branch."
+            continue
+        fi
+
+        auth_ok=0
+        case "$mode" in
+            1)
+                if [[ "$remote_url" == https://github.com/* ]] \
+                    && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" ls-remote origin HEAD >/dev/null 2>&1 \
+                    && GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" push --dry-run origin main >/dev/null 2>&1; then
+                    ok "Existing HTTPS credentials have read and write access."
+                    auth_ok=1
+                else
+                    warn "No working HTTPS credentials with push access were found. Nothing was stored or changed."
+                fi
+                ;;
+            2)
+                if [[ "$remote_url" == https://github.com/* ]]; then
+                    configure_pat_credential_helper && auth_ok=1
+                else
+                    warn "PAT authentication requires an HTTPS GitHub remote."
+                fi
+                ;;
+            3)
+                if [[ "$remote_url" == https://github.com/* ]]; then
+                    # Keep the repository selection but switch its transport to SSH.
+                    local_repo_path="${remote_url#https://github.com/}"
+                    local_repo_path="${local_repo_path%.git}"
+                    remote_url="git@github.com:${local_repo_path}.git"
+                    git -C "$PROJECT_DIR" remote set-url origin "$remote_url"
+                    log "Converted origin to SSH: $remote_url"
+                fi
+                if [[ "$remote_url" == git@github.com:* || "$remote_url" == ssh://git@github.com/* ]]; then
+                    configure_ssh_auth && auth_ok=1
+                else
+                    warn "SSH authentication requires a GitHub SSH remote."
+                fi
+                ;;
+        esac
+
+        if (( auth_ok == 0 )); then
+            printf '\nWould you like to choose another authentication method? [Y/n]: '
+            IFS= read -r confirm
+            case "${confirm,,}" in
+                n|no)
+                    write_env_setting GIT_SYNC_ENABLED false
+                    warn "Git synchronization disabled. Missu will continue in local-only mode."
+                    return 0
+                    ;;
+                *) continue ;;
+            esac
+        fi
+
+        printf '\nCurrent changes that automatic shutdown sync may commit and upload:\n'
+        git -C "$PROJECT_DIR" status --short
+        printf '\nThis includes private_store/vault.age. Non-ignored files may also be uploaded.\n'
+        printf 'Enable automatic Git synchronization for this installation? [y/N]: '
+        IFS= read -r confirm
+        case "${confirm,,}" in
+            y|yes) ;;
+            *)
+                write_env_setting GIT_SYNC_ENABLED false
+                warn "Git authentication is configured, but synchronization remains disabled. No commit or push was performed."
+                return 0
+                ;;
+        esac
+
+        prompt_git_identity
+        write_env_setting GIT_SYNC_ENABLED true
+        ok "GitHub authentication configured and push dry-run passed. No real push was performed."
+        return 0
+    done
+}
+
+configure_git_sync() {
+    local current_sync choice current_origin
+    PROJECT_DIR="$TARGET_DIR"
+    ENV_FILE="$PROJECT_DIR/.env"
+
+    apply_git_sync_runtime_support
+    current_sync="$(read_env_value GIT_SYNC_ENABLED)"
+
+    if [[ "${current_sync,,}" == "true" ]]; then
+        current_origin="$(git -C "$PROJECT_DIR" remote get-url origin 2>/dev/null || true)"
+        printf '\n%sGit synchronization is already configured%s\n' "$GREEN" "$RESET"
+        printf 'Current writable remote: %s\n' "${current_origin:-<not configured>}"
+        printf '  [1] Keep the current configuration\n'
+        printf '  [2] Reconfigure GitHub authentication and remote\n'
+        printf '  [3] Disable Git synchronization\n'
+        while true; do
+            printf 'Choose 1/2/3: '
+            IFS= read -r choice
+            [[ "$choice" =~ ^[1-3]$ ]] && break
+            warn "Choose 1, 2, or 3."
+        done
+        case "$choice" in
+            1)
+                ok "Existing Git synchronization configuration preserved."
+                return 0
+                ;;
+            3)
+                write_env_setting GIT_SYNC_ENABLED false
+                warn "Git synchronization disabled. Local saves and normal shutdown remain enabled."
+                return 0
+                ;;
+            2) ;;
+        esac
+    fi
+
+    write_env_setting GIT_SYNC_ENABLED false
+    printf '\n%sGit synchronization setup%s\n' "$BLUE" "$RESET"
+    printf 'Missu can synchronize its encrypted vault and project changes with a writable GitHub repository.\n'
+    printf 'Use the current origin if it is writable, or provide your own fork URL.\n'
+    printf 'The installer will never perform a real push.\n'
+
+    configure_git_auth
+
+    if [[ "$(read_env_value GIT_SYNC_ENABLED)" == "true" ]]; then
+        log "Git sync enabled. Startup uses safe fast-forward; shutdown commits and pushes changes."
+    else
+        log "Git sync disabled. The bot will save its encrypted vault locally and shut down normally."
+    fi
+}
+
+
+show_summary() {
+    printf '\n'
+    printf '%sMissu installer — stages 1–5 complete%s\n' "$GREEN" "$RESET"
+    printf 'Platform: %s\n' "$PLATFORM"
+    printf 'Git:      %s\n' "$(git --version)"
+    printf 'uv:       %s\n' "$(uv --version)"
+    printf 'FFmpeg:   %s\n' "$(ffmpeg -version | head -n 1)"
+    printf 'age:      %s\n' "$(age --version 2>&1 | head -n 1)"
+    printf 'Python:   %s\n' "$(uv python find 3.13)"
+    printf 'Project:  %s\n' "$TARGET_DIR"
+    printf 'Git sync: %s\n' "$(read_env_value GIT_SYNC_ENABLED | tr '[:lower:]' '[:upper:]')"
+    printf '\n'
+    ok "PrivateStore: identity, recipients, and encrypted vault initialized and validated."
+}
+
+main() {
+    printf 'Missu installer %s\n\n' "$SCRIPT_VERSION"
+
+    detect_platform
+    ok "Detected platform: $PLATFORM"
+
+    check_privileges
+
+    case "$PLATFORM" in
+        ubuntu|wsl2) install_ubuntu_packages ;;
+        termux)      install_termux_packages ;;
+    esac
+
+    configure_local_bin_path
+    ensure_age
+    install_uv
+    check_python
+    clone_repository
+    install_project_dependencies
+    configure_application
+    initialize_private_store
+    configure_git_sync
+    show_summary
+}
+
+main "$@"
