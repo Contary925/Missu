@@ -9,8 +9,9 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.5"
+readonly SCRIPT_VERSION="0.6.6"
 readonly REQUIRED_AGE_VERSION="1.3.1"
+REMOTE_DIVERGED="false"
 AGE_BIN=""
 AGE_KEYGEN_BIN=""
 readonly REPOSITORY_URL="https://github.com/Contary925/Missu.git"
@@ -1180,7 +1181,7 @@ set_fork_remote() {
     printf '\nGit remote configuration\n'
     printf 'Enter the HTTPS or SSH URL of YOUR writable GitHub repository named Missu.\n'
     printf 'There is no default repository: the current origin and upstream are never selected automatically.\n'
-    printf 'The origin will not be changed until authentication and push access pass validation.\n'
+    printf 'The origin will not be changed until authentication is validated and the push check is understood.\n'
     printf 'Repository URL (required; - = disable): '
     IFS= read -r input
 
@@ -1211,6 +1212,26 @@ print_git_diagnostic() {
         -e 's/(password|token|authorization)([=: ]+)[^ ]+/\1\2[REDACTED]/Ig' \
         -e 's#(https?://)[^/@ ]+:[^/@ ]+@#\1[REDACTED]@#g' \
         "$file" | head -n 8 || true
+}
+
+git_push_failed_only_due_to_divergence() {
+    local file="$1"
+    # A non-fast-forward rejection is not an authentication failure. GitHub
+    # has accepted the connection and evaluated the update, but the remote
+    # branch contains commits absent locally. Do not classify branch
+    # protection, permission denied, or generic HTTP failures as divergence.
+    grep -Eiq \
+        '(\[rejected\].*(fetch first|non-fast-forward)|non-fast-forward|Updates were rejected because the remote contains work|remote contains work that you do not have locally|tip of your current branch is behind)' \
+        "$file"
+}
+
+report_remote_divergence() {
+    local method="$1"
+    REMOTE_DIVERGED="true"
+    warn "$method authentication and repository read access succeeded, but the push dry-run was blocked by a non-fast-forward update."
+    warn "This is NOT an authentication error: remote main contains commits missing from local main."
+    warn "The installer will not pull, merge, rebase, overwrite, or force-push automatically."
+    warn "Authentication can be retained; reconcile the branch histories before the first shutdown push."
 }
 
 configure_pat_credential_helper() {
@@ -1410,6 +1431,12 @@ PYHELPERTEST
             return 0
         fi
 
+        if git_push_failed_only_due_to_divergence "$git_error"; then
+            report_remote_divergence "HTTPS/PAT"
+            print_git_diagnostic "$git_error"
+            rm -f -- "$git_error"
+            return 0
+        fi
         warn "GitHub read access succeeded, but the push dry-run failed. Git diagnostic:"
         print_git_diagnostic "$git_error"
         rm -f -- "$git_error"
@@ -1517,7 +1544,14 @@ configure_ssh_auth() {
     log "Checking SSH push permission with a dry-run (no commit or upload)..."
     if ! GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_command" \
         git -C "$PROJECT_DIR" push --dry-run "$SELECTED_SSH_URL" main >/dev/null 2>"$git_error"; then
-        warn "SSH read access succeeded, but push permission was not verified. Git diagnostic:"
+        if git_push_failed_only_due_to_divergence "$git_error"; then
+            report_remote_divergence "SSH"
+            print_git_diagnostic "$git_error"
+            rm -f -- "$git_error"
+            SELECTED_SSH_COMMAND="$ssh_command"
+            return 0
+        fi
+        warn "SSH read access succeeded, but the push dry-run failed. Git diagnostic:"
         print_git_diagnostic "$git_error"
         rm -f -- "$git_error"
         return 1
@@ -1572,6 +1606,7 @@ configure_git_auth() {
         fi
 
         auth_ok=0
+        REMOTE_DIVERGED="false"
         case "$mode" in
             1)
                 remote_url="$SELECTED_HTTPS_URL"
@@ -1585,6 +1620,10 @@ configure_git_auth() {
                     if GIT_TERMINAL_PROMPT=0 git -C "$PROJECT_DIR" \
                         push --dry-run "$remote_url" main >/dev/null 2>"$git_error"; then
                         ok "Existing HTTPS credentials have read access and passed push dry-run."
+                        auth_ok=1
+                    elif git_push_failed_only_due_to_divergence "$git_error"; then
+                        report_remote_divergence "HTTPS"
+                        print_git_diagnostic "$git_error"
                         auth_ok=1
                     else
                         warn "HTTPS read access succeeded, but push dry-run failed. Git diagnostic:"
@@ -1663,6 +1702,13 @@ configure_git_auth() {
 
         write_env_setting GIT_SYNC_ENABLED true
         ok "GitHub authentication verified; origin configured and Git synchronization enabled."
+        if [[ "$REMOTE_DIVERGED" == "true" ]]; then
+            warn "Remote main is ahead/diverged. Shutdown synchronization may fail until local and remote histories are reconciled."
+            printf 'After setup, inspect the divergence with:\n'
+            printf '  git fetch origin\n'
+            printf '  git log --oneline --graph --decorate --left-right main...origin/main\n'
+            printf 'Do not force-push unless you have deliberately reviewed and chosen that history rewrite.\n'
+        fi
         log "The installer performed only a push dry-run; it did not create a commit or upload project data."
         return 0
     done
