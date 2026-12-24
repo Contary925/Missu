@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.6"
+readonly SCRIPT_VERSION="0.6.7"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 REMOTE_DIVERGED="false"
 AGE_BIN=""
@@ -1220,8 +1220,11 @@ git_push_failed_only_due_to_divergence() {
     # has accepted the connection and evaluated the update, but the remote
     # branch contains commits absent locally. Do not classify branch
     # protection, permission denied, or generic HTTP failures as divergence.
+    # Git may wrap the standard hint across multiple lines, so match the
+    # stable first-line fragments independently rather than requiring the
+    # complete sentence to occur on one line.
     grep -Eiq \
-        '(\[rejected\].*(fetch first|non-fast-forward)|non-fast-forward|Updates were rejected because the remote contains work|remote contains work that you do not have locally|tip of your current branch is behind)' \
+        '(\[rejected\].*(fetch first|non-fast-forward)|fetch first|non-fast-forward|Updates were rejected because the remote contains work|remote contains work that you do not|tip of your current branch is behind)' \
         "$file"
 }
 
