@@ -15,7 +15,8 @@ def get_recommendations_for_songs(raw_songs, userID):
         weights=list(weights.values()),
         k=10
     )
-    for song in selected:
+    main, reserve = split_seeds(selected)
+    for song in main:
         print(f"{song} - {ratings[song]}")
     return []
 
@@ -45,3 +46,13 @@ def calculate_weights_from_ratings(ratings):
         weight = math.exp(max(-50, min(50, rating / temperature)))
         weights[song_url] = weight
     return weights
+
+def split_seeds(songs, ratings):
+    random.shuffle(songs) #ensuring that equal ratings come in random order too
+    songs.sort(
+        key=lambda song: ratings.get(song, 0),
+        reverse=True
+    )
+    main = songs[:5]
+    reserve = songs[5:10]
+    return main, reserve
