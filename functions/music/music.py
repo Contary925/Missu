@@ -78,7 +78,7 @@ async def play(client, message, content, pushing=False, pinning=False):
             if process_message:
                 await process_message.delete()
             return
-    await add_and_play(message, songs, process_message, shuffle, pushing, pinning, requester_id=message.author.id)
+    await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 async def skip(client, message, auto=False):
     if (not auto) and Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
@@ -435,7 +435,7 @@ async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
             "title": favlist[song_url],
             "webpage_url": song_url 
         })
-    await add_and_play(message, songs, process_message, shuffle, pushing, pinning, requester_id=message.author.id)
+    await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 async def repeat(message, content):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
@@ -463,11 +463,11 @@ async def repeat(message, content):
 
 #helper functions
 
-async def play_song(voice_client, song, queue, message, refresh_attempted=False, requester_id=None):
+async def play_song(voice_client, song, queue, message, refresh_attempted=False):
     if not song:
         loop = asyncio.get_running_loop()
         asyncio.run_coroutine_threadsafe(
-            handle_song_finished(voice_client, queue, message, requester_id=requester_id),
+            handle_song_finished(voice_client, queue, message),
             loop
         )
         return
@@ -475,9 +475,7 @@ async def play_song(voice_client, song, queue, message, refresh_attempted=False,
     guild = Guild(guild_id)
     volume = guild.get_voice_volume()
     silent = guild.get_voice_silent()
-    if requester_id is None:
-        requester_id = message.author.id
-    user = User(requester_id)
+    user = User(song.get("requester_id", message.author.id))
     playback_text_channels[guild_id] = message.channel
     generation = next_playback_generation(guild_id)
     user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -518,7 +516,6 @@ async def play_song(voice_client, song, queue, message, refresh_attempted=False,
                 queue,
                 message,
                 generation=generation,
-                requester_id = requester_id
             ),
             loop
         )
@@ -541,19 +538,16 @@ async def play_song(voice_client, song, queue, message, refresh_attempted=False,
                 ffmpeg_output,
                 refresh_attempted,
                 generation,
-                requester_id=requester_id
             ),
             loop
         )
+    voice_client.play(source, after=playback_finished)
     if not refresh_attempted:
         user.add_song_rating(song["webpage_url"], 10)
-    voice_client.play(source, after=playback_finished)
     if not refresh_attempted and not silent:
         await message.channel.send(
             f"Playing **{song.get('title', 'Unknown Title').replace('*', '\\*')}**"
         )
-
-
 
 async def handle_song_finished(
     voice_client,
@@ -563,7 +557,6 @@ async def handle_song_finished(
     ffmpeg_output="",
     refresh_attempted=False,
     generation=None,
-    requester_id=None
 ):
     guild_id = voice_client.guild.id
     if generation is not None and not is_current_generation(guild_id, generation):
@@ -593,7 +586,6 @@ async def handle_song_finished(
                     queue,
                     message,
                     refresh_attempted=True,
-                    requester_id = requester_id
                 )
                 return
         # Refresh failed or the refreshed URL also returned 403.
@@ -616,7 +608,6 @@ async def handle_song_finished(
         next_song,
         queue,
         message,
-        requester_id=requester_id
     )
 
 async def get_all_songs(user_id, excluded=[]):
@@ -768,13 +759,13 @@ async def play_all_saved_songs(client, message, excluded="", shuffle=False, push
         excluded = [part.strip() for part in excluded.split('-') if part.strip()]
     songs = await get_all_songs(message.author.id, excluded)
     if Guild(message.guild.id).get_voice_silent():
-        await add_and_play(message, songs, None, shuffle, pushing, pinning, requester_id=message.author.id)
+        await add_and_play(message, songs, None, shuffle, pushing, pinning)
         return
     process_message = await message.channel.send(f'Unleash the chaos? This will be **{len(songs)} songs.**')
     if not await check_confirmation(message, client, process_message):
         await process_message.delete()
         return
-    await add_and_play(message, songs, process_message, shuffle, pushing, pinning, requester_id=message.author.id)
+    await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 async def play_recommendations(message, pushing, pinning):
     _, _, ok = await middlewareQueueAction(message)
@@ -787,10 +778,10 @@ async def play_recommendations(message, pushing, pinning):
     process_message = None
     if not Guild(message.guild.id).get_voice_silent():
         process_message = await message.channel.send('Processing songs in background...')
-    await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning, requester_id=message.author.id)
+    await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
 
 #a DRY helper to play songs
-async def add_and_play(message, songs, process_message=None, shuffle=False, pushing=False, pinning=False, requester_id=None):
+async def add_and_play(message, songs, process_message=None, shuffle=False, pushing=False, pinning=False):
     queue, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -799,6 +790,7 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
     counter = 0
     added_songs = []
     for song in songs:
+        song["requester_id"] = message.author.id
         if process_message:
             await process_message.edit(content=f'Processing songs in background... {counter+1}/{len(songs)}')
         if not song.get('url'):
@@ -824,7 +816,6 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
             next_song,
             queue,
             message,
-            requester_id=requester_id
         )
     if counter == 0:
         await message.channel.send("❌ Couldn't add any songs.")
@@ -845,7 +836,6 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
         next_song,
         queue,
         message,
-        requester_id=requester_id
     )
 
 #debug helper
