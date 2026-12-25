@@ -790,7 +790,6 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
     counter = 0
     added_songs = []
     for song in songs:
-        song["requester_id"] = message.author.id
         if process_message:
             await process_message.edit(content=f'Processing songs in background... {counter+1}/{len(songs)}')
         if not song.get('url'):
@@ -799,6 +798,8 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
                 await message.channel.send(f"❌ The song **{song['title']}** is unavailable.")
                 continue
             song = result[0]
+        song = song.copy() #prevents mutating the original song's author
+        song["requester_id"] = message.author.id
         if pinning:
             song["pinned"] = True
         if pushing or pinning: #pinning new songs means pushing them too!
