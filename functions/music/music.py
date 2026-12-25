@@ -78,13 +78,13 @@ async def play(client, message, content, pushing=False, pinning=False):
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 async def skip(client, message, auto=False):
-    if not auto and Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+    if (not auto) and Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     log_voice_state("before command", message.guild.voice_client)
     _, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
-    if not auto and not Guild(message.guild.id).get_voice_silent():
+    if (not auto) and (not Guild(message.guild.id).get_voice_silent()):
         await message.channel.send("Skipping...")
     guild_id = message.guild.id
     if voice_client.is_playing() or voice_client.is_paused():
@@ -229,7 +229,7 @@ async def shuffle(client, message):
         return await message.channel.send("✅ Shuffled successfully!")
 
 async def push(client, message, content, auto=False):
-    if not auto and Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+    if (not auto) and Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     if content.isdigit():
         index = int(content)
