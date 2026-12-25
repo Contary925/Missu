@@ -16,7 +16,7 @@ def get_recommendations_for_songs(raw_songs, userID):
         k=10
     )
     for song in selected:
-        print(f"{song} - ratings[song]")
+        print(f"{song} - {ratings[song]}")
     return []
 
 def dedup(items):
