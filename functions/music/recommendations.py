@@ -1,6 +1,10 @@
 from classes.user import User
 import math
 import random
+import re
+from ytmusicapi import YTMusic
+yt = YTMusic()
+from urllib.parse import urlparse, parse_qs
 
 def get_recommendations_for_songs(raw_songs, userID):
     songs = retrieve_urls(dedup(raw_songs))
@@ -12,9 +16,21 @@ def get_recommendations_for_songs(raw_songs, userID):
     weights = calculate_weights_from_ratings(ratings)
     selected = weighted_sample_without_replacement(weights, 10)
     main, reserve = split_seeds(selected, ratings)
-    for song in main:
-        print(f"{song} - {ratings[song]}")
-    return []
+    recommendations = get_radio_recommendations(main)
+    selected_urls = select_recommendations(
+        recommendations,
+        seed_urls=songs,
+        count=10,
+    )
+    if len(selected_urls) < 10:
+        reserve_recommendations = get_radio_recommendations(reserve)
+        reserve_selected_urls = select_recommendations(
+            reserve_recommendations,
+            seed_urls=songs,
+            count=10,
+        )
+        selected_urls += reserve_selected_urls
+    return selected_urls
 
 def dedup(items):
     #returns the same kind of items, just removes duplicates
@@ -67,3 +83,50 @@ def weighted_sample_without_replacement(weights, k):
         selected.append(population.pop(index))
         sampling_weights.pop(index)
     return selected
+
+def get_radio_recommendations(seed_urls):
+    recommendations = []
+    for url in seed_urls:
+        match = re.search(r"[?&]v=([a-zA-Z0-9_-]{11})", url)
+        if not match:
+            continue
+        video_id = match.group(1)
+        try:
+            radio = yt.get_watch_playlist(
+                videoId=video_id,
+                limit=50,
+                radio=True,
+            )
+            tracks = radio.get("tracks", [])
+            recommendations.extend(tracks)
+            print(f"Radio {video_id}: {len(tracks)} tracks")
+        except Exception as exc:
+            print(f"Radio {video_id} failed: {type(exc).__name__}: {exc}")
+    return recommendations
+
+def select_recommendations(recommendations, seed_urls=None, count=10):
+    def get_video_id(url):
+        if not url:
+            return None
+        parsed = urlparse(url)
+        if parsed.hostname in ("youtube.com", "www.youtube.com", "music.youtube.com"):
+            return parse_qs(parsed.query).get("v", [None])[0]
+        if parsed.hostname in ("youtu.be", "www.youtu.be"):
+            return parsed.path.strip("/").split("/")[0]
+        return None
+    excluded_ids = {
+        video_id
+        for url in (seed_urls or [])
+        if (video_id := get_video_id(url))
+    }
+    unique = {}
+    for track in recommendations:
+        video_id = track.get("videoId")
+        if not video_id or video_id in excluded_ids:
+            continue
+        unique.setdefault(
+            video_id,
+            f"https://www.youtube.com/watch?v={video_id}"
+        )
+    candidates = list(unique.values())
+    return random.sample(candidates, min(count, len(candidates)))

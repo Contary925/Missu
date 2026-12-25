@@ -748,6 +748,7 @@ dependencies = [
     { name = "pynacl" },
     { name = "python-dotenv" },
     { name = "yt-dlp", extra = ["default"] },
+    { name = "ytmusicapi" },
 ]
 
 [package.metadata]
@@ -760,6 +761,7 @@ requires-dist = [
     { name = "pynacl", specifier = "<1.6" },
     { name = "python-dotenv", specifier = "==1.1.0" },
     { name = "yt-dlp", extras = ["default"], specifier = ">=2026.8.19" },
+    { name = "ytmusicapi", specifier = ">=1.12.5" },
 ]
 
 [[package]]
@@ -1334,4 +1336,16 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d3/e6/cceb9530e8f4e5940f6f7822d90e9d94f1b85343329a16baaf47bbbb3de1/yt_dlp_ejs-0.8.0.tar.gz", hash = "sha256:d5fa1639f63b5c4af8d932495f60689d5370f1a095782c944f7f62a303eb104e", size = 96571, upload-time = "2026-03-17T22:49:19.299Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e3/bd/520769863744b669440a924271a6159ddd82ad5ae26b4ac4d4b69e9f8d44/yt_dlp_ejs-0.8.0-py3-none-any.whl", hash = "sha256:79300e5fca7f937a1eeede11f0456862c1b41107ce1d726871e0207424f4bdb4", size = 53443, upload-time = "2026-03-17T22:49:17.736Z" },
+]
+
+[[package]]
+name = "ytmusicapi"
+version = "1.12.5"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/47/44/9a028621df690790fe9e9dc511bfa7501439367232e6cac08d0cf5a9fcfa/ytmusicapi-1.12.5.tar.gz", hash = "sha256:b31c4b485d47915ef478e46f158dff057f28ca317861b835520e4028ccaad158", size = 687023, upload-time = "2026-12-23T16:29:59.067Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b3/e6/8a3cd8d47cd0825fc7232c4339b9251285051b0b89656a6db8d16b15fc0a/ytmusicapi-1.12.5-py3-none-any.whl", hash = "sha256:3a73c98667ebbf57dd3d00f3026c531e27cc4b753bf7faf7c7e69236180b60e1", size = 112612, upload-time = "2026-12-23T16:29:57.902Z" },
 ]
