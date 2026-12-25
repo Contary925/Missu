@@ -10,11 +10,7 @@ def get_recommendations_for_songs(raw_songs, userID):
     for song in songs:
         ratings[song] = all_song_rating_records.get(song, 0)
     weights = calculate_weights_from_ratings(ratings)
-    selected = random.choices(
-        population=list(weights.keys()),
-        weights=list(weights.values()),
-        k=10
-    )
+    selected = weighted_sample_without_replacement(weights, 10)
     main, reserve = split_seeds(selected, ratings)
     for song in main:
         print(f"{song} - {ratings[song]}")
@@ -56,3 +52,18 @@ def split_seeds(songs, ratings):
     main = songs[:5]
     reserve = songs[5:10]
     return main, reserve
+
+def weighted_sample_without_replacement(weights, k):
+    #important - this cannot return duplicates
+    population = list(weights.keys())
+    sampling_weights = list(weights.values())
+    selected = []
+    for _ in range(min(k, len(population))):
+        index = random.choices(
+            range(len(population)),
+            weights=sampling_weights,
+            k=1
+        )[0]
+        selected.append(population.pop(index))
+        sampling_weights.pop(index)
+    return selected
