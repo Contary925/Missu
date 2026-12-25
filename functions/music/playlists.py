@@ -9,7 +9,7 @@ from functions.music.music import music_queues #warning: this is a global variab
 #be careful when mutating it!
 
 async def playlist(client, message, content):
-    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+    if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     HANDLERS = {
             "create": playlist_create,
