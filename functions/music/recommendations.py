@@ -15,7 +15,7 @@ def get_recommendations_for_songs(raw_songs, userID):
         weights=list(weights.values()),
         k=10
     )
-    main, reserve = split_seeds(selected)
+    main, reserve = split_seeds(selected, ratings)
     for song in main:
         print(f"{song} - {ratings[song]}")
     return []
