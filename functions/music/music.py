@@ -90,9 +90,9 @@ async def skip(client, message, auto=False):
     if (not auto) and (not Guild(message.guild.id).get_voice_silent()):
         await message.channel.send("Skipping...")
     user = User(message.author.id)
-    user.add_song_rating(queue.current_song["webpage_url"], -5)
     guild_id = message.guild.id
     if voice_client.is_playing() or voice_client.is_paused():
+        user.add_song_rating(queue.current_song["webpage_url"], -5)
         manual_skips.add(guild_id)
     voice_client.stop()
 
