@@ -746,7 +746,7 @@ async def play_all_saved_songs(client, message, excluded="", shuffle=False, push
         excluded = [part.strip() for part in excluded.split('-') if part.strip()]
     songs = await get_all_songs(message.author.id, excluded)
     if Guild(message.guild.id).get_voice_silent():
-        await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
+        await add_and_play(message, songs, None, shuffle, pushing, pinning)
         return
     process_message = await message.channel.send(f'Unleash the chaos? This will be **{len(songs)} songs.**')
     if not await check_confirmation(message, client, process_message):
