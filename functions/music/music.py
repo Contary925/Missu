@@ -772,7 +772,7 @@ async def play_recommendations(message, pushing, pinning):
     if not ok:
         return
     songs = await get_all_songs(message.author.id)
-    recommendations = get_recommendations_for_songs(songs)
+    recommendations = get_recommendations_for_songs(songs, message.author.id)
     if len(recommendations) == 0:
         return await message.channel.send("Unable to find recommendations. Please try again later.")
     process_message = None

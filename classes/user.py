@@ -342,7 +342,7 @@ class User():
         self._mutate_data("ai_dialogues", add_message, default={})
 
     def add_song_rating(self, song_url, value):
-        def add_value(song_ratings, song_url, value):
+        def add_value(song_ratings):
             if not song_url in song_ratings:
                 song_ratings[song_url] = 0
             song_ratings[song_url] += value
