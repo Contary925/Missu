@@ -541,7 +541,7 @@ async def play_song(voice_client, song, queue, message, refresh_attempted=False,
                 ffmpeg_output,
                 refresh_attempted,
                 generation,
-                requester_id==requester_id
+                requester_id=requester_id
             ),
             loop
         )
