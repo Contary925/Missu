@@ -307,7 +307,7 @@ async def middlewareQueueAction(message):
     return queue, voice_client, True
 
 async def restart(client, message, content):
-    queue, voice_client, ok = middlewareQueueAction(message)
+    queue, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
     await play_song(
