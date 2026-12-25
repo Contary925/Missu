@@ -3,6 +3,7 @@ from classes.user import User
 from functions.music.music import middlewareQueueAction
 
 async def toggle_voice_silent(client, message, content):
+    print("Endpoint reached")
     if not message.guild:
         return await message.channel.send("Command only available in servers!")
     guild = Guild(message.guild.id)
