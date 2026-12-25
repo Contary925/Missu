@@ -414,8 +414,8 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
         return
     guild_id = voice_client.guild.id
     guild = Guild(guild_id)
-    volume = guild.get_voice_volume
-    silent = guild.get_voice_silent
+    volume = guild.get_voice_volume()
+    silent = guild.get_voice_silent()
     playback_text_channels[guild_id] = text_channel
     generation = next_playback_generation(guild_id)
     user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
