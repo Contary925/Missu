@@ -246,8 +246,8 @@ async def playnum(client, message, content):
     if pushed:
         await skip(client, message, auto=True)
 
-async def middlewareQueueAction(message):
-    if message.author.voice is None:
+async def middlewareQueueAction(message, force_connection = True):
+    if message.author.voice is None and force_connection:
         await message.channel.send(
             "❌ You must be in a voice channel to use this command!"
         )
@@ -255,9 +255,9 @@ async def middlewareQueueAction(message):
     channel = message.author.voice.channel
     voice_client = message.guild.voice_client
     if voice_client is not None:
-        if voice_client.channel != channel:
+        if voice_client.channel != channel and force_connection:
             await voice_client.move_to(channel)
-    else:
+    elif force_connection:
         voice_client = await channel.connect()
     guild_id = message.guild.id
     queue = music_queues.setdefault(guild_id, Queue())
