@@ -6,6 +6,7 @@ from classes.guild import Guild
 from functions.cutword import cutword
 from functions.music.get_youtube_info import get_youtube_info
 from functions.music.select_youtube_song import select_youtube_song
+from functions.music.recommendations import get_recommendations_for_songs
 from functions.check_confirmation import check_confirmation
 import random
 import tempfile
@@ -41,6 +42,8 @@ async def play(client, message, content, pushing=False, pinning=False):
                 select_limit = 5
     if content == "favlist":
         return await play_favlist(message, shuffle, pushing, pinning)
+    if content == "recommendations":
+        return await play_recommendations(message, pushing, pinning)
     if content.strip().casefold().startswith("everything") or content.strip().startswith("all"):
         excluded = (content.strip()+" ").split(" ", maxsplit=1)[1] #only cuts off an "everything" or an "all"
         #the extra space is to ensure splitting works. It's harmless because all excluded items will be further stripped
@@ -753,6 +756,19 @@ async def play_all_saved_songs(client, message, excluded="", shuffle=False, push
         await process_message.delete()
         return
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
+
+async def play_recommendations(message, pushing, pinning):
+    _, _, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
+    songs = await get_all_songs(message.author.id)
+    recommendations = get_recommendations_for_songs(songs)
+    if len(recommendations) == 0:
+        return await message.channel.send("Unable to find recommendations. Please try again later.")
+    process_message = None
+    if not Guild(message.guild.id).get_voice_silent():
+        process_message = await message.channel.send('Processing songs in background...')
+    await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
 
 #a DRY helper to play songs
 async def add_and_play(message, songs, process_message=None, shuffle=False, pushing=False, pinning=False):
