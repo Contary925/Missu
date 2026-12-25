@@ -18,6 +18,7 @@ from functions.music.music import (
     play, stop, skip, queue, shuffle, pause, resume, push, playnum,
     favlist, repeat, play_favlist, now_playing, pin, unpin, restart,
 )
+from functions.music.server_voice_settings import toggle_voice_silent, change_voice_volume
 from functions.press_F import press_F
 from functions.music.playlists import playlist, playlist_default
 from functions.music.find_lyrics import find_lyrics
@@ -96,6 +97,8 @@ function_map: dict[str, Callable] = {
     "pin": pin,
     "unpin": unpin,
     "restart": restart,
+    "silent": toggle_voice_silent,
+    "volume": change_voice_volume,
 
     # AI and lyrics
     "ai": ai_mode,
@@ -186,6 +189,7 @@ function_alias: dict[str, str] = {""
     "чтоиграет": "now_playing",
     "пин": "pin",
     "рестарт": "restart",
+    "громкость": "volume", 
     "ии": "ai",
     "дипсик": "deepseek",
     "deepseek": "deepseek",

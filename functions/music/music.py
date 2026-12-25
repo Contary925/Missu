@@ -2,6 +2,7 @@ import discord
 import asyncio
 from classes.queue import Queue
 from classes.user import User
+from classes.guild import Guild
 from functions.cutword import cutword
 from functions.music.get_youtube_info import get_youtube_info
 from functions.music.select_youtube_song import select_youtube_song
@@ -403,7 +404,7 @@ async def repeat(message, content):
 
 #helper functions
 
-async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False, silent=False):
+async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False):
     if not song:
         loop = asyncio.get_running_loop()
         asyncio.run_coroutine_threadsafe(
@@ -412,6 +413,9 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
         )
         return
     guild_id = voice_client.guild.id
+    guild = Guild(guild_id)
+    volume = guild.get_voice_volume
+    silent = guild.get_voice_silent
     playback_text_channels[guild_id] = text_channel
     generation = next_playback_generation(guild_id)
     user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -438,7 +442,7 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
                 stderr=stderr_file,
                 **FFMPEG_OPTIONS
             ),
-            volume=0.5
+            volume=volume
         )
     except Exception as e:
         stderr_file.close()
