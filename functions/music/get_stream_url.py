@@ -9,6 +9,7 @@ YTDL_OPTS = {
     'nocheckcertificate': False,
     'youtube_include_dash_manifest': False, 
     "cookiefile": "cookies.txt",
+    'sleep_requests': 1.0,
 }
 
 async def get_stream_url(youtube_url: str) -> str | None:
