@@ -1,6 +1,7 @@
 from classes.user import User
 from functions.music.get_youtube_info import get_youtube_info
 from classes.queue import Queue
+from classes.guild import Guild
 from functions.music.music import add_and_play
 import asyncio
 from functions.music.music import music_queues #warning: this is a global variable!
@@ -8,6 +9,8 @@ from functions.music.music import music_queues #warning: this is a global variab
 #be careful when mutating it!
 
 async def playlist(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     HANDLERS = {
             "create": playlist_create,
             "add": add_to_playlist,
