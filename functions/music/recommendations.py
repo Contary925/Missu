@@ -37,7 +37,7 @@ def calculate_weights_from_ratings(ratings):
     if not ratings:
         return {}
     # Controls how strongly ratings affect selection.
-    temperature = 50.0
+    temperature = 30.0
     weights = {}
     for song_url, rating in ratings.items():
         rating = float(rating)
