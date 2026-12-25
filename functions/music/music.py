@@ -19,6 +19,8 @@ music_queues = {} #warning: this is a global variable!
 manual_skips = set()
 
 async def play(client, message, content, pushing=False, pinning=False):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     shuffle = content.casefold().endswith('-s')
     if shuffle:
         content = content[:-2].strip()
@@ -76,6 +78,8 @@ async def play(client, message, content, pushing=False, pinning=False):
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 async def skip(client, message, auto=False):
+    if not auto and Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     log_voice_state("before command", message.guild.voice_client)
     _, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
@@ -88,6 +92,8 @@ async def skip(client, message, auto=False):
     voice_client.stop()
 
 async def stop(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     #This function does a lower level clean-up so it does not use the middleware
     log_voice_state("before command", message.guild.voice_client)
     guild_id = message.guild.id
@@ -118,6 +124,8 @@ async def stop(client, message, content):
     music_queues.pop(guild_id, None)
 
 async def queue(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     queue, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -189,6 +197,8 @@ async def queue(client, message, content):
         )
 
 async def pause(client, message):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     log_voice_state("before command", message.guild.voice_client)
     _, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
@@ -198,6 +208,8 @@ async def pause(client, message):
         await message.channel.send("✅ Paused.")
 
 async def resume(client, message):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     log_voice_state("before command", message.guild.voice_client)
     _, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
@@ -207,6 +219,8 @@ async def resume(client, message):
         await message.channel.send("✅ Resuming.")
 
 async def shuffle(client, message):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     queue, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -215,6 +229,8 @@ async def shuffle(client, message):
         return await message.channel.send("✅ Shuffled successfully!")
 
 async def push(client, message, content, auto=False):
+    if not auto and Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     if content.isdigit():
         index = int(content)
     else:
@@ -250,6 +266,8 @@ async def push(client, message, content, auto=False):
     return True
 
 async def playnum(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     pushed = await push(client, message, content, auto=True)
     if pushed:
         await skip(client, message, auto=True)
@@ -272,6 +290,8 @@ async def middlewareQueueAction(message, force_connection = True):
     return queue, voice_client, True
 
 async def restart(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     queue, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -279,6 +299,8 @@ async def restart(client, message, content):
     voice_client.stop()
     
 async def favlist(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     match content:
         case '':
             user = User(message.author.id)
@@ -333,6 +355,8 @@ async def favlist(client, message, content):
         await view_users_favlist(client, message, cutword(content, 'browse'))
 
 async def add_to_favlist(message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     if content.strip() == 'np':
         queue, _, ok = await middlewareQueueAction(message)
         if not ok:
@@ -365,6 +389,8 @@ async def add_to_favlist(message, content):
             return
 
 async def remove_from_favlist(message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     if not content.isdigit():
         return await message.channel.send("❌ Incorrect index! Specify the index of the song in favlist which you want to remove.")
     index = int(content)
@@ -379,6 +405,8 @@ async def remove_from_favlist(message, content):
             return
     
 async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     if " -s " in message.content or message.content.endswith(" -s"):
         shuffle=True
     _, _, ok = await middlewareQueueAction(message)
@@ -400,6 +428,8 @@ async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 async def repeat(message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     queue, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -588,6 +618,8 @@ async def get_all_songs(user_id, excluded=[]):
     return songs
 
 async def now_playing(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     queue, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -597,6 +629,8 @@ async def now_playing(client, message, content):
     return await message.channel.send(f"Now playing: **{song["title"]}**\n\n[Listen on YouTube]({song["webpage_url"]})")
 
 async def view_users_favlist(client, message, mention):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     self = User(message.author.id)
     mention = mention.strip().casefold()
     if mention in self.alias :
@@ -655,6 +689,8 @@ async def view_users_favlist(client, message, mention):
             )
 
 async def pin(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     if content.isdigit():
         index = int(content)
     else:
@@ -680,6 +716,8 @@ async def pin(client, message, content):
         return await message.channel.send(f"✅ Pinned song number {index}!")
 
 async def unpin(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
     if content.isdigit():
         index = int(content)
     else:
