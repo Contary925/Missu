@@ -3,7 +3,7 @@ from private_store.runtime import get_store
 class Guild():
 
     def __init__(self, id):
-        self.id = id
+        self.id = str(id)
         self.data = self.read_data()
 
     def read_data(self) -> dict:
