@@ -1,4 +1,6 @@
 from classes.user import User
+import math
+import random
 
 def get_recommendations_for_songs(raw_songs, userID):
     songs = retrieve_urls(dedup(raw_songs))
@@ -7,8 +9,14 @@ def get_recommendations_for_songs(raw_songs, userID):
     ratings = {}
     for song in songs:
         ratings[song] = all_song_rating_records.get(song, 0)
-    for song in songs:
-        print(f"{song} - {ratings[song]}")
+    weights = calculate_weights_from_ratings(ratings)
+    selected = random.choices(
+        population=list(weights.keys()),
+        weights=list(weights.values()),
+        k=10
+    )
+    for song in selected:
+        print(f"{song} - ratings[song]")
     return []
 
 def dedup(items):
@@ -24,3 +32,16 @@ def retrieve_urls(songs):
     for song in songs:
         urls.append(song["webpage_url"])
     return urls
+
+def calculate_weights_from_ratings(ratings):
+    if not ratings:
+        return {}
+    # Controls how strongly ratings affect selection.
+    temperature = 50.0
+    weights = {}
+    for song_url, rating in ratings.items():
+        rating = float(rating)
+        # Exponential transformation guarantees positive weights.
+        weight = math.exp(max(-50, min(50, rating / temperature)))
+        weights[song_url] = weight
+    return weights
