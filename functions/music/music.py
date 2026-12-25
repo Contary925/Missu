@@ -403,7 +403,7 @@ async def repeat(message, content):
 
 #helper functions
 
-async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False):
+async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False, silent=False):
     if not song:
         loop = asyncio.get_running_loop()
         asyncio.run_coroutine_threadsafe(
@@ -478,7 +478,7 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
             loop
         )
     voice_client.play(source, after=playback_finished)
-    if not refresh_attempted:
+    if not refresh_attempted and not silent:
         await text_channel.send(
             f"Playing **{song.get('title', 'Unknown Title').replace('*', '\\*')}**"
         )

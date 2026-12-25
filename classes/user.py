@@ -48,7 +48,6 @@ class User():
         self.data = store.get("discord_users", self.id, {})
         self.load()
 
-
     def _mutate_data(self, key, mutator, default=None):
         store = get_store()
         result = store.mutate_field(
