@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.8"
+readonly SCRIPT_VERSION="0.6.9"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 REMOTE_DIVERGED="false"
 AGE_BIN=""
@@ -336,11 +336,13 @@ import discord
 import nacl
 import openai
 import yt_dlp
+from ytmusicapi import YTMusic
 from dotenv import load_dotenv
 print("discord.py:", discord.__version__)
 print("PyNaCl:", nacl.__version__)
 print("OpenAI SDK:", openai.__version__)
 print("yt-dlp:", yt_dlp.version.__version__)
+print("ytmusicapi:", "import OK")
 print("Core imports: OK")
 '
     )
