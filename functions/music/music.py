@@ -289,6 +289,35 @@ async def playnum(client, message, content):
     if pushed:
         await skip(client, message, auto=True)
 
+async def middlewareQueueAction(message):
+    if message.author.voice is None:
+        await message.channel.send(
+            "❌ You must be in a voice channel to use this command!"
+        )
+        return None, None, False
+    channel = message.author.voice.channel
+    voice_client = message.guild.voice_client
+    if voice_client is not None:
+        if voice_client.channel != channel:
+            await voice_client.move_to(channel)
+    else:
+        voice_client = await channel.connect()
+    guild_id = message.guild.id
+    queue = music_queues.setdefault(guild_id, Queue())
+    return queue, voice_client, True
+
+async def restart(client, message, content):
+    queue, voice_client, ok = middlewareQueueAction(message)
+    if not ok:
+        return
+    await play_song(
+        voice_client,
+        queue.current_song,
+        queue,
+        message.channel,
+    )
+    
+
 async def favlist(client, message, content):
     match content:
         case '':
