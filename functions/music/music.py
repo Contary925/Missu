@@ -18,11 +18,6 @@ music_queues = {} #warning: this is a global variable!
 manual_skips = set()
 
 async def play(client, message, content, pushing=False, pinning=False):
-    if message.author.voice is None:
-        await message.channel.send(
-            "❌ You must be in a voice channel to use this command!"
-        )
-        return
     shuffle = content.casefold().endswith('-s')
     if shuffle:
         content = content[:-2].strip()
@@ -48,6 +43,9 @@ async def play(client, message, content, pushing=False, pinning=False):
         #the extra space is to ensure splitting works. It's harmless because all excluded items will be further stripped
         return await play_all_saved_songs(client, message, excluded, shuffle, pushing, pinning)    
     process_message = None
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
     if select:
         process_message, songs = await select_youtube_song(
         client,
@@ -60,7 +58,6 @@ async def play(client, message, content, pushing=False, pinning=False):
     else:
         match content.strip():
             case 'np':
-                queue = music_queues.setdefault(message.guild.id, Queue())
                 songs = [queue.current_song]
                 if songs == [None]:
                     return await message.channel.send('❌ Nothing is currently playing!')
@@ -76,22 +73,11 @@ async def play(client, message, content, pushing=False, pinning=False):
             return
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
-
-
 async def skip(client, message, auto=False):
     log_voice_state("before command", message.guild.voice_client)
-    if message.author.voice is None:
-        await message.channel.send(
-            "❌ You must be in a voice channel to use this command!"
-        )
+    _, voice_client, ok = await middlewareQueueAction(message)
+    if not ok:
         return
-    channel = message.author.voice.channel
-    voice_client = message.guild.voice_client
-    if voice_client is not None:
-        if voice_client.channel != channel:
-            await voice_client.move_to(channel)
-    else:
-        voice_client = await channel.connect()
     if not auto:
         await message.channel.send("Skipping...")
     guild_id = message.guild.id
@@ -100,29 +86,24 @@ async def skip(client, message, auto=False):
     voice_client.stop()
 
 async def stop(client, message, content):
+    #This function does a lower level clean-up so it does not use the middleware
     log_voice_state("before command", message.guild.voice_client)
-
     guild_id = message.guild.id
     voice_client = message.guild.voice_client
     queue = music_queues.get(guild_id)
-
     session_exists = (
         voice_client is not None
         or queue is not None
         or guild_id in recovering_guilds
         or guild_id in voice_recovery_channels
     )
-
     if not session_exists:
         await message.channel.send("❌ Currently not playing anything!")
         return
-
     # Invalidate all pending playback and recovery operations.
     next_playback_generation(guild_id)
     manual_skips.discard(guild_id)
-
     await message.channel.send("Stopping...")
-
     voice_client = message.guild.voice_client
     if voice_client is not None:
         await voice_client.disconnect(force=True)
@@ -134,6 +115,9 @@ async def stop(client, message, content):
     music_queues.pop(guild_id, None)
 
 async def queue(client, message, content):
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
     if content.startswith('remove'):
         content = cutword(content, 'remove').strip()
         match content:
@@ -143,8 +127,6 @@ async def queue(client, message, content):
                 if not content.isdigit():
                     return
                 index = int(content)
-        guild_id = message.guild.id
-        queue = music_queues.setdefault(guild_id, Queue())
         if index == 'last':
             index = len(queue.songs)+1
         if index < 1:
@@ -155,8 +137,6 @@ async def queue(client, message, content):
             return await message.channel.send(f"❌ This song is already playing! You can use a skip command if you want to skip it.")
         queue.songs.pop(index-2)
         return await message.channel.send(f"✅ Removed song number **{index}** from the queue!")
-    guild_id = message.guild.id
-    queue = music_queues.setdefault(guild_id, Queue())
     page = 0
     total_songs = len(queue.songs) + (1 if queue.current_song is not None else 0)
     total_pages = (total_songs + 19) // 20
@@ -205,37 +185,24 @@ async def queue(client, message, content):
 
 async def pause(client, message):
     log_voice_state("before command", message.guild.voice_client)
-    voice_client = message.guild.voice_client
-    if voice_client is None or not voice_client.is_playing():
-        await message.channel.send("❌ Nothing is currently playing!")
+    _, voice_client, ok = await middlewareQueueAction(message)
+    if not ok:
         return
     voice_client.pause()
     await message.channel.send("✅ Paused.")
 
 async def resume(client, message):
     log_voice_state("before command", message.guild.voice_client)
-    voice_client = message.guild.voice_client
-    if voice_client is None or not voice_client.is_paused():
-        await message.channel.send("❌ Nothing is currently paused!")
+    _, voice_client, ok = await middlewareQueueAction(message)
+    if not ok:
         return
     voice_client.resume()
     await message.channel.send("✅ Resuming.")
 
 async def shuffle(client, message):
-    if message.author.voice is None:
-        await message.channel.send(
-            "❌ You must be in a voice channel to use this command!"
-        )
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
         return
-    channel = message.author.voice.channel
-    voice_client = message.guild.voice_client
-    if voice_client is not None:
-        if voice_client.channel != channel:
-            await voice_client.move_to(channel)
-    else:
-        voice_client = await channel.connect()
-    guild_id = message.guild.id
-    queue = music_queues.setdefault(guild_id, Queue())
     queue.shuffle()
     return await message.channel.send("✅ Shuffled successfully!")
 
@@ -251,20 +218,9 @@ async def push(client, message, content, auto=False):
                     return False
                 await play(client, message, content, pushing=True)
                 return True
-    if message.author.voice is None:
-        await message.channel.send(
-            "❌ You must be in a voice channel to use this command!"
-        )
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
         return False
-    channel = message.author.voice.channel
-    voice_client = message.guild.voice_client
-    if voice_client is not None:
-        if voice_client.channel != channel:
-            await voice_client.move_to(channel)
-    else:
-        voice_client = await channel.connect()
-    guild_id = message.guild.id
-    queue = music_queues.setdefault(guild_id, Queue())
     if index == 'last':
         index = len(queue.songs)+1
     if index < 1:
@@ -310,14 +266,9 @@ async def restart(client, message, content):
     queue, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
-    await play_song(
-        voice_client,
-        queue.current_song,
-        queue,
-        message.channel,
-    )
+    queue.repeat_current()
+    voice_client.stop()
     
-
 async def favlist(client, message, content):
     match content:
         case '':
@@ -374,8 +325,9 @@ async def favlist(client, message, content):
 
 async def add_to_favlist(message, content):
     if content.strip() == 'np':
-        guild_id = message.guild.id
-        queue = music_queues.setdefault(guild_id, Queue())
+        queue, _, ok = await middlewareQueueAction(message)
+        if not ok:
+            return
         songs = [queue.current_song]
         if songs == [None]:
             return await message.channel.send('❌ Nothing is currently playing!')
@@ -412,14 +364,11 @@ async def remove_from_favlist(message, content):
         case _:
             return await message.channel.send(f"✅ Removed the song **{removed}** from your favlist!")
     
-
 async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
     if " -s " in message.content or message.content.endswith(" -s"):
         shuffle=True
-    if message.author.voice is None:
-        await message.channel.send(
-            "❌ You must be in a voice channel to use this command!"
-        )
+    _, _, ok = await middlewareQueueAction(message)
+    if not ok:
         return
     user = User(message.author.id)
     favlist = user.favlist
@@ -435,17 +384,13 @@ async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 async def repeat(message, content):
-    if message.author.voice is None:
-        await message.channel.send(
-            "❌ You must be in a voice channel to use this command!"
-        )
+    queue, voice_client, ok = await middlewareQueueAction(message)
+    if not ok:
         return
-    guild_id = message.guild.id
-    queue = music_queues.setdefault(guild_id, Queue())
     if queue.current_song is None:
         return await message.channel.send("❌ Nothing is currently playing!")
     count = int(content) if content.strip().isdigit() and int(content) !=0 else 1
-    if count > 20:
+    if count > 10:
         await message.channel.send("Slow down a little...")
         count = 10
     for _ in range(count):
@@ -457,7 +402,6 @@ async def repeat(message, content):
             return await message.channel.send(f"✅ The current song will play {count} more times!")
 
 #helper functions
-
 
 async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False):
     if not song:
@@ -622,8 +566,9 @@ async def get_all_songs(user_id, excluded=[]):
     return songs
 
 async def now_playing(client, message, content):
-    guild_id = message.guild.id
-    queue = music_queues.setdefault(guild_id, Queue())
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
     song = queue.current_song
     if song == None:
         return await message.channel.send('❌ Nothing is currently playing!')
@@ -696,20 +641,9 @@ async def pin(client, message, content):
                 index = 'last'
             case _:
                 return await play(client, message, content, pushing=True, pinning=True)
-    if message.author.voice is None:
-        await message.channel.send(
-            "❌ You must be in a voice channel to use this command!"
-        )
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
         return
-    channel = message.author.voice.channel
-    voice_client = message.guild.voice_client
-    if voice_client is not None:
-        if voice_client.channel != channel:
-            await voice_client.move_to(channel)
-    else:
-        voice_client = await channel.connect()
-    guild_id = message.guild.id
-    queue = music_queues.setdefault(guild_id, Queue())
     if index == 'last':
         index = len(queue.songs)+1
     if index < 1:
@@ -731,20 +665,9 @@ async def unpin(client, message, content):
                 index = 'last'
             case _:
                 return await message.channel.send("Usage: uwu unpin [song index in queue]")
-    if message.author.voice is None:
-        await message.channel.send(
-            "❌ You must be in a voice channel to use this command!"
-        )
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
         return
-    channel = message.author.voice.channel
-    voice_client = message.guild.voice_client
-    if voice_client is not None:
-        if voice_client.channel != channel:
-            await voice_client.move_to(channel)
-    else:
-        voice_client = await channel.connect()
-    guild_id = message.guild.id
-    queue = music_queues.setdefault(guild_id, Queue())
     if index == 'last':
         index = len(queue.songs)+1
     if index < 1:
@@ -768,14 +691,9 @@ async def play_all_saved_songs(client, message, excluded="", shuffle=False, push
 
 #a DRY helper to play songs
 async def add_and_play(message, songs, process_message=None, shuffle=False, pushing=False, pinning=False):
-    channel = message.author.voice.channel
-    voice_client = message.guild.voice_client
-    if voice_client is not None:
-        await voice_client.move_to(channel)
-    else:
-        voice_client = await channel.connect()
-    guild_id = message.guild.id
-    queue = music_queues.setdefault(guild_id, Queue())
+    queue, voice_client, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
     if shuffle:
         random.shuffle(songs)
     counter = 0
@@ -826,8 +744,6 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
         queue,
         message.channel,
     )
-
-
 
 #debug helper
 def log_voice_state(label, voice_client):
