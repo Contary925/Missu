@@ -498,11 +498,11 @@ async def repeat(message, content):
 
 #helper functions
 
-async def play_song(voice_client, song, queue, message, refresh_attempted=False):
+async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False):
     if not song:
         loop = asyncio.get_running_loop()
         asyncio.run_coroutine_threadsafe(
-            handle_song_finished(voice_client, queue, message),
+            handle_song_finished(voice_client, queue, text_channel),
             loop
         )
         return
@@ -510,8 +510,10 @@ async def play_song(voice_client, song, queue, message, refresh_attempted=False)
     guild = Guild(guild_id)
     volume = guild.get_voice_volume()
     silent = guild.get_voice_silent()
-    user = User(song.get("requester_id", message.author.id))
-    playback_text_channels[guild_id] = message.channel
+    req_id = song.get("requester_id", None)
+    if req_id:
+        user = User(req_id)
+    playback_text_channels[guild_id] = text_channel
     generation = next_playback_generation(guild_id)
     user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     FFMPEG_OPTIONS = {
@@ -542,14 +544,14 @@ async def play_song(voice_client, song, queue, message, refresh_attempted=False)
     except Exception as e:
         stderr_file.close()
         print(f"Buffer initialization error: {e}")
-        await message.channel.send(f"Error: {e}")
+        await text_channel.send(f"Error: {e}")
 
         loop = asyncio.get_running_loop()
         asyncio.run_coroutine_threadsafe(
             handle_song_finished(
                 voice_client,
                 queue,
-                message,
+                text_channel,
                 generation=generation,
             ),
             loop
@@ -568,7 +570,7 @@ async def play_song(voice_client, song, queue, message, refresh_attempted=False)
             handle_song_finished(
                 voice_client,
                 queue,
-                message,
+                text_channel,
                 song,
                 ffmpeg_output,
                 refresh_attempted,
@@ -577,17 +579,17 @@ async def play_song(voice_client, song, queue, message, refresh_attempted=False)
             loop
         )
     voice_client.play(source, after=playback_finished)
-    if not refresh_attempted:
+    if req_id and not refresh_attempted:
         user.add_song_rating(song["webpage_url"], 10)
     if not refresh_attempted and not silent:
-        await message.channel.send(
+        await text_channel.send(
             f"Playing **{song.get('title', 'Unknown Title').replace('*', '\\*')}**"
         )
 
 async def handle_song_finished(
     voice_client,
     queue,
-    message,
+    text_channel,
     song=None,
     ffmpeg_output="",
     refresh_attempted=False,
@@ -619,13 +621,13 @@ async def handle_song_finished(
                     voice_client,
                     song,
                     queue,
-                    message,
+                    text_channel,
                     refresh_attempted=True,
                 )
                 return
         # Refresh failed or the refreshed URL also returned 403.
         print(f"Unable to recover playback for: {song.get('title') if song else 'Unknown'}")
-        await message.channel.send(
+        await text_channel.send(
             "❌ Couldn't refresh the audio stream. Skipping this song."
         )
     if generation is not None and not is_current_generation(guild_id, generation):
@@ -633,8 +635,8 @@ async def handle_song_finished(
     # Continue with the next song.
     next_song = queue.next()
     if next_song is None:
-        if not Guild(message.guild.id).get_voice_silent():
-            await message.channel.send("Leaving the voice channel.")
+        if not Guild(text_channel.guild.id).get_voice_silent():
+            await text_channel.send("Leaving the voice channel.")
         await voice_client.disconnect()
         return
     queue.set_current(next_song)
@@ -642,7 +644,7 @@ async def handle_song_finished(
         voice_client,
         next_song,
         queue,
-        message,
+        text_channel,
     )
 
 async def get_all_songs(user_id, excluded=[]):
@@ -856,7 +858,7 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
             voice_client,
             next_song,
             queue,
-            message,
+            message.channel,
         )
     if counter == 0:
         await message.channel.send("❌ Couldn't add any songs.")
@@ -876,7 +878,7 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
         voice_client,
         next_song,
         queue,
-        message,
+        message.channel,
     )
 
 #debug helper
