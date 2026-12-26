@@ -13,28 +13,34 @@ async def help(client, message, content):
         text = """# Hello! I'm **Missu**, Kissu's personal Discord bot, written with discord.py.
 Use **uwu** (or **уву**) as the command prefix.
 
-**AI Assistant:** persistent AI conversations, multiple dialogues, automatic context management and research mode.
+**AI Assistant:** persistent conversations, multiple models and research mode.
 → `uwu help ai`
 
-**Music:** `play`, `pause`, `resume`, `skip`, `stop`, `queue`, `push`, `playnum`, `shuffle`, `repeat`, `link`, `np`, `pin`, `unpin`.
+**Music:** YouTube playback, queues and playback controls.
 → `uwu help music`
 
-**Playlists & favlist:** save, organize, share and play your music collections.
+**Recommendations:** personalized music discovery based on your collections and ratings.
+→ `uwu help recommendations`
+
+**Playlists & favlist:** create, manage, browse and play music collections.
 → `uwu help playlists` | `uwu help favlist`
 
 **Lyrics:** search for song lyrics using Genius.
 → `uwu help lyrics`
 
+**Custom emojis:** personal and server-wide aliases for static and animated emojis.
+→ `uwu help emoji`
+
 **Interactions:** `hug`, `kiss`, `pat`, `bite`, `boop`, `spank`, `lick`, `bonk`.
 → `uwu help interactions`
 
-**Personal aliases:** create shortcuts for user mentions.
-→ `uwu help alias`
+**Aliases:** personal user aliases and complete command shortcuts.
+→ `uwu help alias` | `uwu help commandalias`
 
 **GIFs:** view and manage interaction GIFs.
 → `uwu help gifs`
 
-**Reactions & replies:** configure automatic reactions and replies to messages.
+**Reactions & replies:** automatic reactions and replies.
 → `uwu help react` | `uwu help reply`
 
 **Miscellaneous:** `ping`, `choose`, `gamba`, `gamble`, `f`.
@@ -43,14 +49,10 @@ Use **uwu** (or **уву**) as the command prefix.
 **Administration:** `perms`, `reboot`, `gitpush`, `shutdown`.
 → `uwu help admin`
 
-**Command aliases:** create shortcuts for complete commands.
-→ `uwu help commandalias`
-
-**Path of Steel:** play Missu's integrated text RPG.
+**Path of Steel:** Missu's integrated text RPG.
 → `uwu help pos`
 
-Use **uwu help [category]** to learn more about a command category.
-Use **uwu help** to return to this page."""
+Use `uwu help [category]` for detailed instructions."""
         await message.channel.send(text)
 
 
@@ -417,4 +419,76 @@ The game uses interactive Discord buttons and menus.
 Opens the entity and game-content creation interface. This command is restricted to the bot owner.
 
 Path of Steel is an integrated RPG module of Missu. Your character save is stored separately from ordinary AI conversations and music collections."""
+    await message.channel.send(text)
+
+async def help_emoji(message):
+    text = """# Custom emoji aliases
+
+Save short names for Discord custom emojis. Missu automatically replaces them in your messages.
+
+**Adding emojis**
+- `uwu emoji add :name: ID` — add a static emoji by name and ID.
+- `uwu emoji add a:name: ID` — add an animated emoji by name and ID.
+- `uwu emoji add [sent emoji]` — add an actual custom emoji sent with the command.
+
+Missu shows a preview before saving. Check that the emoji renders correctly, then press Confirm or Cancel.
+
+**Personal aliases**
+- `uwu emoji show` — show your aliases.
+- `uwu emoji remove :name:` — remove a personal alias.
+
+**Server-wide aliases**
+- `uwu emoji add all [emoji]` — add an emoji for the whole server.
+- `uwu emoji show all` — show server aliases.
+- `uwu emoji remove all :name:` — remove a server alias.
+
+Managing server aliases requires the Manage Messages permission.
+
+**Usage**
+
+Simply include a saved alias in an ordinary message:
+
+`Hello :uwu: how are you?`
+
+Missu replaces the alias and reposts the message through a webhook using your display name and avatar.
+
+Personal aliases take priority over server aliases. Attachments and embeds are transferred, replies include a link to the original message, and long text is split into multiple parts.
+
+The bot needs Manage Messages and Manage Webhooks permissions. Static and animated custom emojis are supported; regular Discord stickers are not."""
+    await message.channel.send(text)
+
+async def help_recommendations(message):
+    text = """# Personalized music recommendations
+
+Missu recommends music based on your saved songs, playlists and rating history.
+
+**Get recommendations**
+- `uwu play recommendations` — generate recommendations and add them to the queue.
+
+**How it works**
+1. Missu collects songs from your favlist and playlists.
+2. Up to 10 seed tracks are selected using weighted random sampling based on their ratings.
+3. YouTube Music Radio is queried for the selected tracks.
+4. Duplicates, songs already in your collection and strongly disliked tracks are excluded.
+5. Up to 20 suitable results are added to the queue.
+
+A reserve seed group is used if the primary group does not return enough results.
+
+**Tune your preferences**
+
+Rate the currently playing song:
+- `uwu like` — increase its rating by 20.
+- `uwu dislike` — decrease its rating by 100.
+- `uwu skip` — decrease by 10 for a saved song or 30 for an unsaved song.
+
+Other rating changes:
+- Adding a song to the queue: +1.
+- Starting playback: +10.
+
+Ratings accumulate. Songs with a rating below -50 are excluded from recommendations.
+
+**Notes**
+- Higher-rated songs are more likely to become recommendation seeds.
+- Recommendations are based on your own music collections.
+- Results depend on YouTube Music availability."""
     await message.channel.send(text)
