@@ -3,6 +3,7 @@ from classes.guild import Guild
 import re
 
 async def emoji(client, message, content):
+    content = content.strip()
     CMDS = {
         "add all": add_all,
         "create all": add_all,
