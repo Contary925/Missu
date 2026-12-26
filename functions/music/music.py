@@ -118,7 +118,7 @@ async def dislike(client, message, content):
         await message.channel.send("Song ratings reduced.")
 
 async def like(client, message, content):
-    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+    if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     queue, _, ok = await middlewareQueueAction(message)
     if not ok:
@@ -816,7 +816,7 @@ async def play_recommendations(message, pushing, pinning):
     process_message = None
     if not silent:
         process_message = await message.channel.send('Processing songs in background...')
-    await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
+    await add_and_play(message, recommendations, process_message, False, pushing, pinning)
 
 #a DRY helper to play songs
 async def add_and_play(message, songs, process_message=None, shuffle=False, pushing=False, pinning=False):
