@@ -1,6 +1,7 @@
 from classes.user import User
 from classes.guild import Guild
 import re
+import discord
 
 async def emoji(client, message, content):
     content = content.strip()
@@ -34,26 +35,23 @@ async def show_all(client, message, args):
 
 async def add(client, message, args, server_wide=False):
     args = args.strip()
-    custom_format = re.fullmatch(
-        r":([a-zA-Z0-9_]+):\s+(\d+)",
-        args
+    match = re.fullmatch(
+        r"(?:<(a?):([a-zA-Z0-9_]+):(\d+)>|"
+        r"(a?):([a-zA-Z0-9_]+):\s+(\d+))",
+        args.strip()
     )
-    discord_format = re.fullmatch(
-        r"<(a?):([a-zA-Z0-9_]+):(\d+)>",
-        args
-    )
-    if custom_format:
-        name, sticker_id = custom_format.groups()
-        animated = False
+    if not match:
+        return await message.channel.send("❌ Invalid emoji syntax!")
+    if match.group(1) is not None:
+        animated, name, emoji_id = match.group(1, 2, 3)
     else:
-        animated, name, sticker_id = discord_format.groups()
-        animated = bool(animated)
-
+        animated, name, emoji_id = match.group(4, 5, 6)
+    animated = bool(animated)
     key = f":{name}:"
-    value = f"<{'a' if animated else ''}:{name}:{sticker_id}>"
+    value = f"<{'a' if animated else ''}:{name}:{emoji_id}>"
     print(repr(value))
-    if not await check_reaction(message, value):
-        return await message.channel.send("Invalid emoji. Make sure you've provided a valid emoji, or a valid pair of name and ID.")
+    if not await check_emoji(message, name, value):
+        return
     user = User(message.author.id)
     additional=""
     match server_wide:
@@ -114,9 +112,50 @@ async def show(client, message, args, server_wide=False):
         result += f"{key} → {value}\n"
     return await message.channel.send(result)
 
-async def check_reaction(message, reaction):
-    try:
-        await message.add_reaction(reaction)
-        return 1
-    except Exception:
-        return 0
+async def check_emoji(message, name, emoji):
+    class EmojiConfirmation(discord.ui.View):
+        def __init__(self):
+            super().__init__(timeout=60)
+            self.result = False
+        async def interaction_check(self, interaction):
+            if interaction.user.id != message.author.id:
+                await interaction.response.send_message(
+                    "This confirmation isn't for you.",
+                    ephemeral=True
+                )
+                return False
+            return True
+        @discord.ui.button(
+            label="Confirm",
+            emoji="✅",
+            style=discord.ButtonStyle.success
+        )
+        async def confirm(self, interaction, button):
+            self.result = True
+            self.stop()
+            await interaction.response.edit_message(
+                content=f"✅ Emoji `:{name}:` confirmed: {emoji}",
+                view=None
+            )
+        @discord.ui.button(
+            label="Cancel",
+            emoji="❌",
+            style=discord.ButtonStyle.danger
+        )
+        async def cancel(self, interaction, button):
+            self.stop()
+            await interaction.response.edit_message(
+                content="❌ Emoji addition cancelled.",
+                view=None
+            )
+    view = EmojiConfirmation()
+    await message.channel.send(
+        content=(
+            f"**Name:** `:{name}:`\n"
+            f"**Emoji:** {emoji}\n"
+            "**Do you want to add it?**"
+        ),
+        view=view
+    )
+    await view.wait()
+    return view.result
