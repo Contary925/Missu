@@ -96,12 +96,13 @@ async def skip(client, message, auto=False):
             #The song was manually skipped by the user, which reduces ratings.
             #The penalty depends on if this is a song saved by them previously
             #Or something they got recommended/listening to from someone else's queue.
+            #-30 = after 2 skips like this, the song will never appear in recommendations again.
             song_url = queue.current_song["webpage_url"]
             match song_url in user.get_all_songs():
                 case True:
                     user.add_song_rating(song_url, -10)
                 case False:
-                    user.add_song_rating(song_url, -50)
+                    user.add_song_rating(song_url, -30)
         manual_skips.add(guild_id)
     voice_client.stop()
 
