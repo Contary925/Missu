@@ -348,4 +348,11 @@ class User():
             song_ratings[song_url] += value
             return True
         self._mutate_data("song_ratings", add_value, default={})
+
+    def get_all_songs(self):
+        #optimized to quickly retrieve all songs of an already created User instance
+        songs = {}
+        for playlist in self.playlists.values():
+            songs.update(playlist)
+        return songs
                 

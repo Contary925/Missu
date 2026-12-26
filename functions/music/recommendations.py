@@ -19,6 +19,7 @@ def get_recommendations_for_songs(raw_songs, userID):
     recommendations = get_radio_recommendations(main)
     selected_songs = select_recommendations(
         recommendations,
+        all_song_rating_records,
         seed_urls=songs,
         count=10,
     )
@@ -26,6 +27,7 @@ def get_recommendations_for_songs(raw_songs, userID):
         reserve_recommendations = get_radio_recommendations(reserve)
         reserve_selected_songs = select_recommendations(
             reserve_recommendations,
+            all_song_rating_records,
             seed_urls=songs + [
                 song["webpage_url"] for song in selected_songs
             ],
@@ -106,7 +108,7 @@ def get_radio_recommendations(seed_urls):
             print(f"Radio {video_id} failed: {type(exc).__name__}: {exc}")
     return recommendations
 
-def select_recommendations(recommendations, seed_urls=None, count=10):
+def select_recommendations(recommendations, all_song_rating_records, seed_urls=None, count=10):
     def get_video_id(url):
         if not url:
             return None
@@ -125,11 +127,21 @@ def select_recommendations(recommendations, seed_urls=None, count=10):
         for url in (seed_urls or [])
         if (video_id := get_video_id(url))
     }
+    all_song_rating_records_by_video_id = {
+        video_id: rating
+        for url, rating in all_song_rating_records.items()
+        if (video_id := get_video_id(url)) is not None
+    }
+    blacklisted_ids = {
+        video_id
+        for video_id, rating in all_song_rating_records_by_video_id.items()
+        if rating < -50
+    }
     unique = {}
     for track in recommendations:
         video_id = track.get("videoId")
         title = track.get("title")
-        if not video_id or not title or video_id in excluded_ids:
+        if not video_id or not title or video_id in excluded_ids or video_id in blacklisted_ids:
             continue
         unique.setdefault(
             video_id,

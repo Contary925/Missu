@@ -17,6 +17,7 @@ from functions.reply import reply, reply_add, reply_remove, reply_list, reply_li
 from functions.music.music import (
     play, stop, skip, queue, shuffle, pause, resume, push, playnum,
     favlist, repeat, play_favlist, now_playing, pin, unpin, restart,
+    like, dislike,
 )
 from functions.music.server_voice_settings import toggle_voice_silent, change_voice_volume
 from functions.press_F import press_F
@@ -99,6 +100,8 @@ function_map: dict[str, Callable] = {
     "restart": restart,
     "silent": toggle_voice_silent,
     "volume": change_voice_volume,
+    "like": like,
+    "dislike": dislike,
 
     # AI and lyrics
     "ai": ai_mode,
@@ -190,6 +193,8 @@ function_alias: dict[str, str] = {""
     "пин": "pin",
     "рестарт": "restart",
     "громкость": "volume", 
+    "лайк": "like",
+    "дизлайк": "dislike",
     "ии": "ai",
     "дипсик": "deepseek",
     "deepseek": "deepseek",

@@ -93,9 +93,40 @@ async def skip(client, message, auto=False):
     guild_id = message.guild.id
     if voice_client.is_playing() or voice_client.is_paused():
         if not auto:
-            user.add_song_rating(queue.current_song["webpage_url"], -10)
+            #The song was manually skipped by the user, which reduces ratings.
+            #The penalty depends on if this is a song saved by them previously
+            #Or something they got recommended/listening to from someone else's queue.
+            song_url = queue.current_song["webpage_url"]
+            match song_url in user.get_all_songs():
+                case True:
+                    user.add_song_rating(song_url, -10)
+                case False:
+                    user.add_song_rating(song_url, -50)
         manual_skips.add(guild_id)
     voice_client.stop()
+
+async def dislike(client, message, content):
+    if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
+    user = User(message.author.id)
+    user.add_song_rating(queue.current_song["webpage_url"], -100)
+    if not Guild(message.guild.id).get_voice_silent():
+        await message.channel.send("Song ratings reduced.")
+
+async def like(client, message, content):
+    if Guild(message.guild.id).get_voice_silent and message.channel.permissions_for(message.guild.me).manage_messages:
+        await message.delete()
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
+    user = User(message.author.id)
+    user.add_song_rating(queue.current_song["webpage_url"], 20) #disliked songs are practically gone; liked songs stay for good,
+    #and they shouldn't completely dominate the recommendation seeds over other saved songs.
+    if not Guild(message.guild.id).get_voice_silent():
+        await message.channel.send("Song ratings increased!")
 
 async def stop(client, message, content):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
@@ -792,6 +823,7 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
         random.shuffle(songs)
     counter = 0
     added_songs = []
+    user = User(message.author.id)
     for song in songs:
         if process_message:
             await process_message.edit(content=f'Processing songs in background... {counter+1}/{len(songs)}')
@@ -803,6 +835,7 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
             song = result[0]
         song = song.copy() #prevents mutating the original song's author
         song["requester_id"] = message.author.id
+        user.add_song_rating(song["webpage_url"], 1)
         if pinning:
             song["pinned"] = True
         if pushing or pinning: #pinning new songs means pushing them too!
