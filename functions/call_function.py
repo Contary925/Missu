@@ -28,6 +28,7 @@ from functions.ai_mode import ai_mode, ai_deep
 from functions.reboot import reboot
 from functions.gamba import choose
 from functions.full_command_alias import full_command_alias
+from functions.emojis.emojis import emoji
 from PoS.pos import pos
 
 
@@ -107,6 +108,10 @@ function_map: dict[str, Callable] = {
     "ai": ai_mode,
     "deepseek": ai_deep,
     "lyrics": find_lyrics,
+
+    # Emojis
+    "emoji": emoji,
+    "sticker": emoji, #probably a temporary, if there will be commands related to real discord stickers
 
     # Miscellaneous
     "f": press_F,
@@ -195,6 +200,10 @@ function_alias: dict[str, str] = {""
     "громкость": "volume", 
     "лайк": "like",
     "дизлайк": "dislike",
+    "стик": "emoji",
+    "стикер": "emoji",
+    "эмоджи": "emoji",
+    "эмодзи": "emoji",
     "ии": "ai",
     "дипсик": "deepseek",
     "deepseek": "deepseek",
