@@ -56,7 +56,7 @@ async def add(client, message, args, server_wide=False):
     additional=""
     match server_wide:
         case True:
-            additional=" for all server messages."
+            additional=" for all server messages"
             if not message.guild:
                 return await message.channel.send("Command only available in servers.")
             if not message.channel.permissions_for(message.author).manage_messages:
@@ -78,7 +78,7 @@ async def remove(client, message, args, server_wide=False):
     additional = ""
     match server_wide:
         case True:
-            additional=" for all server messages."
+            additional=" for all server messages"
             if not message.guild:
                 return await message.channel.send("Command only available in servers.")
             if not message.channel.permissions_for(message.author).manage_messages:
@@ -89,7 +89,7 @@ async def remove(client, message, args, server_wide=False):
         case False:
             if not user.remove_saved_emoji(key):
                 return await message.channel.send("Failed to remove the specified emoji from server data. Are you sure it was added?")
-    return await message.channel.send(f"Done! Removed emoji {key}{additional}")
+    return await message.channel.send(f"Done! Removed emoji {key}{additional}.")
 
 async def show(client, message, args, server_wide=False):
     if server_wide:
