@@ -1,6 +1,6 @@
 # Missu
 
-A feature-rich Discord bot written in Python for personal and community use. Missu combines music playback, user-customizable interactions, playlists, AI-powered conversations, encrypted persistent user data, and an integrated text-based RPG.
+A feature-rich Discord bot written in Python for personal and community use. Missu combines music playback, personalized recommendations, customizable emoji aliases, webhook-based message rendering, AI conversations, encrypted persistent user data, and an integrated text-based RPG.
 
 **Repository:** https://github.com/Contary925/Missu
 
@@ -11,9 +11,50 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 - Manage playback queues independently for each Discord server.
 - Pause, resume, skip, shuffle, repeat, and control playback.
 - Search for multiple tracks and select a result interactively.
-- Maintain personal favourites and playlists.
-- Share playlists with other users through configurable visibility settings.
+- Maintain personal favourites and playlists; share playlists with configurable visibility.
 - Retrieve track links and lyrics.
+- Get personalized recommendations based on your saved music and song feedback.
+
+#### Personalized recommendations
+Use `uwu play recommendations` to generate a queue of up to 10 recommended tracks. Missu uses the user's saved music as seed material, retrieves related tracks through YouTube Music radio, and ranks/selects candidates using the user's song ratings.
+
+Feedback influences future recommendations:
+
+| Action | Rating change |
+|---|---:|
+| Add a track to the queue | +1 |
+| Track starts playing | +10 |
+| `like` | +20 |
+| Manually skip a saved track | -10 |
+| Manually skip a track not in the saved collection | -30 |
+| `dislike` | -100 |
+
+Tracks with a rating below `-50` are excluded from recommendation candidates. Automatic track completion does not apply the manual-skip penalty. Recommendation retrieval uses `ytmusicapi` in addition to the existing music dependencies.
+
+### Custom emoji aliases and webhooks
+- Create personal emoji aliases or server-wide aliases.
+- Add an alias by providing an emoji name and ID, or by sending a custom emoji directly in the command.
+- Preview an alias before confirming it, so you can check that the emoji renders correctly.
+- Personal aliases take precedence over server-wide aliases.
+- When an alias is used in a message, Missu can repost the message through a Discord webhook using the original author's display name and avatar, then remove the original message.
+- Message attachments and embeds are carried over where supported. Replies are represented with a link to the original message and a mention when appropriate; webhook messages are not native Discord replies.
+- Long messages are split when necessary.
+
+Example commands (prefix shown as `uwu`):
+
+```text
+uwu emoji add :name: 123456789012345678
+uwu emoji add a:name: 123456789012345678
+uwu emoji add <:name:123456789012345678>
+uwu emoji show
+uwu emoji remove :name:
+
+uwu emoji add all :name: 123456789012345678
+uwu emoji show all
+uwu emoji remove all :name:
+```
+
+The `a:` form identifies an animated emoji when adding it by name and ID. Server-wide alias management requires the appropriate Discord permission. For automatic webhook replacement, the bot needs **Manage Messages** and **Manage Webhooks** permissions in the channel.
 
 ### User interactions and customization
 - GIF-based interactions, including hugs, kisses, pats, bites, and other actions.
@@ -55,7 +96,7 @@ The free Gemma endpoint can be rate-limited or temporarily unavailable. The fall
 
 ## Supported platforms
 
-The interactive installer (`setup.sh`, currently version **0.6.8**) supports:
+The interactive installer (`setup.sh`, currently version **0.6.9**) supports:
 
 - Ubuntu
 - Ubuntu on WSL2
@@ -285,9 +326,11 @@ Missu/
 │   ├── reboot.py
 │   ├── reply.py
 │   ├── shutdown.py
+│   ├── emojis/
 │   └── music/
 │       ├── music.py
 │       ├── playlists.py
+│       ├── recommendations.py
 │       ├── find_lyrics.py
 │       ├── get_link.py
 │       ├── get_stream_url.py
@@ -296,7 +339,6 @@ Missu/
 │       └── watchdog.py
 │
 ├── private_store/
-│   ├── __init__.py
 │   ├── manager.py
 │   ├── autosave.py
 │   ├── crypto.py
