@@ -363,7 +363,7 @@ class User():
             return 1
         return self._mutate_data("saved_emojis", add, default={})
 
-    def remove_emoji(self, key):
+    def remove_saved_emoji(self, key):
         def remove(emojis):
             if not key in emojis:
                 return 0

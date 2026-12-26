@@ -51,6 +51,7 @@ async def add(client, message, args, server_wide=False):
 
     key = f":{name}:"
     value = f"<{'a' if animated else ''}:{name}:{sticker_id}>"
+    print(repr(value))
     if not await check_reaction(message, value):
         return await message.channel.send("Invalid emoji. Make sure you've provided a valid emoji, or a valid pair of name and ID.")
     user = User(message.author.id)
@@ -103,6 +104,7 @@ async def show(client, message, args, server_wide=False):
         user = User(message.author.id)
         emojis = user.emojis
         title = "Your emojis"
+        print(repr(user.emojis))
     if not emojis:
         return await message.channel.send(
             f"{title} list is empty!"
