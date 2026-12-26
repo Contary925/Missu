@@ -37,6 +37,7 @@ class User():
         self.ai_dialogues = self.data.get('ai_dialogues', {})
         self.selected_ai_dialogue = self.data.get("selected_ai_dialogue", "Main")
         self.song_ratings = self.data.get("song_ratings", {})
+        self.emojis = self.data.get("saved_emojis", {})
 
     def data_update(self, key, value):
         store = get_store()
@@ -355,4 +356,18 @@ class User():
         for playlist in self.playlists.values():
             songs.update(playlist)
         return songs
+
+    def save_emoji(self, key, value):
+        def add(emojis):
+            emojis[key] = value
+            return 1
+        return self._mutate_data("saved_emojis", add, default={})
+
+    def remove_emoji(self, key):
+        def remove(emojis):
+            if not key in emojis:
+                return 0
+            del emojis[key]
+            return 1
+        return self._mutate_data("saved_emojis", remove, default={})
                 

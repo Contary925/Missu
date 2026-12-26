@@ -38,3 +38,19 @@ class Guild():
 
     def get_voice_silent(self) -> bool:
         return self.data.get("voice_silent", False)
+
+    def get_emojis(self):
+        return self.data.get("saved_emojis", {})
+
+    def save_emoji(self, key, value):
+        saved_emojis = self.data.get("saved_emojis", {})
+        saved_emojis[key]=value
+        self.data_update("saved_emojis", saved_emojis)
+
+    def remove_emoji(self, key):
+        saved_emojis = self.data.get("saved_emojis", {})
+        if not key in saved_emojis:
+            return 0
+        del saved_emojis[key]
+        self.data_update("saved_emojis", saved_emojis)
+        return 1
