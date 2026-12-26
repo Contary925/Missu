@@ -4,6 +4,19 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 
 **Repository:** https://github.com/Contary925/Missu
 
+## Navigation
+
+[Music](#music) ·
+[Recommendations](#personalized-recommendations) ·
+[Emoji & Webhooks](#user-interactions-and-customization) ·
+[AI](#ai-integration) ·
+[Private Storage](#private-storage) ·
+[Path of Steel](#path-of-steel) ·
+[Installation](#installation) ·
+[Git Sync](#git-synchronization) ·
+[Project Structure](#project-structure) ·
+[Security](#security-notes)
+
 ## Features
 
 ### Music
