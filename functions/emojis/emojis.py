@@ -17,7 +17,7 @@ async def emoji(client, message, content):
         "show": show,
     }
     for cmd in CMDS:
-        if content.casefold().startswith(cmd + " "):
+        if (content.casefold() == cmd) or content.casefold().startswith(cmd + " "):
             args = content[len(cmd):].strip()
             handler = CMDS[cmd]
             return await handler(client, message, args)
