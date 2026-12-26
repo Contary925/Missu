@@ -806,12 +806,15 @@ async def play_recommendations(message, pushing, pinning):
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
+    silent = Guild(message.guild.id).get_voice_silent()
+    if not silent:
+        await message.channel.send("Generating recommendations...")
     songs = await get_all_songs(message.author.id)
     recommendations = get_recommendations_for_songs(songs, message.author.id)
     if len(recommendations) == 0:
         return await message.channel.send("Unable to find recommendations. Please try again later.")
     process_message = None
-    if not Guild(message.guild.id).get_voice_silent():
+    if not silent:
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
 

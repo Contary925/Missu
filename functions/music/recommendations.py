@@ -21,9 +21,9 @@ def get_recommendations_for_songs(raw_songs, userID):
         recommendations,
         all_song_rating_records,
         seed_urls=songs,
-        count=10,
+        count=20,
     )
-    if len(selected_songs) < 10 and reserve:
+    if len(selected_songs) < 20 and reserve:
         reserve_recommendations = get_radio_recommendations(reserve)
         reserve_selected_songs = select_recommendations(
             reserve_recommendations,
@@ -31,7 +31,7 @@ def get_recommendations_for_songs(raw_songs, userID):
             seed_urls=songs + [
                 song["webpage_url"] for song in selected_songs
             ],
-            count=10 - len(selected_songs),
+            count=20 - len(selected_songs),
         )
         selected_songs.extend(reserve_selected_songs)
     return selected_songs
@@ -53,8 +53,8 @@ def retrieve_urls(songs):
 def calculate_weights_from_ratings(ratings):
     if not ratings:
         return {}
-    # Controls how strongly ratings affect selection.
-    temperature = 30.0
+    # Controls how strongly ratings affect selection. Low temperature = higher ratings strictly dominate
+    temperature = 25.0
     weights = {}
     for song_url, rating in ratings.items():
         rating = float(rating)
@@ -108,7 +108,7 @@ def get_radio_recommendations(seed_urls):
             print(f"Radio {video_id} failed: {type(exc).__name__}: {exc}")
     return recommendations
 
-def select_recommendations(recommendations, all_song_rating_records, seed_urls=None, count=10):
+def select_recommendations(recommendations, all_song_rating_records, seed_urls=None, count=20):
     def get_video_id(url):
         if not url:
             return None
