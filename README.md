@@ -1,6 +1,6 @@
 # Missu
 
-A feature-rich Discord bot written in Python for personal and community use. Missu combines music playback, personalized recommendations, customizable emoji aliases, webhook-based message rendering, AI conversations, encrypted persistent user data, and an integrated text-based RPG.
+A feature-rich Discord bot written in Python for personal and community use. Missu combines music playback, personalized recommendations, customizable emoji aliases, webhook-based message rendering, AI conversations, encrypted persistent user data, and an integrated text-based RPG — Path of Steel.
 
 **Repository:** https://github.com/Contary925/Missu
 
@@ -8,7 +8,7 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 
 [Music](#music) ·
 [Recommendations](#personalized-recommendations) ·
-[Emoji & Webhooks](#user-interactions-and-customization) ·
+[Emoji & Webhooks](#custom-emoji-aliases-and-webhook-rendering) ·
 [AI](#ai-integration) ·
 [Private Storage](#private-storage) ·
 [Path of Steel](#path-of-steel) ·
@@ -20,16 +20,20 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 ## Features
 
 ### Music
+
 - Play music from supported URLs and search queries using `yt-dlp`.
 - Manage playback queues independently for each Discord server.
 - Pause, resume, skip, shuffle, repeat, and control playback.
 - Search for multiple tracks and select a result interactively.
 - Maintain personal favourites and playlists; share playlists with configurable visibility.
 - Retrieve track links and lyrics.
-- Get personalized recommendations based on your saved music and song feedback.
+- Generate personalized recommendations using saved music and song feedback.
 
-#### Personalized recommendations
-Use `uwu play recommendations` to generate a queue of up to 10 recommended tracks. Missu uses the user's saved music as seed material, retrieves related tracks through YouTube Music radio, and ranks/selects candidates using the user's song ratings.
+### Personalized recommendations
+
+Use `uwu play recommendations` to generate a queue of up to **10 recommended tracks**.
+
+Missu uses the user's saved music collection as seed material, retrieves related tracks through YouTube Music radio recommendations (`ytmusicapi`), and ranks/selects candidates using the user's song ratings. Seed tracks and tracks explicitly disliked by the user are excluded from the recommendation results.
 
 Feedback influences future recommendations:
 
@@ -42,63 +46,71 @@ Feedback influences future recommendations:
 | Manually skip a track not in the saved collection | -30 |
 | `dislike` | -100 |
 
-Tracks with a rating below `-50` are excluded from recommendation candidates. Automatic track completion does not apply the manual-skip penalty. Recommendation retrieval uses `ytmusicapi` in addition to the existing music dependencies.
+Automatic track completion does not apply a manual-skip penalty. Tracks with a rating below -50 are excluded from recommendation candidates.
 
-### Custom emoji aliases and webhooks
-- Create personal emoji aliases or server-wide aliases.
-- Add an alias by providing an emoji name and ID, or by sending a custom emoji directly in the command.
-- Preview an alias before confirming it, so you can check that the emoji renders correctly.
-- Personal aliases take precedence over server-wide aliases.
-- When an alias is used in a message, Missu can repost the message through a Discord webhook using the original author's display name and avatar, then remove the original message.
-- Message attachments and embeds are carried over where supported. Replies are represented with a link to the original message and a mention when appropriate; webhook messages are not native Discord replies.
-- Long messages are split when necessary.
+### Custom emoji aliases and webhook rendering
 
-Example commands (prefix shown as `uwu`):
+Missu supports personal and server-wide aliases for custom Discord emoji.
+
+- Add an emoji by sending the actual custom emoji, or by providing its name and ID.
+- Personal aliases are available to their owner; server-wide aliases are available in the server.
+- Personal aliases take precedence over server aliases when names conflict.
+- Preview an alias before confirming it.
+- List and remove aliases using the emoji commands.
+
+Examples:
 
 ```text
-uwu emoji add :name: 123456789012345678
-uwu emoji add a:name: 123456789012345678
-uwu emoji add <:name:123456789012345678>
+uwu emoji add :uwu: 123456789012345678
+uwu emoji add a:uwu: 123456789012345678
+uwu emoji add <:uwu:123456789012345678>
 uwu emoji show
-uwu emoji remove :name:
-
-uwu emoji add all :name: 123456789012345678
+uwu emoji remove :uwu:
+uwu emoji add all <:uwu:123456789012345678>
 uwu emoji show all
-uwu emoji remove all :name:
+uwu emoji remove all :uwu:
 ```
 
-The `a:` form identifies an animated emoji when adding it by name and ID. Server-wide alias management requires the appropriate Discord permission. For automatic webhook replacement, the bot needs **Manage Messages** and **Manage Webhooks** permissions in the channel.
+When a message contains a recognized alias, Missu can render it through a Discord webhook using the original author's display name and avatar. The original message is removed after the webhook message is successfully sent. Attachments and embeds are carried over where supported; reply context is represented with a link to the original message and, where appropriate, a user mention. Long messages may be split into multiple webhook messages.
+
+The bot needs the relevant channel permissions, including **Manage Messages** and **Manage Webhooks**, for this functionality. Users managing server-wide aliases also need the appropriate server permission.
 
 ### User interactions and customization
+
 - GIF-based interactions, including hugs, kisses, pats, bites, and other actions.
 - Custom reactions and automatic replies.
 - Personal aliases and full command aliases.
 - User-specific permissions and settings.
 
 ### AI integration
+
 - AI conversations through OpenRouter.
 - Multiple model configurations.
-- A separate deep AI mode with web search capabilities.
+- A separate deep AI mode with web-search capabilities.
 - Automatic conversation-history compression when the estimated history exceeds its configured limit.
 - History summarization tries the primary `openai/gpt-oss-120b` model first and then the free `google/gemma-4-26b-a4b-it:free` fallback.
 - If both summarizers are unavailable, a local fallback keeps recent context and inserts an explicit omission marker instead of leaving the AI command blocked. This last-resort compression is lossy: older messages are removed from the active dialogue, and the marker makes that omission explicit.
 
-The free Gemma endpoint can be rate-limited or temporarily unavailable. The fallback is therefore best-effort, not a service-availability guarantee.
+The free Gemma endpoint can be rate-limited or temporarily unavailable. The fallback is best-effort, not a service-availability guarantee.
 
 ### Private storage
+
 - Persistent user data, playlists, preferences, AI history, memories, and notes.
 - Encrypted storage using [age](https://github.com/FiloSottile/age).
 - Hybrid post-quantum encryption using ML-KEM-768 and X25519 identities.
 - Periodic autosaving and verified writes.
 - Support for multiple devices with separate private identities.
+- Path of Steel player saves and game progress are stored in the encrypted PrivateStore.
 
 ### Path of Steel
+
 - An integrated text-based RPG.
 - Turn-based combat, character progression, enemies, skills, quests, equipment, crafting, and merchants.
 - Data-driven game mechanics.
 - Interactive Discord interfaces for creating and editing game entities, items, skills, drops, quests, and NPC data.
 
 ### Runtime management
+
 - Optional Git synchronization on startup and shutdown.
 - Explicit synchronization through the `gitpush` command when Git sync is enabled.
 - Graceful shutdown with a final private-store save.
@@ -117,7 +129,7 @@ The interactive installer (`setup.sh`, currently version **0.6.9**) supports:
 
 It requires `age` **1.3.1 or newer** with working post-quantum identity support. The installer tests the exact `age` and `age-keygen` binaries it will use with an encryption/decryption round trip; an older system package is not accepted just because the command exists.
 
-The installer provisions the system tools, Python 3.13 environment, project dependencies, application configuration, and encrypted PrivateStore. On Ubuntu and WSL2 it uses `sudo` when installing system packages. Run it as your regular user, **not as root**.
+The installer provisions the system tools, Python 3.13 environment, project dependencies (including `ytmusicapi`), application configuration, and encrypted PrivateStore. On Ubuntu and WSL2 it uses `sudo` when installing system packages. Run it as your regular user, **not as root**.
 
 ## Installation
 
@@ -221,7 +233,7 @@ To update the bot's source code, use the configured Git workflow or update the c
 
 ## Private storage and data safety
 
-Missu stores persistent user data in an encrypted vault managed by the `private_store` package.
+Missu stores persistent user data in an encrypted vault managed by the `private_store` package. This includes Path of Steel character saves and game progress.
 
 Important files:
 
@@ -246,7 +258,7 @@ private_store/
 
 The installer creates a separate private identity and vault for the installation. It does not provide access to another installation's private data. Keep the private identity safe and back it up securely: losing every identity capable of decrypting a vault means losing access to its contents.
 
-The vault is encrypted, but not every project data file is. In particular, Path of Steel save files and shared configuration JSON files may be stored in plaintext. Review `.gitignore` and the repository visibility before enabling synchronization.
+The vault is encrypted, but not every project data file is. Shared configuration JSON files and other application resources may be stored in plaintext. Review `.gitignore` and the repository visibility before enabling synchronization.
 
 ### Multiple devices
 
@@ -288,14 +300,13 @@ The owner-only `gitpush` command can request synchronization while the bot is ru
 
 | Location | Purpose | Format |
 |---|---|---|
-| `private_store/vault.age` | User data, playlists, memories, AI history, and notes | Encrypted |
+| `private_store/vault.age` | User data, playlists, memories, AI history, notes, and Path of Steel saves | Encrypted |
 | `private_store/recipients.txt` | Public encryption recipients | Plain text |
 | `.env` | Local application settings and secrets | Plain text, file permissions restricted by installer |
 | `shared/*.json` | Shared configuration, reactions, and responses | JSON |
 | `shared/ID.py` | Local bot-owner configuration | Python |
-| `PoS/saves/` | Path of Steel player saves | JSON |
 
-Not all local data is encrypted. Keep sensitive plaintext data out of public repositories.
+Path of Steel player saves are stored in PrivateStore, not in a separate plaintext `PoS/saves/` directory.
 
 ---
 
@@ -340,6 +351,8 @@ Missu/
 │   ├── reply.py
 │   ├── shutdown.py
 │   ├── emojis/
+│   │   ├── emojis.py
+│   │   └── webhooks.py
 │   └── music/
 │       ├── music.py
 │       ├── playlists.py
@@ -352,6 +365,7 @@ Missu/
 │       └── watchdog.py
 │
 ├── private_store/
+│   ├── __init__.py
 │   ├── manager.py
 │   ├── autosave.py
 │   ├── crypto.py
@@ -371,7 +385,6 @@ Missu/
     ├── README.md
     ├── pos.py
     ├── test.py
-    ├── saves/
     └── src/
         ├── NPC/
         ├── add/

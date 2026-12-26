@@ -1,6 +1,6 @@
 # Missu — Terms of Service
 
-**Effective date:** December 21, 2026
+**Effective date:** December 26, 2026
 
 ## 1. Introduction
 
@@ -13,12 +13,15 @@ By interacting with Missu, you agree to these Terms. If you do not agree, please
 Missu is a multifunctional Discord bot that provides features including:
 
 - Music playback and queue management.
-- Personal playlists and favourites.
-- User-customizable aliases, reactions, and automatic responses.
+- Personal playlists, favourites, and personalized music recommendations.
+- User-customizable personal and server-wide emoji aliases.
+- Webhook-based rendering of messages containing recognized aliases.
+- Custom reactions and automatic responses.
 - Interactive GIF-based activities.
 - AI-powered conversations and web-assisted responses.
 - Random selection and probability-based entertainment features.
 - Path of Steel, an integrated text-based RPG.
+- Encrypted persistent storage for user data and game progress.
 
 Features may be added, modified, suspended, or discontinued at the Developer's discretion.
 
@@ -31,6 +34,7 @@ By using Missu, you agree:
 - Not to exploit bugs, vulnerabilities, or unintended functionality.
 - Not to attempt unauthorized access to the bot's infrastructure or data.
 - To respect the rights and privacy of other users.
+- To use custom emoji aliases and webhook-based message rendering responsibly and in accordance with Discord's rules.
 
 You are responsible for the content and commands you submit to Missu.
 
@@ -41,8 +45,8 @@ Missu stores certain information associated with Discord user IDs to provide its
 This may include:
 
 - Personal preferences and configuration.
-- Custom aliases and reactions.
-- Playlists and favourite tracks.
+- Custom emoji aliases and reactions.
+- Playlists, favourite tracks, and song ratings.
 - Interaction statistics.
 - User-created lists and RPG-related data, including Path of Steel character saves.
 - AI-related data, where applicable.
@@ -53,9 +57,9 @@ Persistent user data, including Path of Steel game saves, is stored in an encryp
 
 Missu relies on third-party services to provide certain functionality, including:
 
-- Discord — communication and bot functionality.
+- Discord — communication, bot, and webhook functionality.
 - OpenRouter — AI model access.
-- YouTube and supported media sources — music search and playback.
+- YouTube, YouTube Music, and supported media sources — music search, recommendations, and playback.
 - Genius — song search and lyrics-related functionality.
 - GitHub — source code hosting and configured data synchronization.
 
@@ -73,7 +77,7 @@ The Developer is not responsible for decisions made solely on the basis of AI-ge
 
 ## 7. Music and External Content
 
-Missu may retrieve metadata, streaming information, and links from third-party platforms.
+Missu may retrieve metadata, streaming information, recommendations, and links from third-party platforms.
 
 The availability of music and other external content depends on those platforms. Missu does not guarantee that every requested track or URL will be accessible.
 

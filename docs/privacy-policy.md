@@ -1,6 +1,6 @@
 # Missu — Privacy Policy
 
-**Effective date:** December 21, 2026
+**Effective date:** December 26, 2026
 
 ## 1. Introduction
 
@@ -19,8 +19,9 @@ Depending on the features you use, this information may include:
 ### 2.1 Discord Information
 
 - Discord user ID, used to associate data with an individual user.
-- Display name, when required for interactions and responses.
-- Message content, when necessary to process commands and provide bot functionality.
+- Display name and avatar, when required for interactions, responses, or webhook-based message rendering.
+- Message content, when necessary to process commands, detect custom emoji aliases, and provide bot functionality.
+- Message attachments, embeds, and reply context when a message containing a recognized alias is re-rendered through a webhook.
 
 Missu does not require access to users' passwords, email addresses, or Discord authentication credentials.
 
@@ -28,10 +29,11 @@ Missu does not require access to users' passwords, email addresses, or Discord a
 
 Missu may store the following information:
 
-- Custom aliases and command configurations.
+- Custom emoji aliases and command configurations.
 - Custom reactions and automatic responses.
 - Personal playlists and favourite tracks.
 - Playlist visibility settings.
+- Song feedback and ratings used to personalize music recommendations.
 - Interaction statistics, such as hug, kiss, and other interaction counters.
 - User-created random selection lists.
 - Bot-specific permission settings.
@@ -45,10 +47,11 @@ When music-related commands are used, Missu may process:
 
 - Search queries.
 - User-provided URLs.
-- Track titles and metadata.
+- Track titles, metadata, and identifiers.
 - Playlist information.
+- Song ratings and feedback used to select and rank personalized recommendations.
 
-These requests are processed using third-party services and libraries, including yt-dlp.
+Music searches and metadata retrieval may use third-party services and libraries, including yt-dlp. Personalized recommendations may use YouTube Music radio data through `ytmusicapi`.
 
 ### 2.4 AI Requests
 
@@ -58,13 +61,22 @@ The Deep AI feature may additionally use an external web-search service.
 
 Please avoid submitting passwords, authentication tokens, financial information, or other sensitive personal information to AI features.
 
+### 2.5 Custom Emoji Aliases and Webhook Rendering
+
+When custom emoji alias functionality is enabled in a channel, Missu may inspect message content to identify aliases configured by a user or for the server.
+
+If a recognized alias is found, Missu may send a replacement message through a Discord webhook. This may use the original author's display name and avatar to reproduce the message's appearance. Where supported, attachments and embed content are carried over. Reply context may be represented using a link to the original message and, where appropriate, a mention.
+
+The original message is deleted after the webhook message has been sent successfully. This feature therefore requires the bot to process the relevant message content and use the channel permissions needed to manage messages and webhooks.
+
 ## 3. How We Use Information
 
-Information processed by Missu is used exclusively for providing and maintaining its functionality, including:
+Information processed by Missu is used for providing and maintaining its functionality, including:
 
 - Processing commands and identifying users.
-- Maintaining playlists, favourites, and preferences.
-- Providing personalized interactions.
+- Maintaining playlists, favourites, song ratings, and preferences.
+- Generating personalized music recommendations.
+- Resolving custom emoji aliases and rendering messages through webhooks.
 - Maintaining user-specific settings and statistics.
 - Supporting AI-powered features.
 - Maintaining game progress and other interactive features.
@@ -80,15 +92,15 @@ The private vault is encrypted using [age encryption](https://github.com/FiloSot
 
 The encryption process uses public recipient keys, while corresponding private identities are kept separately by the storage operator.
 
-Persistent user data stored in this vault includes Path of Steel character saves and game progress.
+Persistent user data stored in this vault includes playlists, preferences, AI-related data, Path of Steel character saves, and game progress.
 
-The encrypted vault is synchronized with a Git repository configured by the operator. The vault contents are encrypted before synchronization and are not stored in plaintext in the repository.
+The encrypted vault may be synchronized with a Git repository configured by the operator. The vault contents are encrypted before synchronization and are not stored in plaintext in the repository.
 
 ### 4.2 Other Storage
 
 Not all application files are stored in the encrypted vault.
 
-Certain application configuration files and other non-user-data resources may be stored in ordinary formats, such as JSON.
+Certain application configuration files and other non-user-data resources may be stored in ordinary formats, such as JSON. Local application settings and credentials may also be stored outside the vault and protected through filesystem permissions and other configuration measures.
 
 This does not change the encrypted storage of persistent user data described in Section 4.1.
 
@@ -106,7 +118,7 @@ Missu relies on external services to provide certain functionality.
 
 ### Discord
 
-Discord provides the communication infrastructure through which Missu receives commands and sends responses.
+Discord provides the communication infrastructure through which Missu receives commands and sends responses. Webhook functionality is also provided through Discord's platform.
 
 Information transmitted through Discord is subject to [Discord's Privacy Policy](https://discord.com/privacy).
 
@@ -118,11 +130,11 @@ The information submitted to these features is processed by OpenRouter and the A
 
 See [OpenRouter](https://openrouter.ai/) for its applicable privacy and data-handling policies.
 
-### YouTube and Media Sources
+### YouTube, YouTube Music, and Media Sources
 
-Music searches and media metadata retrieval may involve YouTube and other supported media sources through yt-dlp.
+Music searches, media metadata retrieval, and personalized recommendation lookups may involve YouTube, YouTube Music, and other supported media sources through yt-dlp and `ytmusicapi`.
 
-Requests may contain search queries or user-provided URLs.
+Requests may contain search queries, track identifiers, or user-provided URLs.
 
 ### Genius
 
@@ -132,9 +144,7 @@ Song searches may transmit search terms to the Genius API.
 
 The configured GitHub repository may be used to synchronize application data.
 
-Private user data stored in the PrivateStore vault, including Path of Steel game saves, is encrypted before synchronization.
-
-The visibility of repository files depends on the repository's access settings. The encrypted vault does not expose its plaintext contents through the repository.
+Private user data stored in the PrivateStore vault, including Path of Steel game saves, is encrypted before synchronization. The visibility of repository files depends on the repository's access settings.
 
 The Developer does not control the independent privacy practices of these third-party services.
 
@@ -166,8 +176,9 @@ The request may cover:
 
 - User preferences and configuration.
 - Playlists and favourites.
+- Song ratings and recommendation-related data.
 - Interaction statistics.
-- Custom aliases and reactions.
+- Custom emoji aliases and reactions.
 - AI-related data stored by Missu.
 - Path of Steel character data and game progress.
 - Other persistent information associated with the Discord user ID.
@@ -178,7 +189,7 @@ Deleting data from Missu does not automatically delete messages, information, or
 
 The Developer does not intentionally make private user records available to other Missu users.
 
-Certain information may be visible through features explicitly designed for sharing, such as publicly accessible playlists.
+Certain information may be visible through features explicitly designed for sharing, such as publicly accessible playlists or server-wide emoji aliases.
 
 Information may also be transmitted to third-party services as described in Section 5.
 
