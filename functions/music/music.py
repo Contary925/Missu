@@ -806,7 +806,7 @@ async def play_all_saved_songs(client, message, excluded="", shuffle=False, push
         return
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
-async def play_recommendations(message, pushing, pinning):
+async def play_recommendations(message, pushing, pinning, shuffle):
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -820,7 +820,7 @@ async def play_recommendations(message, pushing, pinning):
     process_message = None
     if not silent:
         process_message = await message.channel.send('Processing songs in background...')
-    await add_and_play(message, recommendations, process_message, False, pushing, pinning)
+    await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
 
 async def play_random_songs(message, pushing=False, pinning=False, shuffle=False):
     _, _, ok = await middlewareQueueAction(message)
