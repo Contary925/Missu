@@ -6,7 +6,7 @@ from classes.guild import Guild
 from functions.cutword import cutword
 from functions.music.get_youtube_info import get_youtube_info
 from functions.music.select_youtube_song import select_youtube_song
-from functions.music.recommendations import get_recommendations_for_songs
+from functions.music.recommendations import get_recommendations_for_songs, select_random_songs
 from functions.check_confirmation import check_confirmation
 import random
 import tempfile
@@ -44,6 +44,8 @@ async def play(client, message, content, pushing=False, pinning=False):
         return await play_favlist(message, shuffle, pushing, pinning)
     if content == "recommendations":
         return await play_recommendations(message, pushing, pinning)
+    if content == "random":
+        return await play_random_songs(message, pushing, pinning)
     if content.strip().casefold().startswith("everything") or content.strip().startswith("all"):
         excluded = (content.strip()+" ").split(" ", maxsplit=1)[1] #only cuts off an "everything" or an "all"
         #the extra space is to ensure splitting works. It's harmless because all excluded items will be further stripped
@@ -814,11 +816,25 @@ async def play_recommendations(message, pushing, pinning):
     songs = await get_all_songs(message.author.id)
     recommendations = get_recommendations_for_songs(songs, message.author.id)
     if len(recommendations) == 0:
-        return await message.channel.send("Unable to find recommendations. Please try again later.")
+        return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
     process_message = None
     if not silent:
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, recommendations, process_message, False, pushing, pinning)
+
+async def play_random_songs(message, pushing, pinning):
+    _, _, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
+    silent = Guild(message.guild.id).get_voice_silent()
+    all_songs = await get_all_songs(message.author.id)
+    songs = select_random_songs(all_songs, message.author.id)
+    if len(songs) == 0:
+        return await message.channel.send("❌ Unable to select songs.")
+    process_message = None
+    if not silent:
+        process_message = await message.channel.send('Processing songs in background...')
+    await add_and_play(message, songs, process_message, False, pushing, pinning)
 
 #a DRY helper to play songs
 async def add_and_play(message, songs, process_message=None, shuffle=False, pushing=False, pinning=False):

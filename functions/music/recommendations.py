@@ -36,6 +36,17 @@ def get_recommendations_for_songs(raw_songs, userID):
         selected_songs.extend(reserve_selected_songs)
     return selected_songs
 
+def select_random_songs(raw_songs, userID):
+    songs = retrieve_urls(dedup(raw_songs))
+    all_song_rating_records = User(userID).song_ratings
+    ratings = {
+        song: all_song_rating_records.get(song, 0)
+        for song in songs
+    }
+    weights = calculate_weights_from_ratings(ratings, temperature=50)
+    selected = weighted_sample_without_replacement(weights, 20)
+    return selected
+
 def dedup(items):
     #returns the same kind of items, just removes duplicates
     res = []
@@ -50,11 +61,10 @@ def retrieve_urls(songs):
         urls.append(song["webpage_url"])
     return urls
 
-def calculate_weights_from_ratings(ratings):
+def calculate_weights_from_ratings(ratings, temperature=25.0):
     if not ratings:
         return {}
     # Controls how strongly ratings affect selection. Low temperature = higher ratings strictly dominate
-    temperature = 25.0
     weights = {}
     for song_url, rating in ratings.items():
         rating = float(rating)
