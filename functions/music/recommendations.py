@@ -37,7 +37,8 @@ def get_recommendations_for_songs(raw_songs, userID):
     return selected_songs
 
 def select_random_songs(raw_songs, userID):
-    songs = retrieve_urls(dedup(raw_songs))
+    #this returns song objects, not URLs
+    songs = dedup(raw_songs)
     all_song_rating_records = User(userID).song_ratings
     ratings = {
         song: all_song_rating_records.get(song, 0)
