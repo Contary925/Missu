@@ -37,16 +37,19 @@ def get_recommendations_for_songs(raw_songs, userID):
     return selected_songs
 
 def select_random_songs(raw_songs, userID):
-    #this returns song objects, not URLs
+    #this returns song objects, not the URLs
     songs = dedup(raw_songs)
     all_song_rating_records = User(userID).song_ratings
     ratings = {
-        song: all_song_rating_records.get(song['webpage_url'], 0)
+        song['webpage_url']: all_song_rating_records.get(
+            song['webpage_url'], 0
+        )
         for song in songs
     }
     weights = calculate_weights_from_ratings(ratings, temperature=50)
-    selected = weighted_sample_without_replacement(weights, 20)
-    return selected
+    selected_urls = weighted_sample_without_replacement(weights, 20)
+    songs_by_url = {song['webpage_url']: song for song in songs}
+    return [songs_by_url[url] for url in selected_urls]
 
 def dedup(items):
     #returns the same kind of items, just removes duplicates
