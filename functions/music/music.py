@@ -43,7 +43,7 @@ async def play(client, message, content, pushing=False, pinning=False):
     if content == "favlist":
         return await play_favlist(message, shuffle, pushing, pinning)
     if content == "recommendations":
-        return await play_recommendations(message, pushing, pinning)
+        return await play_recommendations(message, pushing, pinning, shuffle)
     if content == "random":
         return await play_random_songs(message, pushing, pinning)
     if content.strip().casefold().startswith("everything") or content.strip().startswith("all"):
@@ -822,7 +822,7 @@ async def play_recommendations(message, pushing, pinning):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, recommendations, process_message, False, pushing, pinning)
 
-async def play_random_songs(message, pushing, pinning):
+async def play_random_songs(message, pushing=False, pinning=False, shuffle=False):
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -834,7 +834,7 @@ async def play_random_songs(message, pushing, pinning):
     process_message = None
     if not silent:
         process_message = await message.channel.send('Processing songs in background...')
-    await add_and_play(message, songs, process_message, False, pushing, pinning)
+    await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 #a DRY helper to play songs
 async def add_and_play(message, songs, process_message=None, shuffle=False, pushing=False, pinning=False):

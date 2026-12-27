@@ -46,7 +46,7 @@ def select_random_songs(raw_songs, userID):
         )
         for song in songs
     }
-    weights = calculate_weights_from_ratings(ratings, temperature=5)
+    weights = calculate_weights_from_ratings(ratings, temperature=25)
     selected_urls = weighted_sample_without_replacement(weights, 20)
     songs_by_url = {song['webpage_url']: song for song in songs}
     return [songs_by_url[url] for url in selected_urls]
