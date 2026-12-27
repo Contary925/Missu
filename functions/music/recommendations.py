@@ -41,7 +41,7 @@ def select_random_songs(raw_songs, userID):
     songs = dedup(raw_songs)
     all_song_rating_records = User(userID).song_ratings
     ratings = {
-        song: all_song_rating_records.get(song, 0)
+        song: all_song_rating_records.get(song['webpage_url'], 0)
         for song in songs
     }
     weights = calculate_weights_from_ratings(ratings, temperature=50)
