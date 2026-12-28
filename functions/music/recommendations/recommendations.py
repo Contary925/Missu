@@ -13,13 +13,40 @@ RECOMMENDATIONS_COUNT = 20
 SEED_BATCH_SIZE = 5
 
 FALLBACK_SEEDS = {
-    "pop": [],
-    "rock": [],
-    "electronic": [],
-    "hiphop": [],
-    "indie": [],
-    "jazz": [],
-    "classical": [],
+    "pop": [
+        "https://www.youtube.com/watch?v=Zi_XLOBDo_Y",  # Michael Jackson — Billie Jean
+        "https://www.youtube.com/watch?v=fPqf2meEX1w",  # Usher — My Boo
+        "https://www.youtube.com/watch?v=PgagPdVM7bk",  # Fleetwood Mac — Dreams
+    ],
+
+    "rock": [
+        "https://www.youtube.com/watch?v=rhzmNRtIp8k",  # Foo Fighters — Times Like These
+        "https://www.youtube.com/watch?v=BN1WwnEDWAM",  # The Clash — Should I Stay or Should I Go
+        "https://www.youtube.com/watch?v=ySO-gryuO-c",  # Pink Floyd — Run Like Hell
+        "https://www.youtube.com/watch?v=rgFQ6WmxdMs",  # Shinedown — Simple Man
+        "https://www.youtube.com/watch?v=CSvFpBOe8eY",  # System Of A Down — Chop Suey!
+    ],
+
+    "electronic": [
+        "https://www.youtube.com/watch?v=QOcQDbpDH_o",  # Skrillex — Cinema
+    ],
+
+    "hiphop": [
+        "https://www.youtube.com/watch?v=xHRkHFxD-xY",  # Macklemore — Can't Hold Us
+    ],
+
+    "indie": [
+        "https://www.youtube.com/watch?v=zycBSSwgtg4",  # The Lumineers — Ho Hey
+        "https://www.youtube.com/watch?v=PgagPdVM7bk",  # Fleetwood Mac — Dreams
+    ],
+
+    "jazz": [
+        "https://www.youtube.com/watch?v=ylXk1LBvIqU",  # Miles Davis — So What
+    ],
+
+    "classical": [
+        "https://www.youtube.com/watch?v=jgyShFzdB_Q",  # Hans Zimmer — Time
+    ],
 }
 
 async def get_recommendations_for_songs(raw_songs, message):
