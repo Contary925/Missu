@@ -274,11 +274,8 @@ async def ask_fallback_genres(message):
 
     await view.wait()
 
-    if view.is_finished() and view.result is None:
-        # Таймаут также останавливает View, поэтому
-        # проверяем, действительно ли пользователь нажал Continue.
-        if not getattr(view, "confirmed", False):
-            return None
+    if not view.confirmed:
+        return None
 
     return view.selected_genres
 
