@@ -50,6 +50,7 @@ FALLBACK_SEEDS = {
 }
 
 async def get_recommendations_for_songs(raw_songs, message):
+    processing_message = await message.channel.send("Generating recommendations...")
     user_id = message.author.id
     songs = retrieve_urls(dedup(raw_songs))
     songs = [] #bogo always-nothing-to-choose-from thing
@@ -69,6 +70,7 @@ async def get_recommendations_for_songs(raw_songs, message):
         excluded_urls=songs,
         count=RECOMMENDATIONS_COUNT,
     )
+    await processing_message.delete()
     if len(selected_songs) >= RECOMMENDATIONS_COUNT:
         return selected_songs
     choice = await ask_recommendation_choice(
@@ -80,14 +82,10 @@ async def get_recommendations_for_songs(raw_songs, message):
     if choice != "fallback":
         return []
     selected_genres = await ask_fallback_genres(message)
-
     if selected_genres is None:
         return selected_songs
-
     fallback_seeds = get_fallback_seeds(selected_genres)
-
     remaining = RECOMMENDATIONS_COUNT - len(selected_songs)
-
     fallback_songs = await collect_recommendations(
         fallback_seeds,
         all_song_rating_records,
@@ -99,7 +97,6 @@ async def get_recommendations_for_songs(raw_songs, message):
         ),
         count=remaining,
     )
-
     return selected_songs + fallback_songs
     
 

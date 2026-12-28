@@ -811,8 +811,6 @@ async def play_recommendations(message, pushing, pinning, shuffle):
     if not ok:
         return
     silent = Guild(message.guild.id).get_voice_silent()
-    if not silent:
-        await message.channel.send("Generating recommendations...")
     songs = await get_all_songs(message.author.id)
     recommendations = await get_recommendations_for_songs(songs, message)
     if len(recommendations) == 0:
