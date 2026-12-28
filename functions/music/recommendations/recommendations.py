@@ -74,7 +74,6 @@ async def get_recommendations_for_songs(raw_songs, message):
     processing_message = await message.channel.send("Generating recommendations...")
     user_id = message.author.id
     songs = retrieve_urls(dedup(raw_songs))
-    songs = [] #bogo always-nothing-to-choose-from thing
     all_song_rating_records = User(user_id).song_ratings
     ratings = {
         song: all_song_rating_records.get(song, 0)
