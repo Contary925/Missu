@@ -522,7 +522,7 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
         'before_options': (
             '-reconnect 1 '
             '-reconnect_streamed 1 '
-            '-reconnect_delay_max 2 '
+            '-reconnect_delay_max 5 '
             f'-headers "User-Agent: {user_agent}\r\n" '
             '-rw_timeout 5000000 '
             '-max_delay 500000 '
