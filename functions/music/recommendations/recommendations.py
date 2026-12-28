@@ -16,36 +16,57 @@ FALLBACK_SEEDS = {
     "pop": [
         "https://www.youtube.com/watch?v=Zi_XLOBDo_Y",  # Michael Jackson — Billie Jean
         "https://www.youtube.com/watch?v=fPqf2meEX1w",  # Usher — My Boo
-        "https://www.youtube.com/watch?v=PgagPdVM7bk",  # Fleetwood Mac — Dreams
+        "https://www.youtube.com/watch?v=qrO4YZeyl0I",  # Lady Gaga — Bad Romance
+        "https://www.youtube.com/watch?v=5NV6Rdv1a3I",  # Daft Punk — Get Lucky
+        "https://www.youtube.com/watch?v=E5i2Wa7daDA",  # Bronski Beat — Smalltown Boy
     ],
 
     "rock": [
         "https://www.youtube.com/watch?v=rhzmNRtIp8k",  # Foo Fighters — Times Like These
         "https://www.youtube.com/watch?v=BN1WwnEDWAM",  # The Clash — Should I Stay or Should I Go
         "https://www.youtube.com/watch?v=ySO-gryuO-c",  # Pink Floyd — Run Like Hell
-        "https://www.youtube.com/watch?v=rgFQ6WmxdMs",  # Shinedown — Simple Man
         "https://www.youtube.com/watch?v=CSvFpBOe8eY",  # System Of A Down — Chop Suey!
+        "https://www.youtube.com/watch?v=hTWKbfoikeg",  # Nirvana — Smells Like Teen Spirit
     ],
 
     "electronic": [
-        "https://www.youtube.com/watch?v=QOcQDbpDH_o",  # Skrillex — Cinema
+        "https://www.youtube.com/watch?v=FGBhQbmPwH8",  # Daft Punk — One More Time
+        "https://www.youtube.com/watch?v=_ovdm2yX4MA",  # Avicii — Levels
+        "https://www.youtube.com/watch?v=ub747pprmJ8",  # Fatboy Slim — Right Here, Right Now
+        "https://www.youtube.com/watch?v=wmin5WkOuPw",  # The Prodigy — Firestarter
+        "https://www.youtube.com/watch?v=YJVmu6iphi8",  # Skrillex — Bangarang
     ],
 
     "hiphop": [
         "https://www.youtube.com/watch?v=xHRkHFxD-xY",  # Macklemore — Can't Hold Us
+        "https://www.youtube.com/watch?v=7YuAzR2XVAM",  # Eminem — Lose Yourself
+        "https://www.youtube.com/watch?v=z5rRZdiu1UE",  # Beastie Boys — Sabotage
+        "https://www.youtube.com/watch?v=fPO76Jlnz6c",  # Coolio — Gangsta's Paradise
+        "https://www.youtube.com/watch?v=PWgvGjAhvIw",  # Outkast — Hey Ya!
     ],
 
     "indie": [
         "https://www.youtube.com/watch?v=zycBSSwgtg4",  # The Lumineers — Ho Hey
-        "https://www.youtube.com/watch?v=PgagPdVM7bk",  # Fleetwood Mac — Dreams
+        "https://www.youtube.com/watch?v=gGdGFtwCNBE",  # The Killers — Mr. Brightside
+        "https://www.youtube.com/watch?v=HyHNuVaZJ-k",  # Gorillaz — Feel Good Inc.
+        "https://www.youtube.com/watch?v=bpOSxM0rNPM",  # Arctic Monkeys — Do I Wanna Know?
+        "https://www.youtube.com/watch?v=TOypSnKFHrE",  # The Strokes — Last Nite
     ],
 
     "jazz": [
         "https://www.youtube.com/watch?v=ylXk1LBvIqU",  # Miles Davis — So What
+        "https://www.youtube.com/watch?v=vmDDOFXT4Sg",  # Dave Brubeck — Take Five
+        "https://www.youtube.com/watch?v=KV8Hj_E8LJc",  # Duke Ellington — Take the A Train
+        "https://www.youtube.com/watch?v=A3yCcXgbKrE",  # Louis Armstrong — What a Wonderful World
+        "https://www.youtube.com/watch?v=4fk2prKnYnI",  # B.B. King — The Thrill Is Gone
     ],
 
     "classical": [
         "https://www.youtube.com/watch?v=jgyShFzdB_Q",  # Hans Zimmer — Time
+        "https://www.youtube.com/watch?v=CvFH_6DNRCY",  # Debussy — Clair de Lune
+        "https://www.youtube.com/watch?v=GRxofEmo3HA",  # Vivaldi — Spring
+        "https://www.youtube.com/watch?v=4Tr0otuiQuU",  # Beethoven — Moonlight Sonata
+        "https://www.youtube.com/watch?v=k1-TrAvp_xs",  # Mozart — Lacrimosa
     ],
 }
 
