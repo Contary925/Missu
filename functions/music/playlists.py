@@ -77,7 +77,7 @@ async def add_to_playlist(client, message, args, pushing=False, pinning=False):
     song_name = None
     playlists = user.playlists
     for playlist in sorted(playlists, key=len, reverse=True):
-        if args.startswith(playlist):
+        if args.startswith(playlist+" "):
             song_name = args.split(playlist, maxsplit=1)[1]
             break
     if song_name is None:
@@ -110,7 +110,7 @@ async def remove_from_playlist(client, message, args, pushing=False, pinning=Fal
     index = None
     playlists = user.playlists
     for playlist in sorted(playlists, key=len, reverse=True):
-        if args.startswith(playlist):
+        if args.startswith(playlist+" "):
             index = args.split(playlist, maxsplit=1)[1]
             break
     if index is None:

@@ -6,7 +6,7 @@ from classes.guild import Guild
 from functions.cutword import cutword
 from functions.music.get_youtube_info import get_youtube_info
 from functions.music.select_youtube_song import select_youtube_song
-from functions.music.recommendations import get_recommendations_for_songs, select_random_songs
+from functions.music.recommendations.recommendations import get_recommendations_for_songs, select_random_songs
 from functions.check_confirmation import check_confirmation
 import random
 import tempfile
@@ -814,7 +814,7 @@ async def play_recommendations(message, pushing, pinning, shuffle):
     if not silent:
         await message.channel.send("Generating recommendations...")
     songs = await get_all_songs(message.author.id)
-    recommendations = get_recommendations_for_songs(songs, message.author.id)
+    recommendations = await get_recommendations_for_songs(songs, message)
     if len(recommendations) == 0:
         return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
     process_message = None
