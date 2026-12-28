@@ -15,7 +15,7 @@ SEED_BATCH_SIZE = 5
 FALLBACK_SEEDS = {
     "pop": [
         "https://www.youtube.com/watch?v=Zi_XLOBDo_Y",  # Michael Jackson — Billie Jean
-        "https://www.youtube.com/watch?v=fPqf2meEX1w",  # Usher — My Boo
+        "https://www.youtube.com/watch?v=fPgf2meEX1w",  # Usher — My Boo
         "https://www.youtube.com/watch?v=qrO4YZeyl0I",  # Lady Gaga — Bad Romance
         "https://www.youtube.com/watch?v=5NV6Rdv1a3I",  # Daft Punk — Get Lucky
         "https://www.youtube.com/watch?v=E5i2Wa7daDA",  # Bronski Beat — Smalltown Boy
@@ -34,7 +34,7 @@ FALLBACK_SEEDS = {
         "https://www.youtube.com/watch?v=_ovdm2yX4MA",  # Avicii — Levels
         "https://www.youtube.com/watch?v=ub747pprmJ8",  # Fatboy Slim — Right Here, Right Now
         "https://www.youtube.com/watch?v=wmin5WkOuPw",  # The Prodigy — Firestarter
-        "https://www.youtube.com/watch?v=YJVmu6iphi8",  # Skrillex — Bangarang
+        "https://www.youtube.com/watch?v=cR2XilcGYOo",  # Skrillex — Bangarang
     ],
 
     "hiphop": [
@@ -46,7 +46,7 @@ FALLBACK_SEEDS = {
     ],
 
     "indie": [
-        "https://www.youtube.com/watch?v=zycBSSwgtg4",  # The Lumineers — Ho Hey
+        "https://www.youtube.com/watch?v=zvCBSSwgtg4",  # The Lumineers — Ho Hey
         "https://www.youtube.com/watch?v=gGdGFtwCNBE",  # The Killers — Mr. Brightside
         "https://www.youtube.com/watch?v=HyHNuVaZJ-k",  # Gorillaz — Feel Good Inc.
         "https://www.youtube.com/watch?v=bpOSxM0rNPM",  # Arctic Monkeys — Do I Wanna Know?
@@ -54,19 +54,19 @@ FALLBACK_SEEDS = {
     ],
 
     "jazz": [
-        "https://www.youtube.com/watch?v=ylXk1LBvIqU",  # Miles Davis — So What
-        "https://www.youtube.com/watch?v=vmDDOFXT4Sg",  # Dave Brubeck — Take Five
-        "https://www.youtube.com/watch?v=KV8Hj_E8LJc",  # Duke Ellington — Take the A Train
+        "https://www.youtube.com/watch?v=zqNTltOGh5c",  # Miles Davis — So What
+        "https://www.youtube.com/watch?v=-DHuW1h1wHw",  # Dave Brubeck — Take Five
+        "https://www.youtube.com/watch?v=VqhCQZaH4Vs",  # Duke Ellington — Take the A Train
         "https://www.youtube.com/watch?v=A3yCcXgbKrE",  # Louis Armstrong — What a Wonderful World
         "https://www.youtube.com/watch?v=4fk2prKnYnI",  # B.B. King — The Thrill Is Gone
     ],
 
     "classical": [
         "https://www.youtube.com/watch?v=jgyShFzdB_Q",  # Hans Zimmer — Time
-        "https://www.youtube.com/watch?v=CvFH_6DNRCY",  # Debussy — Clair de Lune
-        "https://www.youtube.com/watch?v=GRxofEmo3HA",  # Vivaldi — Spring
+        "https://www.youtube.com/watch?v=4-6JVJ1oXRM",  # Debussy — Clair de Lune
+        "https://www.youtube.com/watch?v=4rgSzQwe5DQ",  # Vivaldi — Spring
         "https://www.youtube.com/watch?v=4Tr0otuiQuU",  # Beethoven — Moonlight Sonata
-        "https://www.youtube.com/watch?v=k1-TrAvp_xs",  # Mozart — Lacrimosa
+        "https://www.youtube.com/watch?v=nRVuUJHJX38",  # Mozart — Lacrimosa
     ],
 }
 
