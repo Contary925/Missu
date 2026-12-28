@@ -45,7 +45,7 @@ async def play(client, message, content, pushing=False, pinning=False):
     if content == "recommendations":
         return await play_recommendations(message, pushing, pinning, shuffle)
     if content == "random":
-        return await play_random_songs(message, pushing, pinning)
+        return await play_random_songs(message, pushing, pinning, shuffle)
     if content.strip().casefold().startswith("everything") or content.strip().startswith("all"):
         excluded = (content.strip()+" ").split(" ", maxsplit=1)[1] #only cuts off an "everything" or an "all"
         #the extra space is to ensure splitting works. It's harmless because all excluded items will be further stripped
