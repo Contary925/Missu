@@ -1,4 +1,4 @@
-gifs.pyfrom classes.gif import Gif
+from classes.gif import Gif
 from classes.user import User
 
 
