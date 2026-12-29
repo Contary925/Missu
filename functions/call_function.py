@@ -95,7 +95,7 @@ function_map: dict[str, Callable] = {
     "repeat": repeat,
     "play_favlist": play_favlist,
     "playlist": playlist,
-    "playlist_default": playlist_default,
+    "playlist default": playlist_default,
     "link": get_link,
     "now_playing": now_playing,
     "pin": pin,
@@ -281,9 +281,19 @@ def resolve_command(content: str) -> tuple[str | None, str]:
     for word_count in range(len(words), 0, -1):
         end = words[word_count - 1].end()
         candidate = _normalize_command(content[:end])
+        tail = content[end:].lstrip()
+
         command = _resolve_registry_key(candidate)
         if command is not None:
-            return command, content[end:].lstrip()
+            return command, tail
+
+        # Expand prefix aliases such as "хелп музыка" to "help_ru_music".
+        alias_key = candidate if candidate in function_alias else candidate.replace(" ", "_")
+        alias_target = function_alias.get(alias_key)
+        if alias_target and tail:
+            expanded = _resolve_registry_key(_normalize_command(f"{alias_target} {tail}"))
+            if expanded is not None:
+                return expanded, ""
 
     return None, content
 
