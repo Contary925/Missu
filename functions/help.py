@@ -1,7 +1,3 @@
-
-functions/help.py
-
-
 async def help(client, message, content):
     text = """# Hello! I'm **Missu**, Kissu's personal Discord bot, written with discord.py.
 Use **uwu** (or **уву**) as the command prefix.
