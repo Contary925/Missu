@@ -1,16 +1,12 @@
 import json
 from classes.user import User
-import functions.call_function
-from private_store.runtime import get_store
+react.pyfrom private_store.runtime import get_store
 
 async def send_instructions(message) :
     await message.channel.send("Usage: react add/remove text_to_react_to = emoji_to_react_with")
 
-async def react(client, message, content) :
-    new_content = "react_" + content
-    called = await functions.call_function.call_function(client, message, new_content)
-    if not called : #if failed to call a function, send instructions
-        await send_instructions(message)
+async def react(client, message, content):
+    await send_instructions(message)
 
 async def react_add(message, content) :
     content = content.casefold()
