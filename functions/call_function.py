@@ -95,7 +95,7 @@ function_map: dict[str, Callable] = {
     "repeat": repeat,
     "play_favlist": play_favlist,
     "playlist": playlist,
-    "playlistdefault": playlist_default,
+    "playlist_default": playlist_default,
     "link": get_link,
     "now_playing": now_playing,
     "pin": pin,
@@ -197,7 +197,7 @@ function_alias: dict[str, str] = {
     "playfav": "play_favlist",
     "ф": "f",
     "pl": "playlist",
-    "pld": "playlistdefault",
+    "pld": "playlist default",
     "np": "now_playing",
     "нп": "now_playing",
     "чтоиграет": "now_playing",
@@ -256,17 +256,15 @@ def _normalize_command(value: str) -> str:
 
 
 def _resolve_registry_key(candidate: str) -> str | None:
-    """Resolve a phrase against canonical and legacy registry keys."""
+    """Resolve a phrase against aliases and canonical/legacy registry keys."""
     alias_key = candidate if candidate in function_alias else candidate.replace(" ", "_")
-    if alias_key in function_alias:
-        target = function_alias[alias_key]
-        if target in function_map:
-            return target
+    target = function_alias.get(alias_key, candidate)
+    target = _normalize_command(target)
 
-    if candidate in function_map:
-        return candidate
+    if target in function_map:
+        return target
 
-    legacy_key = candidate.replace(" ", "_")
+    legacy_key = target.replace(" ", "_")
     if legacy_key in function_map:
         return legacy_key
 
