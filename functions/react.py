@@ -1,6 +1,6 @@
 import json
 from classes.user import User
-react.pyfrom private_store.runtime import get_store
+from private_store.runtime import get_store
 
 async def send_instructions(message) :
     await message.channel.send("Usage: react add/remove text_to_react_to = emoji_to_react_with")
