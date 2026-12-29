@@ -257,8 +257,9 @@ def _normalize_command(value: str) -> str:
 
 def _resolve_registry_key(candidate: str) -> str | None:
     """Resolve a phrase against canonical and legacy registry keys."""
-    if candidate in function_alias:
-        target = function_alias[candidate]
+    alias_key = candidate if candidate in function_alias else candidate.replace(" ", "_")
+    if alias_key in function_alias:
+        target = function_alias[alias_key]
         if target in function_map:
             return target
 
