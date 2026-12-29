@@ -258,7 +258,7 @@ def resolve_command(content: str) -> tuple[str | None, str]:
         # match the complete localized command without re-entering the resolver.
         alias_target = function_alias.get(candidate)
         if alias_target and tail:
-            expanded_content = _normalize_command(f"{alias_target} {tail}")
+            expanded_content = f"{alias_target} {tail}"
             expanded_words = list(re.finditer(r"\S+", expanded_content))
             for expanded_count in range(len(expanded_words), 0, -1):
                 expanded_end = expanded_words[expanded_count - 1].end()
