@@ -1,15 +1,9 @@
 
-import functions.call_function
-
+functions/help.py
 
 
 async def help(client, message, content):
-    new_content = "help_" + content.strip().lower()
-    called = await functions.call_function.call_function(
-        client, message, new_content
-    )
-
-    if not called:
+    if True:
         text = """# Hello! I'm **Missu**, Kissu's personal Discord bot, written with discord.py.
 Use **uwu** (or **уву**) as the command prefix.
 
