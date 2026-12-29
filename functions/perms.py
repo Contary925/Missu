@@ -1,15 +1,12 @@
-import functions.call_function
 from classes.user import User
 from functions.check_owner import check_owner
 
-async def perms(client, message, content) :
-    if not await check_owner(message) :
+async def perms(client, message, content):
+    if not await check_owner(message):
         return
-    new_content = "perms_" + content
-    #if there's nothing making sense after "alias" then call_function will just pass anyway
-    called = await functions.call_function.call_function(client, message, new_content)
-    if not called : #if failed to call a function, send instructions :
-        await message.channel.send("Usage: perms grant/revoke [user] [access_level]")
+    await message.channel.send(
+        "Usage: uwu perms set [user] [default/administrator]"
+    )
 
 async def perms_set(client, message, content) :
     if not await check_owner(message): #this shouldn't be happening, but just to be safe
