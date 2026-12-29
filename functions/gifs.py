@@ -1,12 +1,9 @@
-import functions.call_function
-from classes.gif import Gif
+gifs.pyfrom classes.gif import Gif
 from classes.user import User
 
 
 async def gif(client, message, content):
-    called = await functions.call_function.call_function(client, message, 'gif_'+content)
-    if not called :
-        await message.channel.send("Available functions: gif add, gif remove")
+    await message.channel.send("Available functions: gif add, gif remove, gif list")
 
 async def gif_add(client, message, content):
     user = User(message.author.id, None)
