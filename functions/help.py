@@ -3,8 +3,7 @@ functions/help.py
 
 
 async def help(client, message, content):
-    if True:
-        text = """# Hello! I'm **Missu**, Kissu's personal Discord bot, written with discord.py.
+    text = """# Hello! I'm **Missu**, Kissu's personal Discord bot, written with discord.py.
 Use **uwu** (or **уву**) as the command prefix.
 
 **AI Assistant:** persistent conversations, multiple models and research mode.
@@ -47,7 +46,7 @@ Use **uwu** (or **уву**) as the command prefix.
 → `uwu help pos`
 
 Use `uwu help [category]` for detailed instructions."""
-        await message.channel.send(text)
+    await message.channel.send(text)
 
 
 
@@ -230,11 +229,11 @@ The owner must enable visibility. Personal aliases can replace user mentions. Co
 - `playlist visibility on/off` — allow or deny access to your playlists and favlist. Off by default.
 
 **Default playlist**
-- `playlistdefault set [name]` — choose your default playlist.
-- `playlistdefault [command]` — use it without specifying its name.
+- `playlist default set [name]` — choose your default playlist.
+- `playlist default [command]` — use it without specifying its name.
 - Alias: `pld`.
 
-Examples: `playlistdefault add [source]`, `playlistdefault show`, `playlistdefault play`.
+Examples: `playlist default add [source]`, `playlist default show`, `playlist default play`.
 
 The default playlist must already exist. New songs are queued if playback is active."""
     await message.channel.send(text)
