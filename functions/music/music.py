@@ -22,65 +22,55 @@ manual_skips = set()
 async def play(client, message, content, pushing=False, pinning=False):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
-    shuffle = content.casefold().endswith('-s')
-    if shuffle:
-        content = content[:-2].strip()
-    select = '-select' in content.casefold()
-    if select:
-        query_lower, select_limit = content.casefold().split('-select', maxsplit=1)
-        content = content[0:len(query_lower)]
-        content = content.strip()
-        select_limit = select_limit.strip()
-        match select_limit.isdigit():
-            case True:
-                select_limit = int(select_limit)
-                if select_limit < 1:
-                    select_limit = 1
-                if select_limit > 10:
-                    select_limit = 10
-            case False:
-                select_limit = 5
-    if content == "favlist":
-        return await play_favlist(message, shuffle, pushing, pinning)
-    if content == "recommendations":
-        return await play_recommendations(message, pushing, pinning, shuffle)
-    if content == "random":
-        return await play_random_songs(message, pushing, pinning, shuffle)
-    if content.strip().casefold().startswith("everything") or content.strip().startswith("all"):
-        excluded = (content.strip()+" ").split(" ", maxsplit=1)[1] #only cuts off an "everything" or an "all"
-        #the extra space is to ensure splitting works. It's harmless because all excluded items will be further stripped
-        return await play_all_saved_songs(client, message, excluded, shuffle, pushing, pinning)    
-    process_message = None
-    queue, _, ok = await middlewareQueueAction(message)
-    if not ok:
-        return
-    if select:
-        process_message, songs = await select_youtube_song(
-        client,
-        message,
-        content,
-        select_limit
-        )   
-        if not songs: #error message already handled by select_youtube_song
-            return
+
+    # Parse shared options once, independently of the selected route.
+    tokens = content.split()
+    query_tokens = []
+    shuffle = False
+    select = False
+    select_limit = 5
+
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        normalized_token = token.casefold()
+
+        if normalized_token == "-s":
+            shuffle = True
+            index += 1
+            continue
+
+        if normalized_token == "-select":
+            select = True
+            index += 1
+            if index < len(tokens) and tokens[index].isdigit():
+                select_limit = max(1, min(10, int(tokens[index])))
+                index += 1
+            continue
+
+        query_tokens.append(token)
+        index += 1
+
+    options = {
+        "query": " ".join(query_tokens),
+        "shuffle": shuffle,
+        "select": select,
+        "select_limit": select_limit,
+        "pushing": pushing,
+        "pinning": pinning,
+    }
+
+    query = options["query"].strip()
+    route_token = query.casefold().split(maxsplit=1)[0] if query else ""
+
+    if route_token in {"all", "everything"}:
+        route = "everything"
+    elif query.casefold() in HANDLERS:
+        route = query.casefold()
     else:
-        match content.strip():
-            case 'np':
-                songs = [queue.current_song]
-                if songs == [None]:
-                    return await message.channel.send('❌ Nothing is currently playing!')
-            case _:
-                if not Guild(message.guild.id).get_voice_silent():
-                    process_message = await message.channel.send("Searching for your song...")
-                songs = await get_youtube_info(content)
-        if not songs:
-            await message.channel.send(
-                f"❌ Couldn't find anything for **{content}**."
-            )
-            if process_message:
-                await process_message.delete()
-            return
-    await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
+        route = "search"
+
+    return await HANDLERS[route](client, message, options)
 
 async def skip(client, message, auto=False):
     if (not auto) and Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
@@ -833,6 +823,100 @@ async def play_random_songs(message, pushing=False, pinning=False, shuffle=False
     if not silent:
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
+
+
+# Play routes share one interface: (client, message, options).
+async def _handle_play_favlist(client, message, options):
+    return await play_favlist(
+        message,
+        shuffle=options["shuffle"],
+        pushing=options["pushing"],
+        pinning=options["pinning"],
+    )
+
+
+async def _handle_play_recommendations(client, message, options):
+    return await play_recommendations(
+        message,
+        pushing=options["pushing"],
+        pinning=options["pinning"],
+        shuffle=options["shuffle"],
+    )
+
+
+async def _handle_play_random(client, message, options):
+    return await play_random_songs(
+        message,
+        pushing=options["pushing"],
+        pinning=options["pinning"],
+        shuffle=options["shuffle"],
+    )
+
+
+async def _handle_play_everything(client, message, options):
+    query = options["query"].strip()
+    excluded = query.split(maxsplit=1)[1] if len(query.split(maxsplit=1)) > 1 else ""
+    return await play_all_saved_songs(
+        client,
+        message,
+        excluded=excluded,
+        shuffle=options["shuffle"],
+        pushing=options["pushing"],
+        pinning=options["pinning"],
+    )
+
+
+async def _handle_play_search(client, message, options):
+    query = options["query"].strip()
+    process_message = None
+
+    queue, _, ok = await middlewareQueueAction(message)
+    if not ok:
+        return
+
+    if options["select"]:
+        process_message, songs = await select_youtube_song(
+            client,
+            message,
+            query,
+            options["select_limit"],
+        )
+        if not songs:
+            return
+    elif query.casefold() == "np":
+        songs = [queue.current_song]
+        if songs == [None]:
+            return await message.channel.send("❌ Nothing is currently playing!")
+    else:
+        if not Guild(message.guild.id).get_voice_silent():
+            process_message = await message.channel.send("Searching for your song...")
+        songs = await get_youtube_info(query)
+
+    if not songs:
+        await message.channel.send(
+            f"❌ Couldn't find anything for **{query}**."
+        )
+        if process_message:
+            await process_message.delete()
+        return
+
+    await add_and_play(
+        message,
+        songs,
+        process_message,
+        options["shuffle"],
+        options["pushing"],
+        options["pinning"],
+    )
+
+
+HANDLERS = {
+    "favlist": _handle_play_favlist,
+    "recommendations": _handle_play_recommendations,
+    "random": _handle_play_random,
+    "everything": _handle_play_everything,
+    "search": _handle_play_search,
+}
 
 #a DRY helper to play songs
 async def add_and_play(message, songs, process_message=None, shuffle=False, pushing=False, pinning=False):
