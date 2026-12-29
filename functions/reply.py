@@ -1,7 +1,7 @@
 import json
 import discord
 from classes.user import User
-reply.pyfrom private_store.runtime import get_store
+from private_store.runtime import get_store
 
 async def send_instructions(message) :
     await message.channel.send("Usage: reply add/remove text_to_reply_to = what_to_reply_with")
