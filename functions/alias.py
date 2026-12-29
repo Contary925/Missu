@@ -1,13 +1,8 @@
-import functions.call_function
-from classes.user import User
+alias.pyfrom classes.user import User
 import discord
 
 async def alias(client, message, content):
-    new_content = "alias_" + content
-    #if there's nothing making sense after "alias" then call_function will just pass anyway
-    called = await functions.call_function.call_function(client, message, new_content)
-    if not called: #if failed to call a function, send instructions
-        await message.channel.send("Usage: uwu alias add/remove text1=text2.\nFor example: uwu alias add Missu=<@1529029241566662746>")
+    await message.channel.send("Usage: uwu alias add/remove/list.\nFor example: uwu alias add Missu=<@1529029241566662746>")
 
 async def alias_add(message, content):
     user = User(message.author.id, message.author.display_name)
