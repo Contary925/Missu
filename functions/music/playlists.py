@@ -165,6 +165,8 @@ async def play_multiple_playlists(client, message, args, pushing=False, pinning=
     for requested_playlist in requested_playlists:
         if requested_playlist in user.playlists:
             playlists.append(user.playlists[requested_playlist])
+        elif requested_playlist == "favlist":
+            playlists.append(user.favlist)
         else:
             not_found.append(requested_playlist)
     if len(playlists) == 0:

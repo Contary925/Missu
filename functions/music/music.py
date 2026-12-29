@@ -35,6 +35,7 @@ async def _handle_play_recommendations(client, message, options):
         pushing=options["pushing"],
         pinning=options["pinning"],
         shuffle=options["shuffle"],
+        query=options["query"]
     )
 
 
@@ -144,6 +145,10 @@ async def play(client, message, content, pushing=False, pinning=False):
         route = "favlist"
     elif content == "recommendations":
         route = "recommendations"
+        options["query"]=""
+    elif content.startswith("recommendations"+" "):
+        route = "recommendations"
+        options["query"]=content[15:].strip()
     elif content == "random":
         route = "random"
     elif content.strip().casefold().startswith("everything") or content.strip().startswith("all"):
@@ -877,13 +882,41 @@ async def play_all_saved_songs(client, message, excluded="", shuffle=False, push
         return
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
-async def play_recommendations(message, pushing, pinning, shuffle):
+async def play_recommendations(message, pushing, pinning, shuffle, query=""):
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
+    user = User(message.author.id)
+    if query:
+        requested_playlists = [part.strip() for part in query.split(',') if part.strip()]
+        playlists = []
+        not_found = []
+        for requested_playlist in requested_playlists:
+            if requested_playlist in user.playlists:
+                playlists.append(user.playlists[requested_playlist])
+            elif requested_playlist == "favlist":
+                playlists.append(user.favlist)
+            else:
+                not_found.append(requested_playlist)
+        if len(playlists) == 0:
+            return await message.channel.send("Couldn't find any matching playlists!")
+        if len(not_found) != 0:
+            text = "Couldn't find the following playlists: "
+            for playlist_name in not_found:
+                text += f"\n - {playlist_name}"
+            await message.channel.send(text)
+        songs=[]
+        for playlist in playlists:
+            for song_url in playlist:
+                songs.append({
+                    "title": playlist[song_url],
+                    "webpage_url": song_url 
+                })
+    else:
+        songs = await get_all_songs(message.author.id)
     silent = Guild(message.guild.id).get_voice_silent()
     songs = await get_all_songs(message.author.id)
-    recommendations = await get_recommendations_for_songs(songs, message)
+    recommendations = await get_recommendations_for_songs(songs, message, no_fallback=True if query else False)
     if len(recommendations) == 0:
         return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
     process_message = None
