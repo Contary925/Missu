@@ -13,7 +13,7 @@ async def perms_set(client, message, content) :
         return
     args = content.split(' ', maxsplit=1)
     if not len(args) == 2:
-        return await message.channel.send("Usage: perms grant/revoke [user] [access_level]")
+        return await message.channel.send("Usage: uwu perms set [user] [default/administrator]")
     [user_mention, access_level] = args
     access_level = access_level.lower()
     if access_level == 'admin' :
