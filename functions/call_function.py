@@ -258,11 +258,15 @@ def resolve_command(content: str) -> tuple[str | None, str]:
         if alias_target and tail:
             expanded_content = f"{alias_target} {tail}"
             expanded_words = list(re.finditer(r"\S+", expanded_content))
-            for expanded_count in range(len(expanded_words), 0, -1):
+            # Only search for commands extending the alias target itself.
+            # Shorter prefixes (e.g. "playlist" inside "playlist default")
+            # must not shadow the alias; the alias is resolved below.
+            alias_word_count = len(re.findall(r"\S+", alias_target))
+            for expanded_count in range(len(expanded_words), alias_word_count, -1):
                 expanded_end = expanded_words[expanded_count - 1].end()
                 expanded_candidate = expanded_content[:expanded_end]
                 expanded_command = _resolve_registry_key(expanded_candidate)
-                if expanded_command is not None and expanded_command != _resolve_registry_key(alias_target):
+                if expanded_command is not None:
                     return expanded_command, expanded_content[expanded_end:].lstrip()
 
         command = _resolve_registry_key(candidate)
