@@ -259,7 +259,7 @@ def resolve_command(content: str) -> tuple[str | None, str]:
         alias_target = function_alias.get(candidate)
         if alias_target and tail:
             expanded_content = _normalize_command(f"{alias_target} {tail}")
-            expanded_words = list(re.finditer(r"\\S+", expanded_content))
+            expanded_words = list(re.finditer(r"\S+", expanded_content))
             for expanded_count in range(len(expanded_words), 0, -1):
                 expanded_end = expanded_words[expanded_count - 1].end()
                 expanded_candidate = expanded_content[:expanded_end]
