@@ -1,12 +1,11 @@
-
 from collections.abc import Callable
 import inspect
+import re
 
 from functions.ping import ping
 from functions.shutdown import shutdown
 from functions.interactions import *
 from functions.alias import *
-from functions.cutword import cutword
 from functions.help import *
 from functions.help_ru import *
 from functions.gifs import *
@@ -32,6 +31,9 @@ from functions.emojis.emojis import emoji
 from PoS.pos import pos
 
 
+# Registry keys retain their legacy spelling where that avoids needless
+# changes to imports and handler names. The resolver also understands
+# underscores as word separators when matching command names.
 function_map: dict[str, Callable] = {
     # General
     "ping": ping,
@@ -111,7 +113,7 @@ function_map: dict[str, Callable] = {
 
     # Emojis
     "emoji": emoji,
-    "sticker": emoji, #probably a temporary, if there will be commands related to real discord stickers
+    "sticker": emoji,
 
     # Miscellaneous
     "f": press_F,
@@ -156,15 +158,15 @@ function_map: dict[str, Callable] = {
     "help_ru_emoji": help_ru_emoji,
     "help_ru_recommendations": help_ru_recommendations,
 
-    #full command alias
+    # Full command aliases
     "commandalias": full_command_alias,
 
-    #path of steel RPG
+    # Path of Steel RPG
     "pos": pos,
 }
 
 
-function_alias: dict[str, str] = {""
+function_alias: dict[str, str] = {
     # Interaction aliases
     "хаг": "hug",
     "цем": "kiss",
@@ -201,7 +203,7 @@ function_alias: dict[str, str] = {""
     "чтоиграет": "now_playing",
     "пин": "pin",
     "рестарт": "restart",
-    "громкость": "volume", 
+    "громкость": "volume",
     "лайк": "like",
     "дизлайк": "dislike",
     "стик": "emoji",
@@ -221,7 +223,7 @@ function_alias: dict[str, str] = {""
     "помощь": "help_ru",
     "справка": "help_ru",
 
-    # Russian help section aliases
+    # Legacy Russian help aliases
     "help_ru_музыка": "help_ru_music",
     "help_ru_фавлист": "help_ru_favlist",
     "help_ru_плейлисты": "help_ru_playlists",
@@ -237,7 +239,6 @@ function_alias: dict[str, str] = {""
     "help_ru_коммандалиасы": "help_ru_commandalias",
     "help_ru_командные_алиасы": "help_ru_commandalias",
     "help_ru_пос": "help_ru_pos",
-    "help_ru_pos": "help_ru_pos",
     "help_ru_путь_стали": "help_ru_pos",
     "help_ru_стики": "help_ru_emoji",
     "help_ru_стикеры": "help_ru_emoji",
@@ -245,39 +246,77 @@ function_alias: dict[str, str] = {""
     "help_ru_эмодзи": "help_ru_emoji",
     "help_ru_рекомендации": "help_ru_recommendations",
 
-    # Misc.
+    # Miscellaneous
     "пинг": "ping",
 }
+
+
+def _normalize_command(value: str) -> str:
+    return " ".join(value.casefold().split())
+
+
+def _resolve_registry_key(candidate: str) -> str | None:
+    """Resolve a phrase against canonical and legacy registry keys."""
+    if candidate in function_alias:
+        target = function_alias[candidate]
+        if target in function_map:
+            return target
+
+    if candidate in function_map:
+        return candidate
+
+    legacy_key = candidate.replace(" ", "_")
+    if legacy_key in function_map:
+        return legacy_key
+
+    return None
+
+
+def resolve_command(content: str) -> tuple[str | None, str]:
+    """Return (registry_key, untouched_argument_tail) for the longest match."""
+    content = content.lstrip()
+    if not content:
+        return None, content
+
+    words = list(re.finditer(r"\S+", content))
+    for word_count in range(len(words), 0, -1):
+        end = words[word_count - 1].end()
+        candidate = _normalize_command(content[:end])
+        command = _resolve_registry_key(candidate)
+        if command is not None:
+            return command, content[end:].lstrip()
+
+    return None, content
+
+
+async def dispatch_command(client, message, command, content=""):
+    """Invoke a command that has already been resolved."""
+    func = function_map.get(command)
+    if func is None:
+        return 0
+
+    args = {
+        "client": client,
+        "message": message,
+        "content": content,
+    }
+    accepted_args = {
+        name: args[name]
+        for name in inspect.signature(func).parameters
+        if name in args
+    }
+
+    await func(**accepted_args)
+    return 1
 
 
 async def call_function(client, message, content):
     if not content.strip():
         return 0
-    pre_alias_command = content.split()[0].lower()
-    command = pre_alias_command
 
-    if pre_alias_command in function_alias:
-        command = function_alias[pre_alias_command]
+    command, arguments = resolve_command(content)
+    if command is None:
+        return 0
 
     print(f"Processing command: {command}")
-
-    if command in function_map:
-        content = cutword(content, pre_alias_command)
-
-        args = {
-            "client": client,
-            "message": message,
-            "content": content,
-        }
-
-        func = function_map[command]
-        required_args = {
-            name: args[name]
-            for name in inspect.signature(func).parameters
-            if name in args
-        }
-
-        await function_map[command](**required_args)
-        return 1
-
-    return 0
+    return await dispatch_command(client, message, command, arguments)
