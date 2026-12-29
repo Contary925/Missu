@@ -35,7 +35,7 @@ async def _handle_play_recommendations(client, message, options):
         pushing=options["pushing"],
         pinning=options["pinning"],
         shuffle=options["shuffle"],
-        query=options["query"]
+        query=options["query"],
     )
 
 
@@ -890,6 +890,7 @@ async def play_recommendations(message, pushing, pinning, shuffle, query=""):
     if not ok:
         return
     user = User(message.author.id)
+    songs=[]
     if query:
         requested_playlists = [part.strip() for part in query.split(',') if part.strip()]
         playlists = []
@@ -908,7 +909,6 @@ async def play_recommendations(message, pushing, pinning, shuffle, query=""):
             for playlist_name in not_found:
                 text += f"\n - {playlist_name}"
             await message.channel.send(text)
-        songs=[]
         for playlist in playlists:
             for song_url in playlist:
                 songs.append({
@@ -918,7 +918,6 @@ async def play_recommendations(message, pushing, pinning, shuffle, query=""):
     else:
         songs = await get_all_songs(message.author.id)
     silent = Guild(message.guild.id).get_voice_silent()
-    songs = await get_all_songs(message.author.id)
     recommendations = await get_recommendations_for_songs(songs, message, no_fallback=True if query else False)
     if len(recommendations) == 0:
         return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
