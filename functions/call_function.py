@@ -283,17 +283,20 @@ def resolve_command(content: str) -> tuple[str | None, str]:
         candidate = _normalize_command(content[:end])
         tail = content[end:].lstrip()
 
-        command = _resolve_registry_key(candidate)
-        if command is not None:
-            return command, tail
-
-        # Expand prefix aliases such as "хелп музыка" to "help_ru_music".
+        # Expand prefix aliases before dispatching the alias root itself.
+        # This lets "хелп музыка" resolve directly to "help_ru_music".
         alias_key = candidate if candidate in function_alias else candidate.replace(" ", "_")
         alias_target = function_alias.get(alias_key)
         if alias_target and tail:
             expanded = _resolve_registry_key(_normalize_command(f"{alias_target} {tail}"))
             if expanded is not None:
+                expanded_words = list(re.finditer(r"\\S+", f"{alias_target} {tail}"))
+                matched_end = expanded_words[-1].end() if expanded_words else 0
                 return expanded, ""
+
+        command = _resolve_registry_key(candidate)
+        if command is not None:
+            return command, tail
 
     return None, content
 
