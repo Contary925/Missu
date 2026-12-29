@@ -9,13 +9,10 @@ load_dotenv(
     dotenv_path=os.path.join(os.getcwd(), ".env"),
     override=True,
 )
-
-# You can just use openrouter_api_key instead. It's a good idea to use different keys for paid/unpaid scenarios though.
-
 openrouter_api_key = os.environ.get("OPENROUTER_API_KEY")
 prem_openrouter_api_key = (
     os.environ.get("PREMIUM_OPENROUTER_API_KEY")
-    or openrouter_api_key #safe fallback if a specific premium key wasn't set
+    or openrouter_api_key
 )
 
 from openai import OpenAI
@@ -23,12 +20,13 @@ openrouter_client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=openrouter_api_key,
 )
-openrouter_client_premium = OpenAI(
+prem_openrouter_client = OpenAI(
     base_url="https://openrouter.ai/api/v1",
     api_key=prem_openrouter_api_key,
 )
 
 HISTORY_PAGE_LIMIT = 1700
+
 
 system_prompt = """
 IDENTITY AND LANGUAGE:
@@ -246,8 +244,9 @@ Your goal is to establish what is actually known.
 #]
 
 AI_MODELS = [
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
     "nvidia/nemotron-3.5-super-vl:free",
-    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-lightning:free"
 ]
 
 ai_settings_normal = {
@@ -259,7 +258,7 @@ ai_settings_normal = {
 }
 
 ai_settings_deep = {
-    "task": openrouter_client_premium.chat.completions.create,
+    "task": prem_openrouter_client.chat.completions.create,
     "model": "deepseek/deepseek-v4.1-flash-1214",
     "extra_body": {
         "models": ["deepseek/deepseek-v3.2"],
