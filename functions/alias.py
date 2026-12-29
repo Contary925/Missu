@@ -1,4 +1,4 @@
-alias.pyfrom classes.user import User
+from classes.user import User
 import discord
 
 async def alias(client, message, content):
