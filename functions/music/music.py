@@ -143,12 +143,15 @@ async def play(client, message, content, pushing=False, pinning=False):
 
     if content == "favlist":
         route = "favlist"
-    elif content == "recommendations":
+    elif content == "recommendations" or content == "recs":
         route = "recommendations"
         options["query"]=""
     elif content.startswith("recommendations"+" "):
         route = "recommendations"
         options["query"]=content[15:].strip()
+    elif content.startswith("recs"+" "):
+        route = "recommendations"
+        options["query"]=content[4:].strip()
     elif content == "random":
         route = "random"
     elif content.strip().casefold().startswith("everything") or content.strip().startswith("all"):
