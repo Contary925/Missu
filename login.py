@@ -23,17 +23,5 @@ def log_in():
         raise RuntimeError("Age identity file not found")
     if not os.access(identity_path, os.R_OK):
         raise RuntimeError("Age identity file is not readable")
-
-    #special settings for running on WSL1 with Happ. Ignored unless there is a proxy variable set.
-    
-    system_proxy = (
-        os.environ.get("https_proxy") or 
-        os.environ.get("HTTPS_PROXY") or 
-        os.environ.get("http_proxy") or 
-        os.environ.get("HTTP_PROXY")
-    )
-    
-    if system_proxy:
-        client.http.proxy = system_proxy
     
     return client, api_key, identity_path

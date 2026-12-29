@@ -82,7 +82,7 @@
             },
             "repeatable": 0,
             "accept_text": "Hey, Adventurer. Heard of the Goblin king? I heard that they are able to cast healing spells, which isn't exactly common for monsters... \nIf you ever encounter them, can you please give them a tough fight? I'd love to hear about these healing abilities from somebody who has actually witnessed them. If you succeed, I'll teach you a new skill.",
-            "report_text": "Wow, so they really are able to heal?! If enemies learn to use healing magic, that brings no good to us... In any way, this brings us another reason to become stronger and prepare for battles. \nHere's your new skill, as I promised. This is a special healing magic: it provide strong immediate healing, but will rather give you a continuous recovery effect. Make a good use of it!"
+            "report_text": "Wow, so they really are able to heal?! If enemies learn to use healing magic, that brings no good to us... In any way, this brings us another reason to become stronger and prepare for battles. \nHere's your new skill, as I promised. This is a special healing magic: it doesn't provide strong immediate healing, but will rather give you a continuous recovery effect. Make a good use of it!"
         }
     }
 }
