@@ -86,7 +86,7 @@ async def get_recommendations_for_songs(raw_songs, message, no_fallback=False):
     )
     print("Selected seeds:")
     for seed in selected_seeds[:5]:
-        print(f"Url: https://www.youtube.com/watch?v={seed}")
+        print(f"Url: {seed}")
     selected_songs = await collect_recommendations(
         selected_seeds,
         all_song_rating_records,
