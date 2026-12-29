@@ -3,8 +3,7 @@ functions/help_ru.py
 
 
 async def help_ru(client, message, content):
-    if True:
-        text = """# Привет! Я **Missu**, личный Discord-бот Kissu на discord.py.
+    text = """# Привет! Я **Missu**, личный Discord-бот Kissu на discord.py.
 Используй префикс **uwu** или **уву**.
 
 **ИИ:** диалоги, несколько моделей, исследовательский режим.
@@ -47,7 +46,7 @@ async def help_ru(client, message, content):
 → `уву помощь путь_стали`
 
 Используй `уву помощь [категория]` для подробной справки."""
-        await message.channel.send(text)
+    await message.channel.send(text)
 
 
 
@@ -147,11 +146,11 @@ async def help_ru_playlists(message):
 - `playlist visibility on/off` — разрешить или запретить просмотр плейлистов и избранного. По умолчанию выключено.
 
 **Плейлист по умолчанию**
-- `playlistdefault set [название]` — выбрать плейлист.
-- `playlistdefault [команда]` — использовать его без указания названия.
+- `playlist default set [название]` — выбрать плейлист.
+- `playlist default [команда]` — использовать его без указания названия.
 - Алиас: `pld`.
 
-Примеры: `playlistdefault add [источник]`, `playlistdefault show`, `playlistdefault play`.
+Примеры: `playlist default add [источник]`, `playlist default show`, `playlist default play`.
 
 Плейлист по умолчанию должен существовать. Если музыка уже играет, новые песни добавляются в очередь."""
     await message.channel.send(text)
