@@ -84,6 +84,9 @@ async def get_recommendations_for_songs(raw_songs, message, no_fallback=False):
         weights,
         len(weights)
     )
+    print("Selected seeds:")
+    for seed in selected_seeds:
+        print(f"Url: https://www.youtube.com/watch?v={seed}")
     selected_songs = await collect_recommendations(
         selected_seeds,
         all_song_rating_records,
@@ -192,7 +195,6 @@ def get_radio_recommendations(seed_urls):
             tracks = radio.get("tracks", [])
             recommendations.extend(tracks)
             print(f"Radio {video_id}: {len(tracks)} tracks")
-            print(f"Url: https://www.youtube.com/watch?v={video_id}")
         except Exception as exc:
             print(f"Radio {video_id} failed: {type(exc).__name__}: {exc}")
     return recommendations
