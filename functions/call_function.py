@@ -43,7 +43,7 @@ function_map: dict[str, Callable] = {
     "gitpush": sync_to_github,
     "reboot": reboot,
     "perms": perms,
-    "perms_set": perms_set,
+    "perms set": perms_set,
 
     # Interactions
     "hug": hug,
@@ -57,29 +57,29 @@ function_map: dict[str, Callable] = {
 
     # Personal aliases
     "alias": alias,
-    "alias_add": alias_add,
-    "alias_remove": alias_remove,
-    "alias_list": alias_list,
+    "alias add": alias_add,
+    "alias remove": alias_remove,
+    "alias list": alias_list,
 
     # GIFs
     "gif": gif,
-    "gif_add": gif_add,
-    "gif_remove": gif_remove,
-    "gif_list": gif_list,
+    "gif add": gif_add,
+    "gif remove": gif_remove,
+    "gif list": gif_list,
 
     # Reactions
     "react": react,
-    "react_add": react_add,
-    "react_remove": react_remove,
-    "react_list": react_list,
-    "react_listall": react_listall,
+    "react add": react_add,
+    "react remove": react_remove,
+    "react list": react_list,
+    "react listall": react_listall,
 
     # Automatic replies
     "reply": reply,
-    "reply_add": reply_add,
-    "reply_remove": reply_remove,
-    "reply_list": reply_list,
-    "reply_listall": reply_listall,
+    "reply add": reply_add,
+    "reply remove": reply_remove,
+    "reply list": reply_list,
+    "reply listall": reply_listall,
 
     # Music
     "play": play,
@@ -93,11 +93,11 @@ function_map: dict[str, Callable] = {
     "playnum": playnum,
     "favlist": favlist,
     "repeat": repeat,
-    "play_favlist": play_favlist,
+    "play favlist": play_favlist,
     "playlist": playlist,
     "playlist default": playlist_default,
     "link": get_link,
-    "now_playing": now_playing,
+    "now playing": now_playing,
     "pin": pin,
     "unpin": unpin,
     "restart": restart,
@@ -121,42 +121,42 @@ function_map: dict[str, Callable] = {
 
     # English help
     "help": help,
-    "help_alias": help_alias,
-    "help_interactions": help_interactions,
-    "help_gifs": help_gifs,
-    "help_react": help_react,
-    "help_reactions": help_react,
-    "help_reply": help_reply,
-    "help_music": help_music,
-    "help_favlist": help_favlist,
-    "help_playlists": help_playlists,
-    "help_lyrics": help_lyrics,
-    "help_ai": help_ai,
-    "help_misc": help_misc,
-    "help_admin": help_admin,
-    "help_commandalias": help_commandalias,
-    "help_pos": help_pos,
-    "help_emoji": help_emoji,
-    "help_recommendations": help_recommendations,
+    "help alias": help_alias,
+    "help interactions": help_interactions,
+    "help gifs": help_gifs,
+    "help react": help_react,
+    "help reactions": help_react,
+    "help reply": help_reply,
+    "help music": help_music,
+    "help favlist": help_favlist,
+    "help playlists": help_playlists,
+    "help lyrics": help_lyrics,
+    "help ai": help_ai,
+    "help misc": help_misc,
+    "help admin": help_admin,
+    "help commandalias": help_commandalias,
+    "help pos": help_pos,
+    "help emoji": help_emoji,
+    "help recommendations": help_recommendations,
 
     # Russian help
-    "help_ru": help_ru,
-    "help_ru_music": help_ru_music,
-    "help_ru_favlist": help_ru_favlist,
-    "help_ru_playlists": help_ru_playlists,
-    "help_ru_lyrics": help_ru_lyrics,
-    "help_ru_ai": help_ru_ai,
-    "help_ru_react": help_ru_react,
-    "help_ru_reply": help_ru_reply,
-    "help_ru_misc": help_ru_misc,
-    "help_ru_admin": help_ru_admin,
-    "help_ru_alias": help_ru_alias,
-    "help_ru_interactions": help_ru_interactions,
-    "help_ru_gifs": help_ru_gifs,
-    "help_ru_commandalias": help_ru_commandalias,
-    "help_ru_pos": help_ru_pos,
-    "help_ru_emoji": help_ru_emoji,
-    "help_ru_recommendations": help_ru_recommendations,
+    "help ru": help_ru,
+    "help ru music": help_ru_music,
+    "help ru favlist": help_ru_favlist,
+    "help ru playlists": help_ru_playlists,
+    "help ru lyrics": help_ru_lyrics,
+    "help ru ai": help_ru_ai,
+    "help ru react": help_ru_react,
+    "help ru reply": help_ru_reply,
+    "help ru misc": help_ru_misc,
+    "help ru admin": help_ru_admin,
+    "help ru alias": help_ru_alias,
+    "help ru interactions": help_ru_interactions,
+    "help ru gifs": help_ru_gifs,
+    "help ru commandalias": help_ru_commandalias,
+    "help ru pos": help_ru_pos,
+    "help ru emoji": help_ru_emoji,
+    "help ru recommendations": help_ru_recommendations,
 
     # Full command aliases
     "commandalias": full_command_alias,
@@ -184,23 +184,23 @@ function_alias: dict[str, str] = {
 
     # GIF aliases
     "гиф": "gif",
-    "gif_адд": "gif_add",
-    "gif_удалить": "gif_remove",
-    "gif_убрать": "gif_remove",
-    "gif_ремув": "gif_remove",
-    "gif_лист": "gif_list",
-    "gif_список": "gif_list",
+    "gif адд": "gif add",
+    "gif удалить": "gif remove",
+    "gif убрать": "gif remove",
+    "gif ремув": "gif remove",
+    "gif лист": "gif list",
+    "gif список": "gif list",
 
     # Command aliases
     "reaction": "react",
     "next": "skip",
-    "playfav": "play_favlist",
+    "playfav": "play favlist",
     "ф": "f",
     "pl": "playlist",
     "pld": "playlist default",
-    "np": "now_playing",
-    "нп": "now_playing",
-    "чтоиграет": "now_playing",
+    "np": "now playing",
+    "нп": "now playing",
+    "чтоиграет": "now playing",
     "пин": "pin",
     "рестарт": "restart",
     "громкость": "volume",
@@ -219,32 +219,32 @@ function_alias: dict[str, str] = {
     "gamba": "choose",
 
     # Russian help entry points
-    "хелп": "help_ru",
-    "помощь": "help_ru",
-    "справка": "help_ru",
+    "хелп": "help ru",
+    "помощь": "help ru",
+    "справка": "help ru",
 
     # Legacy Russian help aliases
-    "help_ru_музыка": "help_ru_music",
-    "help_ru_фавлист": "help_ru_favlist",
-    "help_ru_плейлисты": "help_ru_playlists",
-    "help_ru_текст": "help_ru_lyrics",
-    "help_ru_ии": "help_ru_ai",
-    "help_ru_реакции": "help_ru_react",
-    "help_ru_ответы": "help_ru_reply",
-    "help_ru_разное": "help_ru_misc",
-    "help_ru_админ": "help_ru_admin",
-    "help_ru_алиасы": "help_ru_alias",
-    "help_ru_взаимодействия": "help_ru_interactions",
-    "help_ru_гиф": "help_ru_gifs",
-    "help_ru_коммандалиасы": "help_ru_commandalias",
-    "help_ru_командные_алиасы": "help_ru_commandalias",
-    "help_ru_пос": "help_ru_pos",
-    "help_ru_путь_стали": "help_ru_pos",
-    "help_ru_стики": "help_ru_emoji",
-    "help_ru_стикеры": "help_ru_emoji",
-    "help_ru_эмоджи": "help_ru_emoji",
-    "help_ru_эмодзи": "help_ru_emoji",
-    "help_ru_рекомендации": "help_ru_recommendations",
+    "help ru музыка": "help ru music",
+    "help ru фавлист": "help ru favlist",
+    "help ru плейлисты": "help ru playlists",
+    "help ru текст": "help ru lyrics",
+    "help ru ии": "help ru ai",
+    "help ru реакции": "help ru react",
+    "help ru ответы": "help ru reply",
+    "help ru разное": "help ru misc",
+    "help ru админ": "help ru admin",
+    "help ru алиасы": "help ru alias",
+    "help ru взаимодействия": "help ru interactions",
+    "help ru гиф": "help ru gifs",
+    "help ru коммандалиасы": "help ru commandalias",
+    "help ru командные алиасы": "help ru commandalias",
+    "help ru пос": "help ru pos",
+    "help ru путь стали": "help ru pos",
+    "help ru стики": "help ru emoji",
+    "help ru стикеры": "help ru emoji",
+    "help ru эмоджи": "help ru emoji",
+    "help ru эмодзи": "help ru emoji",
+    "help ru рекомендации": "help ru recommendations",
 
     # Miscellaneous
     "пинг": "ping",
@@ -256,19 +256,9 @@ def _normalize_command(value: str) -> str:
 
 
 def _resolve_registry_key(candidate: str) -> str | None:
-    """Resolve a phrase against aliases and canonical/legacy registry keys."""
-    alias_key = candidate if candidate in function_alias else candidate.replace(" ", "_")
-    target = function_alias.get(alias_key, candidate)
-    target = _normalize_command(target)
-
-    if target in function_map:
-        return target
-
-    legacy_key = target.replace(" ", "_")
-    if legacy_key in function_map:
-        return legacy_key
-
-    return None
+    """Resolve a normalized command phrase using exact, space-separated keys."""
+    target = _normalize_command(function_alias.get(candidate, candidate))
+    return target if target in function_map else None
 
 
 def resolve_command(content: str) -> tuple[str | None, str]:
@@ -285,8 +275,7 @@ def resolve_command(content: str) -> tuple[str | None, str]:
 
         # Expand prefix aliases before dispatching the alias root itself.
         # This lets "хелп музыка" resolve directly to "help_ru_music".
-        alias_key = candidate if candidate in function_alias else candidate.replace(" ", "_")
-        alias_target = function_alias.get(alias_key)
+        alias_target = function_alias.get(candidate)
         if alias_target and tail:
             expanded_command, expanded_tail = resolve_command(f"{alias_target} {tail}")
             if expanded_command is not None and expanded_command != _resolve_registry_key(alias_target):
