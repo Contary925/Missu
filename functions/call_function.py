@@ -31,9 +31,7 @@ from functions.emojis.emojis import emoji
 from PoS.pos import pos
 
 
-# Registry keys retain their legacy spelling where that avoids needless
-# changes to imports and handler names. The resolver also understands
-# underscores as word separators when matching command names.
+# Registry keys and aliases use normalized, space-separated command phrases.
 function_map: dict[str, Callable] = {
     # General
     "ping": ping,
