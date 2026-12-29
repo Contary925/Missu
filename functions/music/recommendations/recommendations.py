@@ -192,6 +192,7 @@ def get_radio_recommendations(seed_urls):
             tracks = radio.get("tracks", [])
             recommendations.extend(tracks)
             print(f"Radio {video_id}: {len(tracks)} tracks")
+            print(f"Url: https://www.youtube.com/watch?v={video_id}")
         except Exception as exc:
             print(f"Radio {video_id} failed: {type(exc).__name__}: {exc}")
     return recommendations
