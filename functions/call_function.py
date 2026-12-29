@@ -139,24 +139,28 @@ function_map: dict[str, Callable] = {
     "help emoji": help_emoji,
     "help recommendations": help_recommendations,
 
-    # Russian help
+    # Russian help: keep category names in the language users actually type.
     "help ru": help_ru,
-    "help ru music": help_ru_music,
-    "help ru favlist": help_ru_favlist,
-    "help ru playlists": help_ru_playlists,
-    "help ru lyrics": help_ru_lyrics,
-    "help ru ai": help_ru_ai,
-    "help ru react": help_ru_react,
-    "help ru reply": help_ru_reply,
-    "help ru misc": help_ru_misc,
-    "help ru admin": help_ru_admin,
-    "help ru alias": help_ru_alias,
-    "help ru interactions": help_ru_interactions,
-    "help ru gifs": help_ru_gifs,
-    "help ru commandalias": help_ru_commandalias,
-    "help ru pos": help_ru_pos,
-    "help ru emoji": help_ru_emoji,
-    "help ru recommendations": help_ru_recommendations,
+    "help ru музыка": help_ru_music,
+    "help ru фавлист": help_ru_favlist,
+    "help ru плейлисты": help_ru_playlists,
+    "help ru текст": help_ru_lyrics,
+    "help ru ии": help_ru_ai,
+    "help ru реакции": help_ru_react,
+    "help ru ответы": help_ru_reply,
+    "help ru разное": help_ru_misc,
+    "help ru админ": help_ru_admin,
+    "help ru алиасы": help_ru_alias,
+    "help ru взаимодействия": help_ru_interactions,
+    "help ru гиф": help_ru_gifs,
+    "help ru командные алиасы": help_ru_commandalias,
+    "help ru пос": help_ru_pos,
+    "help ru путь стали": help_ru_pos,
+    "help ru стики": help_ru_emoji,
+    "help ru стикеры": help_ru_emoji,
+    "help ru эмоджи": help_ru_emoji,
+    "help ru эмодзи": help_ru_emoji,
+    "help ru рекомендации": help_ru_recommendations,
 
     # Full command aliases
     "commandalias": full_command_alias,
@@ -223,29 +227,6 @@ function_alias: dict[str, str] = {
     "помощь": "help ru",
     "справка": "help ru",
 
-    # Legacy Russian help aliases
-    "help ru музыка": "help ru music",
-    "help ru фавлист": "help ru favlist",
-    "help ru плейлисты": "help ru playlists",
-    "help ru текст": "help ru lyrics",
-    "help ru ии": "help ru ai",
-    "help ru реакции": "help ru react",
-    "help ru ответы": "help ru reply",
-    "help ru разное": "help ru misc",
-    "help ru админ": "help ru admin",
-    "help ru алиасы": "help ru alias",
-    "help ru взаимодействия": "help ru interactions",
-    "help ru гиф": "help ru gifs",
-    "help ru коммандалиасы": "help ru commandalias",
-    "help ru командные алиасы": "help ru commandalias",
-    "help ru пос": "help ru pos",
-    "help ru путь стали": "help ru pos",
-    "help ru стики": "help ru emoji",
-    "help ru стикеры": "help ru emoji",
-    "help ru эмоджи": "help ru emoji",
-    "help ru эмодзи": "help ru emoji",
-    "help ru рекомендации": "help ru recommendations",
-
     # Miscellaneous
     "пинг": "ping",
 }
@@ -273,13 +254,18 @@ def resolve_command(content: str) -> tuple[str | None, str]:
         candidate = _normalize_command(content[:end])
         tail = content[end:].lstrip()
 
-        # Expand prefix aliases before dispatching the alias root itself.
-        # This lets "хелп музыка" resolve directly to "help_ru_music".
+        # Expand a root alias (e.g. "помощь" -> "help ru") and
+        # match the complete localized command without re-entering the resolver.
         alias_target = function_alias.get(candidate)
         if alias_target and tail:
-            expanded_command, expanded_tail = resolve_command(f"{alias_target} {tail}")
-            if expanded_command is not None and expanded_command != _resolve_registry_key(alias_target):
-                return expanded_command, expanded_tail
+            expanded_content = _normalize_command(f"{alias_target} {tail}")
+            expanded_words = list(re.finditer(r"\\S+", expanded_content))
+            for expanded_count in range(len(expanded_words), 0, -1):
+                expanded_end = expanded_words[expanded_count - 1].end()
+                expanded_candidate = expanded_content[:expanded_end]
+                expanded_command = _resolve_registry_key(expanded_candidate)
+                if expanded_command is not None and expanded_command != _resolve_registry_key(alias_target):
+                    return expanded_command, expanded_content[expanded_end:].lstrip()
 
         command = _resolve_registry_key(candidate)
         if command is not None:
