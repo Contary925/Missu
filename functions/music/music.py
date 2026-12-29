@@ -77,7 +77,7 @@ async def _handle_play_search(client, message, options):
         )
         if not songs:
             return
-    elif query.casefold() == "np":
+    elif query.strip() == "np":
         songs = [queue.current_song]
         if songs == [None]:
             return await message.channel.send("❌ Nothing is currently playing!")
@@ -117,36 +117,22 @@ async def play(client, message, content, pushing=False, pinning=False):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
 
-    # Parse shared options once, independently of the selected route.
-    tokens = content.split()
-    query_tokens = []
-    shuffle = False
-    select = False
+    # Preserve the legacy option grammar while parsing it in one place.
+    shuffle = content.casefold().endswith("-s")
+    if shuffle:
+        content = content[:-2].strip()
+
+    select = "-select" in content.casefold()
     select_limit = 5
-
-    index = 0
-    while index < len(tokens):
-        token = tokens[index]
-        normalized_token = token.casefold()
-
-        if normalized_token == "-s":
-            shuffle = True
-            index += 1
-            continue
-
-        if normalized_token == "-select":
-            select = True
-            index += 1
-            if index < len(tokens) and tokens[index].isdigit():
-                select_limit = max(1, min(10, int(tokens[index])))
-                index += 1
-            continue
-
-        query_tokens.append(token)
-        index += 1
+    if select:
+        query_lower, raw_select_limit = content.casefold().split("-select", maxsplit=1)
+        content = content[:len(query_lower)].strip()
+        raw_select_limit = raw_select_limit.strip()
+        if raw_select_limit.isdigit():
+            select_limit = max(1, min(10, int(raw_select_limit)))
 
     options = {
-        "query": " ".join(query_tokens),
+        "query": content,
         "shuffle": shuffle,
         "select": select,
         "select_limit": select_limit,
@@ -154,13 +140,14 @@ async def play(client, message, content, pushing=False, pinning=False):
         "pinning": pinning,
     }
 
-    query = options["query"].strip()
-    route_token = query.casefold().split(maxsplit=1)[0] if query else ""
-
-    if route_token in {"all", "everything"}:
+    if content == "favlist":
+        route = "favlist"
+    elif content == "recommendations":
+        route = "recommendations"
+    elif content == "random":
+        route = "random"
+    elif content.strip().casefold().startswith("everything") or content.strip().startswith("all"):
         route = "everything"
-    elif query.casefold() in HANDLERS:
-        route = query.casefold()
     else:
         route = "search"
 
