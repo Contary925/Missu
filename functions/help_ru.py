@@ -1,15 +1,9 @@
 
-import functions.call_function
-
+functions/help_ru.py
 
 
 async def help_ru(client, message, content):
-    new_content = "help_ru_" + content.strip().lower()
-    called = await functions.call_function.call_function(
-        client, message, new_content
-    )
-
-    if not called:
+    if True:
         text = """# Привет! Я **Missu**, личный Discord-бот Kissu на discord.py.
 Используй префикс **uwu** или **уву**.
 
