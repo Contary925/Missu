@@ -288,11 +288,9 @@ def resolve_command(content: str) -> tuple[str | None, str]:
         alias_key = candidate if candidate in function_alias else candidate.replace(" ", "_")
         alias_target = function_alias.get(alias_key)
         if alias_target and tail:
-            expanded = _resolve_registry_key(_normalize_command(f"{alias_target} {tail}"))
-            if expanded is not None:
-                expanded_words = list(re.finditer(r"\\S+", f"{alias_target} {tail}"))
-                matched_end = expanded_words[-1].end() if expanded_words else 0
-                return expanded, ""
+            expanded_command, expanded_tail = resolve_command(f"{alias_target} {tail}")
+            if expanded_command is not None and expanded_command != _resolve_registry_key(alias_target):
+                return expanded_command, expanded_tail
 
         command = _resolve_registry_key(candidate)
         if command is not None:
