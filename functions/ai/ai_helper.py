@@ -97,7 +97,7 @@ async def request_with_file_tools(
     messages,
     timeout,
     attempts,
-    max_tool_rounds=3,
+    max_tool_rounds=5,
 ):
     """Request a model and process its project-file tool calls."""
     tools = [READ_PROJECT_FILE_TOOL]
