@@ -149,8 +149,9 @@ async def request_with_file_tools(
                     result = "Error: invalid tool arguments."
 
             print(
-                f"[AI Help] {model}: read_project_file "
-                f"({tool_call.function.name})"
+                f"[AI Help] {model}: "
+                f"read_project_file({path!r}) "
+                f"-> {len(result)} chars"
             )
 
             messages.append({
