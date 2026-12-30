@@ -159,6 +159,15 @@ async def make_ai_call(client, message, content, mode="normal"):
                 ),
                 timeout=settings["timeout"],
             )
+            usage = response.usage
+
+            if usage:
+                usage_data = usage.model_dump(mode="json")
+
+                print(
+                    f"[AI] Deep Mode usage: "
+                    f"{usage_data}"
+                )
 
         except Exception as exc:
             print(f"[AI] Deep Mode error: {exc}")
