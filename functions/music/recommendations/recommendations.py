@@ -5,9 +5,16 @@ import random
 import re
 from ytmusicapi import YTMusic
 import asyncio
-yt = YTMusic()
+import requests
+import functools
+session = requests.Session()
+session.request = functools.partial(session.request, timeout=5)
+yt = YTMusic(requests_session=session)
 from urllib.parse import urlparse, parse_qs
-import discord
+import time
+
+MAX_ATTEMPTS = 3
+RETRY_DELAY = 0.5
 
 RECOMMENDATIONS_COUNT = 20
 SEED_BATCH_SIZE = 5
@@ -186,17 +193,25 @@ def get_radio_recommendations(seed_urls):
         if not match:
             continue
         video_id = match.group(1)
-        try:
-            radio = yt.get_watch_playlist(
-                videoId=video_id,
-                limit=50,
-                radio=True,
-            )
-            tracks = radio.get("tracks", [])
-            recommendations.extend(tracks)
-            print(f"Radio {video_id}: {len(tracks)} tracks")
-        except Exception as exc:
-            print(f"Radio {video_id} failed: {type(exc).__name__}: {exc}")
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            try:
+                radio = yt.get_watch_playlist(
+                    videoId=video_id,
+                    limit=50,
+                    radio=True,
+                )
+                tracks = radio.get("tracks", [])
+                recommendations.extend(tracks)
+                print(f"Radio {video_id}: {len(tracks)} tracks")
+                break
+            except Exception as exc:
+                print(
+                    f"Radio {video_id}, attempt "
+                    f"{attempt}/{MAX_ATTEMPTS} failed: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+                if attempt < MAX_ATTEMPTS:
+                    time.sleep(RETRY_DELAY)
     return recommendations
 
 def select_recommendations(recommendations, all_song_rating_records, seed_urls=None, count=20):
