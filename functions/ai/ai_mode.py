@@ -80,7 +80,23 @@ async def ai_deep(client, message, content):
     await make_ai_call(client, message, content, mode="deep")
 
 async def ai_help(client, message, content):
-    await make_ai_call(client, message, content, mode="help")
+    if not content.strip():
+        raw = message.content.casefold()
+
+        if (
+            raw.startswith("уву")
+            or " помощь" in raw
+            or " ии" in raw
+        ):
+            from functions.help_ru import help_ru
+            return await help_ru(client, message, "")
+
+        from functions.help import help
+        return await help(client, message, "")
+
+    return await make_ai_call(
+        client, message, content, mode="help"
+    )
 
 async def ai_mode(client, message, content):
     COMMANDS = {
