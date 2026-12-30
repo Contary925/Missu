@@ -16,6 +16,8 @@ openrouter_client = OpenAI(
     api_key=openrouter_api_key,
 )
 
+from functions.ai.prompts import SUMMARIZATION_PROMPT
+
 MAX_HISTORY_TOKENS = 12_000
 TARGET_HISTORY_TOKENS = 7_000
 RECENT_HISTORY_TOKENS = 4_500
@@ -32,55 +34,6 @@ LOCAL_FALLBACK_MARKER = (
     "could not produce a safe compact summary. The original messages "
     "are not included in this compressed history.]"
 )
-
-SUMMARIZATION_PROMPT = """
-You are a conversation-history summarizer.
-
-Your task is to create a concise, factual summary of the conversation
-for use as context by another AI assistant.
-
-The summary must preserve useful knowledge from the conversation,
-NOT reproduce the process by which the conversation happened.
-
-PRIORITIZE:
-- Confirmed facts, names, dates, numbers and URLs.
-- User preferences, requirements and constraints.
-- Technical details, code-related decisions and configurations.
-- Conclusions and answers that were actually established.
-- Decisions already made and their reasoning.
-- Completed tasks and unresolved questions.
-- Corrections made by the user to previous inaccurate answers.
-
-STRICTLY EXCLUDE:
-- Internal reasoning, chain-of-thought and self-talk.
-- Statements about the assistant's internal search process.
-- Search queries and lists of tool calls.
-- Raw JSON tool arguments and tool invocation payloads.
-- Intermediate attempts, failed searches and repetitive actions.
-- Generic conversational filler and apologies.
-- Unverified claims presented as established facts.
-
-IMPORTANT:
-- Preserve the actual subject and purpose of the discussion.
-- Summarize findings, not the steps taken to obtain them.
-- If a question was not answered reliably, explicitly mark it as unresolved.
-- If the assistant gave incorrect information and the user corrected it,
-  preserve the correction.
-- Never turn a sequence of searches into a list of search queries.
-- Do not invent conclusions that were never established.
-- Distinguish confirmed facts from assumptions.
-- Preserve exact technical identifiers and values where relevant.
-- Be concise, but retain information needed to continue the conversation
-  naturally.
-
-OUTPUT FORMAT:
-Write a coherent, structured summary in natural language.
-Use short paragraphs or bullet points where appropriate.
-Do not include tool calls, JSON payloads or internal commentary.
-
-Return only the summary.
-""".strip()
-
 
 def estimate_message_tokens(message: dict) -> int:
     """Conservative character-based token estimate."""
