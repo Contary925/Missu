@@ -28,12 +28,21 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 - Maintain personal favourites and playlists; share playlists with configurable visibility.
 - Retrieve track links and lyrics.
 - Generate personalized recommendations using saved music and song feedback.
+- Play a random selection of tracks from the user's saved music collection.
 
 ### Personalized recommendations
 
-Use `uwu play recommendations` to generate a queue of up to **10 recommended tracks**.
+Use `uwu play recommendations` to generate a queue of up to **20 recommended tracks**.
 
-Missu uses the user's saved music collection as seed material, retrieves related tracks through YouTube Music radio recommendations (`ytmusicapi`), and ranks/selects candidates using the user's song ratings. Seed tracks and tracks explicitly disliked by the user are excluded from the recommendation results.
+Missu uses the user's saved music collection as seed material, retrieves related tracks through YouTube Music radio recommendations (`ytmusicapi`), and selects suitable candidates using the user's song ratings.
+
+The recommendation process:
+1. Selects seed tracks using weighted random sampling based on user ratings.
+2. Retrieves related tracks through YouTube Music Radio.
+3. Removes duplicates, seed tracks, already saved tracks and strongly disliked tracks.
+4. Selects up to 20 suitable recommendations for the queue.
+
+If the initial seed selection does not produce enough results, Missu can use additional seeds as a fallback. When recommendations are requested from explicitly selected playlists, the fallback behavior is restricted.
 
 Feedback influences future recommendations:
 
@@ -47,6 +56,17 @@ Feedback influences future recommendations:
 | `dislike` | -100 |
 
 Automatic track completion does not apply a manual-skip penalty. Tracks with a rating below -50 are excluded from recommendation candidates.
+
+### Random playback
+
+Use `uwu play random` to add up to **20 randomly selected tracks** from your saved music collection to the queue.
+
+Unlike ordinary uniform random selection, this command takes user ratings into account:
+- Higher-rated tracks have a greater probability of being selected.
+- Lower-rated tracks are less likely to appear.
+- Each track can be selected only once in a single batch.
+
+Random selection uses weighted sampling without replacement. It does not require YouTube Music radio recommendations.
 
 ### Custom emoji aliases and webhook rendering
 
@@ -84,14 +104,57 @@ The bot needs the relevant channel permissions, including **Manage Messages** an
 
 ### AI integration
 
-- AI conversations through OpenRouter.
-- Multiple model configurations.
-- A separate deep AI mode with web-search capabilities.
-- Automatic conversation-history compression when the estimated history exceeds its configured limit.
-- History summarization tries the primary `openai/gpt-oss-120b` model first and then the free `google/gemma-4-26b-a4b-it:free` fallback.
-- If both summarizers are unavailable, a local fallback keeps recent context and inserts an explicit omission marker instead of leaving the AI command blocked. This last-resort compression is lossy: older messages are removed from the active dialogue, and the marker makes that omission explicit.
+Missu provides two AI modes powered by OpenRouter.
 
-The free Gemma endpoint can be rate-limited or temporarily unavailable. The fallback is best-effort, not a service-availability guarantee.
+**Normal AI**
+
+- General conversation, explanations, programming assistance, calculations and brainstorming.
+- Supports image attachments for image analysis and visual questions.
+- Uses a configurable chain of models with automatic fallback when a model is unavailable.
+- Retries requests after temporary API failures and rate limits.
+
+**Deep AI**
+
+- A separate research-oriented mode with web-search capabilities.
+- Intended for current information, technical research, source verification and questions requiring external references.
+- Uses a dedicated model configuration and search tools.
+
+**Dialogue management**
+
+AI conversations are stored separately for each user.
+
+Available commands:
+
+| Command | Description |
+|---|---|
+| `uwu ai [question]` | Send a message to Normal AI |
+| `uwu ai ask [question]` | Same as above |
+| `uwu deepseek [question]` | Send a request to Deep AI |
+| `uwu ai clear` | Clear the selected dialogue |
+| `uwu ai view` | View dialogue history |
+| `uwu ai browse` | List available dialogues |
+| `uwu ai switch [name]` | Select or create a dialogue |
+
+**Conversation history**
+
+- Dialogues persist between bot restarts.
+- Each user has an independently selected dialogue.
+- Long histories are automatically compressed when their estimated size exceeds the configured limit.
+- Compression attempts to summarize older messages while preserving recent context.
+- The summarization process uses a primary model and a fallback model.
+- If both summarization attempts fail, a local fallback retains recent messages and explicitly marks omitted historical context.
+- History viewing supports pagination and opens on the newest page.
+
+The configured history limits are approximately 12,000 tokens before compression and 7,000 tokens as the target size afterward. Token counts are estimates.
+
+**Important**
+
+- Image analysis is available in Normal AI; it is handled separately from text-only requests.
+- Deep AI can use external web search, but search results may be incomplete or unavailable.
+- AI-generated responses may contain errors. Verify important information independently.
+- Automatic history compression can lose older details, especially when the local fallback is used.
+
+Long AI responses are automatically split into multiple Discord messages.
 
 ### Private storage
 
@@ -312,7 +375,7 @@ Path of Steel player saves are stored in PrivateStore, not in a separate plainte
 
 ## Project structure
 
-The following is a high-level overview; some directories contain additional modules and data files.
+The following is a high-level overview of the project structure.
 
 ```text
 Missu/
@@ -322,21 +385,43 @@ Missu/
 ├── auto_git_push.py
 ├── pyproject.toml
 ├── uv.lock
-├── .python-version
-├── .gitignore
 │
 ├── classes/
 │   ├── gif.py
+│   ├── guild.py
 │   ├── queue.py
 │   └── user.py
 │
 ├── functions/
-│   ├── ai_mode.py
-│   ├── history_manage.py
+│   ├── ai/
+│   │   ├── ai_mode.py
+│   │   ├── backup.py
+│   │   ├── history_manage.py
+│   │   └── prompts.py
+│   │
+│   ├── emojis/
+│   │   ├── emojis.py
+│   │   └── webhooks.py
+│   │
+│   ├── music/
+│   │   ├── music.py
+│   │   ├── playlists.py
+│   │   ├── find_lyrics.py
+│   │   ├── get_link.py
+│   │   ├── get_stream_url.py
+│   │   ├── get_youtube_info.py
+│   │   ├── select_youtube_song.py
+│   │   ├── server_voice_settings.py
+│   │   ├── watchdog.py
+│   │   └── recommendations/
+│   │       ├── recommendations.py
+│   │       └── fallback.py
+│   │
 │   ├── alias.py
 │   ├── call_function.py
 │   ├── check_confirmation.py
 │   ├── check_owner.py
+│   ├── cutword.py
 │   ├── full_command_alias.py
 │   ├── gamba.py
 │   ├── gifs.py
@@ -346,26 +431,13 @@ Missu/
 │   ├── on_msg.py
 │   ├── perms.py
 │   ├── ping.py
+│   ├── press_F.py
 │   ├── react.py
 │   ├── reboot.py
 │   ├── reply.py
-│   ├── shutdown.py
-│   ├── emojis/
-│   │   ├── emojis.py
-│   │   └── webhooks.py
-│   └── music/
-│       ├── music.py
-│       ├── playlists.py
-│       ├── recommendations.py
-│       ├── find_lyrics.py
-│       ├── get_link.py
-│       ├── get_stream_url.py
-│       ├── get_youtube_info.py
-│       ├── select_youtube_song.py
-│       └── watchdog.py
+│   └── shutdown.py
 │
 ├── private_store/
-│   ├── __init__.py
 │   ├── manager.py
 │   ├── autosave.py
 │   ├── crypto.py
@@ -377,14 +449,13 @@ Missu/
 ├── shared/
 │   ├── intents.py
 │   ├── gifs.json
+│   ├── ID.py
 │   ├── reactions.json
-│   ├── responses.json
-│   └── ID.py                 # Local owner configuration
+│   └── responses.json
 │
 └── PoS/
     ├── README.md
     ├── pos.py
-    ├── test.py
     └── src/
         ├── NPC/
         ├── add/
@@ -395,6 +466,12 @@ Missu/
         ├── stats/
         └── game modules
 ```
+
+`functions/ai/` contains AI request handling, dialogue history management, prompts and backup functionality.
+
+`functions/music/` contains playback, playlists, audio retrieval, voice connection recovery and recommendation logic.
+
+`functions/call_function.py` contains the central command registry and dispatcher.
 
 ---
 
