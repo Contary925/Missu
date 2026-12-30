@@ -140,11 +140,13 @@ Join a voice channel before using music commands. New songs are queued if playba
 **Playback**
 - `play [source]` — play a YouTube search, video or playlist.
 - `play [source] -s` — shuffle results.
-- `play [prompt] -select [count]` — choose from search results (1–10, default 5).
+- `play [prompt] -select [1–10]` — choose from search results (default 5).
 - `play np` — queue the current song.
 - `play favlist` / `play all` — play saved songs.
 - `play all -[playlist]` — exclude a playlist.
-- `pause`, `resume`, `skip` (`next`), `stop`.
+- `play random` — play up to 20 random songs from your collection.
+- `play recommendations` — get personalized recommendations.
+- `pause`, `resume`, `skip` (`next`), `stop`, `restart`.
 - `repeat [count]` — repeat the current song (default: 1).
 
 **Queue**
@@ -157,15 +159,22 @@ Join a voice channel before using music commands. New songs are queued if playba
 **Pinned songs**
 - `pin [index|last|source]` — pin queued songs or add new pinned songs.
 - `unpin [index|last]` — remove a pin.
-Pinned songs have priority over regular songs, including when new tracks are added or the queue is shuffled. The current song cannot be pinned.
+Pinned songs have priority over regular songs. The current song cannot be pinned.
+
+**Ratings**
+- `like` / `dislike` — rate the current song.
+- `skip` also affects its rating.
+
+**Server settings (administrators)**
+- `silent` — toggle silent mode.
+- `volume [0.0–2.0]` — set playback volume.
 
 **Other**
 - `link` — get the current song's link.
 - `np` — show the current song and its YouTube link.
-- `favlist` — manage favourite songs.
-- `playlist` — manage playlists.
+- `favlist` / `playlist` — manage your collections.
 
-See `uwu help favlist` and `uwu help playlists` for details."""
+See `uwu help favlist`, `uwu help playlists` and `uwu help recommendations` for details."""
     await message.channel.send(text)
 
 
@@ -449,35 +458,35 @@ The bot needs Manage Messages and Manage Webhooks permissions. Static and animat
 async def help_recommendations(message):
     text = """# Personalized music recommendations
 
-Missu recommends music based on your saved songs, playlists and rating history.
+Missu discovers music based on your saved songs, playlists and rating history.
 
 **Get recommendations**
-- `uwu play recommendations` — generate recommendations and add them to the queue.
+- `uwu play recommendations` — use your entire collection.
+- `uwu play recommendations [playlist1], [playlist2]` — use selected playlists or `favlist` as seeds.
+
+Up to 20 suitable tracks are added to the queue.
 
 **How it works**
-1. Missu collects songs from your favlist and playlists.
-2. Up to 10 seed tracks are selected using weighted random sampling based on their ratings.
-3. YouTube Music Radio is queried for the selected tracks.
-4. Duplicates, songs already in your collection and strongly disliked tracks are excluded.
-5. Up to 20 suitable results are added to the queue.
+1. Songs from your collection are selected as seeds using weighted random sampling based on ratings.
+2. YouTube Music Radio is queried in batches.
+3. Duplicates, songs already in your collection and strongly disliked tracks are excluded.
+4. If fewer than 20 results are found, you can keep them or complete the list using fallback recommendations. You can choose the genres.
 
-A reserve seed group is used if the primary group does not return enough results.
+Fallback recommendations are not offered when specific playlists are supplied.
 
 **Tune your preferences**
 
 Rate the currently playing song:
 - `uwu like` — increase its rating by 20.
-- `uwu dislike` — decrease its rating by 100.
+- `uwu dislike` — decrease by 100.
 - `uwu skip` — decrease by 10 for a saved song or 30 for an unsaved song.
 
 Other rating changes:
 - Adding a song to the queue: +1.
 - Starting playback: +10.
+- Restarting a song: +5.
 
 Ratings accumulate. Songs with a rating below -50 are excluded from recommendations.
 
-**Notes**
-- Higher-rated songs are more likely to become recommendation seeds.
-- Recommendations are based on your own music collections.
-- Results depend on YouTube Music availability."""
+Higher-rated songs are more likely to be selected as seeds. Results depend on YouTube Music availability."""
     await message.channel.send(text)
