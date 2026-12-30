@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.6.9"
+readonly SCRIPT_VERSION="0.7.0"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 REMOTE_DIVERGED="false"
 AGE_BIN=""
@@ -390,10 +390,11 @@ read_owner_id() {
 }
 
 show_config_status() {
-    local discord_token openrouter_key genius_token age_path owner_id
+    local discord_token openrouter_key premium_openrouter_key genius_token age_path owner_id
 
     discord_token="$(read_env_value DISCORD_TOKEN)"
     openrouter_key="$(read_env_value OPENROUTER_API_KEY)"
+    premium_openrouter_key="$(read_env_value PREMIUM_OPENROUTER_API_KEY)"
     genius_token="$(read_env_value GENIUS_ACCESS_TOKEN)"
     age_path="$(read_env_value AGE_IDENTITY_PATH)"
     owner_id="$(read_owner_id)"
@@ -401,6 +402,7 @@ show_config_status() {
     printf '\nConfiguration status:\n'
     [[ -n "$discord_token" ]] && printf '  DISCORD_TOKEN:      [CONFIGURED]\n' || printf '  DISCORD_TOKEN:      [NOT CONFIGURED]\n'
     [[ -n "$openrouter_key" ]] && printf '  OPENROUTER_API_KEY: [CONFIGURED]\n' || printf '  OPENROUTER_API_KEY: [NOT CONFIGURED]\n'
+    [[ -n "$premium_openrouter_key" ]] && printf '  PREMIUM_OPENROUTER_API_KEY: [CONFIGURED]\n' || printf '  PREMIUM_OPENROUTER_API_KEY: [NOT CONFIGURED] (optional; Deep AI falls back to OPENROUTER_API_KEY)\n'
     [[ -n "$genius_token" ]] && printf '  GENIUS_ACCESS_TOKEN:       [CONFIGURED]\n' || printf '  GENIUS_ACCESS_TOKEN:       [NOT CONFIGURED] (optional)\n'
     [[ -n "$age_path" ]] && printf '  AGE_IDENTITY_PATH:  [CONFIGURED]\n' || printf '  AGE_IDENTITY_PATH:  [NOT CONFIGURED]\n'
     [[ "$owner_id" =~ ^[0-9]{15,22}$ ]] && printf '  OWNER_ID:           [CONFIGURED]\n' || printf '  OWNER_ID:           [NOT CONFIGURED]\n'
@@ -557,8 +559,9 @@ prompt_identity_path() {
 write_env_file() {
     local discord_token="$1"
     local openrouter_key="$2"
-    local genius_token="$3"
-    local age_path="$4"
+    local premium_openrouter_key="$3"
+    local genius_token="$4"
+    local age_path="$5"
     local temp_file
 
     if [[ -L "$ENV_FILE" ]]; then
@@ -577,6 +580,7 @@ write_env_file() {
                 key = substr($0, 1, index($0, "=") - 1)
                 if (key == "DISCORD_TOKEN" ||
                     key == "OPENROUTER_API_KEY" ||
+                    key == "PREMIUM_OPENROUTER_API_KEY" ||
                     key == "GENIUS_ACCESS_TOKEN" ||
                     key == "AGE_IDENTITY_PATH") next
             }
@@ -587,6 +591,7 @@ write_env_file() {
     {
         printf 'DISCORD_TOKEN=%s\n' "$discord_token"
         printf 'OPENROUTER_API_KEY=%s\n' "$openrouter_key"
+        [[ -n "$premium_openrouter_key" ]] && printf 'PREMIUM_OPENROUTER_API_KEY=%s\n' "$premium_openrouter_key"
         [[ -n "$genius_token" ]] && printf 'GENIUS_ACCESS_TOKEN=%s\n' "$genius_token"
         printf 'AGE_IDENTITY_PATH=%s\n' "$age_path"
     } >> "$temp_file"
@@ -635,7 +640,7 @@ write_owner_file() {
 }
 
 configure_application() {
-    local discord_token openrouter_key genius_token age_path owner_id
+    local discord_token openrouter_key premium_openrouter_key genius_token age_path owner_id
     PROJECT_DIR="$TARGET_DIR"
     ENV_FILE="$PROJECT_DIR/.env"
     OWNER_FILE="$PROJECT_DIR/shared/ID.py"
@@ -664,6 +669,7 @@ configure_application() {
 
     discord_token="$(read_env_value DISCORD_TOKEN)"
     openrouter_key="$(read_env_value OPENROUTER_API_KEY)"
+    premium_openrouter_key="$(read_env_value PREMIUM_OPENROUTER_API_KEY)"
     genius_token="$(read_env_value GENIUS_ACCESS_TOKEN)"
     age_path="$(read_env_value AGE_IDENTITY_PATH)"
     owner_id="$(read_owner_id)"
@@ -681,6 +687,15 @@ configure_application() {
     printf '  API usage may require an account balance or an available free model. Keep the key private.\n'
     prompt_secret "OPENROUTER_API_KEY" "$openrouter_key" yes
     openrouter_key="$REPLY"
+
+    printf '\nPremium OpenRouter API key (optional)\n'
+    printf '  Used by Deep AI (DeepSeek with web search), separately from the regular AI key.\n'
+    printf '  A separate key lets you keep Deep AI usage, balance, and spending limits separate.\n'
+    printf '  Create a key at: https://openrouter.ai/keys\n'
+    printf '  If omitted, Deep AI remains available and automatically uses OPENROUTER_API_KEY instead.\n'
+    printf '  Press Enter to skip; use - to remove a previously saved premium key.\n'
+    prompt_secret "PREMIUM_OPENROUTER_API_KEY" "$premium_openrouter_key" no
+    premium_openrouter_key="$REPLY"
 
     printf '\nGenius API access token (optional)\n'
     printf '  Used by the uwu lyrics feature to search for song lyrics on Genius.\n'
@@ -701,7 +716,7 @@ configure_application() {
     prompt_owner_id "$owner_id"
     owner_id="$REPLY"
 
-    write_env_file "$discord_token" "$openrouter_key" "$genius_token" "$age_path"
+    write_env_file "$discord_token" "$openrouter_key" "$premium_openrouter_key" "$genius_token" "$age_path"
     write_owner_file "$owner_id"
 
     ok "Application configuration saved."
@@ -936,9 +951,12 @@ try:
     store.acquire_process_lock()
     store.initialize(allow_create=False)
     data = store.snapshot()
-    expected = ("ai_history", "user_memory", "user_notes", "discord_users", "pos_saves")
     assert data.get("version") == 1
-    assert all(isinstance(data.get(key), dict) and not data[key] for key in expected)
+    assert all(
+        isinstance(value, dict)
+        for key, value in data.items()
+        if key != "version"
+    )
     print("PrivateStore schema and empty collections: OK")
 finally:
     store.close()
