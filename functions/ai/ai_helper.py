@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 WHITELIST = [
     # Main project documentation: overview of Missu's features,
     # supported commands, installation, configuration and user-facing behavior.
@@ -38,3 +41,102 @@ WHITELIST = [
     "functions/music/recommendations/recommendations.py",
 ]
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+READ_PROJECT_FILE_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "read_project_file",
+        "description": (
+            "Read a project file. Only exact paths from the provided "
+            "whitelist are allowed. Use this tool to inspect Missu source code."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "enum": WHITELIST,
+                    "description": "Exact repository-relative file path.",
+                },
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
+def read_project_file(path: str) -> str:
+    """Read a file if its exact path is present in WHITELIST."""
+    if not isinstance(path, str) or path not in WHITELIST:
+        return "Access denied: path is not in the whitelist."
+
+    try:
+        file_path = (PROJECT_ROOT / path).resolve(strict=True)
+        file_path.relative_to(PROJECT_ROOT)
+
+        if not file_path.is_file():
+            return f"Read failed: '{path}' is not a regular file."
+
+        return file_path.read_text(encoding="utf-8")
+
+    except ValueError:
+        return f"Access denied: '{path}' resolves outside the project directory."
+    except FileNotFoundError:
+        return f"Read failed: whitelisted file '{path}' does not exist."
+    except (OSError, UnicodeError) as exc:
+        return f"Read failed: {type(exc).__name__}: {exc}"
+
+async def request_with_file_tools(
+    request_model,
+    client,
+    model,
+    messages,
+    timeout,
+    attempts,
+    max_tool_rounds=3,
+):
+    """Request a model and process its project-file tool calls."""
+    tools = [READ_PROJECT_FILE_TOOL]
+
+    for _ in range(max_tool_rounds + 1):
+        response = await request_model(
+            client,
+            model,
+            messages,
+            timeout,
+            attempts,
+            tools=tools,
+        )
+
+        if response is None or not response.choices:
+            return None
+
+        assistant_message = response.choices[0].message
+        tool_calls = assistant_message.tool_calls
+
+        if not tool_calls:
+            return response
+
+        messages.append(
+            assistant_message.model_dump(exclude_none=True)
+        )
+
+        for tool_call in tool_calls:
+            if tool_call.function.name != "read_project_file":
+                result = "Error: unknown tool."
+            else:
+                try:
+                    arguments = json.loads(tool_call.function.arguments)
+                    result = read_project_file(arguments.get("path"))
+                except (json.JSONDecodeError, AttributeError, TypeError):
+                    result = "Error: invalid tool arguments."
+
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tool_call.id,
+                "content": result,
+            })
+
+    return None

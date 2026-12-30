@@ -4,7 +4,8 @@ import asyncio
 from classes.user import User
 import discord
 from functions.ai.history_manage import check_dialogue_history, summarize_dialogue_history
-from functions.ai.prompts import system_prompt, normal_system_prompt, deep_system_prompt
+from functions.ai.prompts import system_prompt, normal_system_prompt, deep_system_prompt, ai_help_system_prompt
+from functions.ai.ai_helper import request_with_file_tools
 import mimetypes
 import random
 
@@ -73,7 +74,13 @@ ai_settings_deep = {
 }
 
 async def ai_deep(client, message, content):
+    if content.casefold() == "help" or content.casefold().startswith("help "):
+        args = content[4:].strip()
+        return await ai_help(client, message, args)
     await make_ai_call(client, message, content, mode="deep")
+
+async def ai_help(client, message, content):
+    await make_ai_call(client, message, content, mode="help")
 
 async def ai_mode(client, message, content):
     COMMANDS = {
@@ -82,6 +89,7 @@ async def ai_mode(client, message, content):
         "view": view,
         "switch": switch,
         "browse": browse,
+        "help": ai_help,
     }
     for command in COMMANDS:
         if content.casefold() == command or content.casefold().startswith(command + " "):
@@ -163,6 +171,31 @@ async def make_ai_call(client, message, content, mode="normal"):
 
         except Exception as exc:
             print(f"[AI] Deep Mode error: {exc}")
+
+    elif mode == "help":
+        for model in AI_MODELS:
+            print(f"[AI Help] Trying model: {model}")
+            messages = [
+                {
+                    "role": "system",
+                    "content": ai_help_system_prompt,
+                },
+                {
+                    "role": "user",
+                    "content": content,
+                },
+            ]
+            response = await request_with_file_tools(
+                request_model,
+                openrouter_client,
+                model,
+                messages,
+                ai_settings_normal["timeout"],
+                NORMAL_RETRIES,
+            )
+
+            if response is not None:
+                break
 
     elif images:
         # Vision requests are handled exclusively by Particle.
@@ -502,7 +535,7 @@ def build_user_content(content, images):
     return parts
 
 
-async def request_model(client, model, messages, timeout, attempts):
+async def request_model(client, model, messages, timeout, attempts, tools=None):
     """Request one model with controlled retries."""
     # Disable SDK-level retries: all retries are managed here.
     task = client.with_options(max_retries=0).chat.completions.create
@@ -514,6 +547,7 @@ async def request_model(client, model, messages, timeout, attempts):
                     task,
                     model=model,
                     messages=messages,
+                    **({"tools": tools} if tools else {}),
                 ),
                 timeout=timeout,
             )
@@ -521,9 +555,9 @@ async def request_model(client, model, messages, timeout, attempts):
             if not response.choices:
                 raise ValueError("Model returned no choices.")
 
-            answer = response.choices[0].message.content
+            rmsg = response.choices[0].message
 
-            if not answer:
+            if not rmsg.content and not rmsg.tool_calls:
                 raise ValueError("Model returned empty content.")
 
             return response
