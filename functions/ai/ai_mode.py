@@ -90,6 +90,7 @@ async def ai_mode(client, message, content):
         "switch": switch,
         "browse": browse,
         "help": ai_help,
+        "помощь": ai_help,
     }
     for command in COMMANDS:
         if content.casefold() == command or content.casefold().startswith(command + " "):
