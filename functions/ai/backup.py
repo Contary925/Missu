@@ -169,6 +169,22 @@ async def make_ai_call(client, message, content, mode="normal"):
                     f"{usage_data}"
                 )
 
+            message = response.choices[0].message
+
+            if message.tool_calls:
+                for tool_call in message.tool_calls:
+                    print(
+                        f"[AI] Tool call: "
+                        f"{tool_call.function.name} "
+                        f"{tool_call.function.arguments}"
+                    )
+
+            if response.choices[0].finish_reason:
+                print(
+                    f"[AI] Finish reason: "
+                    f"{response.choices[0].finish_reason}"
+                )
+
         except Exception as exc:
             print(f"[AI] Deep Mode error: {exc}")
 

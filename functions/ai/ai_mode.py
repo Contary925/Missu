@@ -169,10 +169,10 @@ async def make_ai_call(client, message, content, mode="normal"):
                     f"{usage_data}"
                 )
 
-            message = response.choices[0].message
+            msg = response.choices[0].message
 
-            if message.tool_calls:
-                for tool_call in message.tool_calls:
+            if msg.tool_calls:
+                for tool_call in msg.tool_calls:
                     print(
                         f"[AI] Tool call: "
                         f"{tool_call.function.name} "
