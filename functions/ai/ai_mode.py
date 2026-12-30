@@ -300,8 +300,19 @@ async def send_long_message(channel, text, limit=1900):
             split_at = text.rfind("\n", 0, limit)
             if split_at == -1:
                 split_at = limit
+
+            # Do not split inside a Markdown code fence.
+            fence_start = text.rfind("```", max(0, split_at - 2), split_at + 1)
+            if fence_start != -1 and fence_start < split_at < fence_start + 3:
+                split_at = fence_start
+
+            # Avoid an empty chunk if the fence starts at position 0.
+            if split_at == 0:
+                split_at = limit
+
             chunk = text[:split_at]
             text = text[split_at:].lstrip("\n")
+
         await channel.send(chunk)
 
 
