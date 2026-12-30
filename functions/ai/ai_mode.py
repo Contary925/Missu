@@ -67,7 +67,7 @@ ai_settings_deep = {
                 }
             ],
         },
-    "timeout": 180,
+    "timeout": 300,
     "system_prompt": deep_system_prompt,
 }
 
@@ -526,7 +526,12 @@ async def request_model(client, model, messages, timeout, attempts):
                 raise ValueError("Model returned empty content.")
 
             return response
-
+        except TimeoutError:
+            print(
+                f"[AI] {model}: timed out after "
+                f"{timeout}s. Skipping this model."
+            )
+            return None
         except Exception as exc:
             retryable = is_retryable_error(exc)
 
