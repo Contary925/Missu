@@ -99,92 +99,30 @@ async def ai_mode(client, message, content):
     return await make_ai_call(client, message, content)
     #return await message.channel.send("Invalid syntax. Usage: uwu ai ask/clear/view/switch/browse.")
 
+
 async def make_ai_call(client, message, content, mode="normal"):
     waiting_msg = await message.channel.send(
         "Awaiting response from the model...\n"
         "Note: please check important information."
     )
 
-    user = User(message.author.id)
-    dialogue_name = user.selected_ai_dialogue
-
-    images = get_image_attachments(message)
-
-    # Keep history textual; image URLs are temporary.
-    history_content = content
-
-    if images:
-        image_note = (
-            f"[User attached {len(images)} image(s).]"
-        )
-        history_content = (
-            f"{content}\n{image_note}".strip()
-        )
-
-    history, healthy = await history_size_check(
-        message,
-        user,
-        dialogue_name,
-        history_content,
-    )
-
-    if not healthy:
-        await waiting_msg.delete()
-        return
-
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                system_prompt.strip()
-                + "\n\n"
-                + (
-                    deep_system_prompt
-                    if mode == "deep"
-                    else normal_system_prompt
-                ).strip()
-            ),
-        },
-        *history,
-        {
-            "role": "user",
-            "content": build_user_content(content, images),
-        },
-    ]
-
     response = None
 
-    if mode == "deep":
-        # Preserve the existing Deep Mode routing.
-        settings = ai_settings_deep
+    if mode == "help":
+        messages = [
+            {
+                "role": "system",
+                "content": ai_help_system_prompt,
+            },
+            {
+                "role": "user",
+                "content": content,
+            },
+        ]
 
-        try:
-            response = await asyncio.wait_for(
-                asyncio.to_thread(
-                    settings["task"],
-                    model=settings["model"],
-                    extra_body=settings["extra_body"],
-                    messages=messages,
-                ),
-                timeout=settings["timeout"],
-            )
-
-        except Exception as exc:
-            print(f"[AI] Deep Mode error: {exc}")
-
-    elif mode == "help":
         for model in AI_MODELS:
             print(f"[AI Help] Trying model: {model}")
-            messages = [
-                {
-                    "role": "system",
-                    "content": ai_help_system_prompt,
-                },
-                {
-                    "role": "user",
-                    "content": content,
-                },
-            ]
+
             response = await request_with_file_tools(
                 request_model,
                 openrouter_client,
@@ -197,31 +135,97 @@ async def make_ai_call(client, message, content, mode="normal"):
             if response is not None:
                 break
 
-    elif images:
-        # Vision requests are handled exclusively by Particle.
-        response = await request_model(
-            openrouter_client,
-            VISION_MODEL,
-            messages,
-            ai_settings_normal["timeout"],
-            VISION_RETRIES + 1,
-        )
-
     else:
-        # Text-only fallback chain.
-        for model in AI_MODELS:
-            print(f"[AI] Trying model: {model}")
+        user = User(message.author.id)
+        dialogue_name = user.selected_ai_dialogue
 
-            response = await request_model(
-                openrouter_client,
-                model,
-                messages,
-                ai_settings_normal["timeout"],
-                NORMAL_RETRIES,
+        images = get_image_attachments(message)
+
+        # Keep history textual; image URLs are temporary.
+        history_content = content
+
+        if images:
+            image_note = (
+                f"[User attached {len(images)} image(s).]"
+            )
+            history_content = (
+                f"{content}\n{image_note}".strip()
             )
 
-            if response is not None:
-                break
+        history, healthy = await history_size_check(
+            message,
+            user,
+            dialogue_name,
+            history_content,
+        )
+
+        if not healthy:
+            await waiting_msg.delete()
+            return
+
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    system_prompt.strip()
+                    + "\n\n"
+                    + (
+                        deep_system_prompt
+                        if mode == "deep"
+                        else normal_system_prompt
+                    ).strip()
+                ),
+            },
+            *history,
+            {
+                "role": "user",
+                "content": build_user_content(content, images),
+            },
+        ]
+
+        if mode == "deep":
+            # Preserve the existing Deep Mode routing.
+            settings = ai_settings_deep
+
+            try:
+                response = await asyncio.wait_for(
+                    asyncio.to_thread(
+                        settings["task"],
+                        model=settings["model"],
+                        extra_body=settings["extra_body"],
+                        messages=messages,
+                    ),
+                    timeout=settings["timeout"],
+                )
+
+            except Exception as exc:
+                print(f"[AI] Deep Mode error: {exc}")
+
+        elif images:
+            # Vision requests are handled exclusively by Particle.
+            response = await request_model(
+                openrouter_client,
+                VISION_MODEL,
+                messages,
+                ai_settings_normal["timeout"],
+                VISION_RETRIES + 1,
+            )
+
+        else:
+            # Text-only fallback chain.
+            for model in AI_MODELS:
+                print(f"[AI] Trying model: {model}")
+
+                response = await request_model(
+                    openrouter_client,
+                    model,
+                    messages,
+                    ai_settings_normal["timeout"],
+                    NORMAL_RETRIES,
+                )
+
+                if response is not None:
+                    break
 
     if response is None or not response.choices:
         await waiting_msg.delete()
@@ -239,22 +243,23 @@ async def make_ai_call(client, message, content, mode="normal"):
             "Please try again later."
         )
 
-    # Save only successful exchanges.
-    user.add_message_to_ai_dialogue(
-        dialogue_name,
-        {
-            "role": "user",
-            "content": history_content,
-        },
-    )
+    # Save only successful exchanges from regular AI modes.
+    if mode != "help":
+        user.add_message_to_ai_dialogue(
+            dialogue_name,
+            {
+                "role": "user",
+                "content": history_content,
+            },
+        )
 
-    user.add_message_to_ai_dialogue(
-        dialogue_name,
-        {
-            "role": "assistant",
-            "content": answer,
-        },
-    )
+        user.add_message_to_ai_dialogue(
+            dialogue_name,
+            {
+                "role": "assistant",
+                "content": answer,
+            },
+        )
 
     full_response = (
         f"Response from **{response.model}**:\n\n{answer}"
@@ -262,6 +267,7 @@ async def make_ai_call(client, message, content, mode="normal"):
 
     await send_long_message(message.channel, full_response)
     await waiting_msg.delete()
+
 
 async def clear(client, message, args):
     user = User(message.author.id)

@@ -1,3 +1,4 @@
+
 import json
 from pathlib import Path
 
@@ -48,8 +49,8 @@ READ_PROJECT_FILE_TOOL = {
     "function": {
         "name": "read_project_file",
         "description": (
-            "Read a project file. Only exact paths from the provided "
-            "whitelist are allowed. Use this tool to inspect Missu source code."
+            "Read the complete contents of one whitelisted Missu project file. "
+            "The path must exactly match one of the allowed paths."
         ),
         "parameters": {
             "type": "object",
@@ -88,6 +89,7 @@ def read_project_file(path: str) -> str:
     except (OSError, UnicodeError) as exc:
         return f"Read failed: {type(exc).__name__}: {exc}"
 
+
 async def request_with_file_tools(
     request_model,
     client,
@@ -100,7 +102,7 @@ async def request_with_file_tools(
     """Request a model and process its project-file tool calls."""
     tools = [READ_PROJECT_FILE_TOOL]
 
-    for _ in range(max_tool_rounds + 1):
+    for tool_round in range(max_tool_rounds + 1):
         response = await request_model(
             client,
             model,
@@ -119,6 +121,13 @@ async def request_with_file_tools(
         if not tool_calls:
             return response
 
+        if tool_round >= max_tool_rounds:
+            print(
+                f"[AI Help] {model}: maximum tool rounds "
+                f"({max_tool_rounds}) exceeded."
+            )
+            return None
+
         messages.append(
             assistant_message.model_dump(exclude_none=True)
         )
@@ -129,9 +138,20 @@ async def request_with_file_tools(
             else:
                 try:
                     arguments = json.loads(tool_call.function.arguments)
-                    result = read_project_file(arguments.get("path"))
-                except (json.JSONDecodeError, AttributeError, TypeError):
+
+                    if not isinstance(arguments, dict):
+                        result = "Error: invalid tool arguments."
+                    else:
+                        path = arguments.get("path")
+                        result = read_project_file(path)
+
+                except (json.JSONDecodeError, TypeError):
                     result = "Error: invalid tool arguments."
+
+            print(
+                f"[AI Help] {model}: read_project_file "
+                f"({tool_call.function.name})"
+            )
 
             messages.append({
                 "role": "tool",
