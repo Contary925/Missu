@@ -45,7 +45,7 @@ RETRY_DELAY_MIN = 5
 RETRY_DELAY_MAX = 10
 
 ai_settings_normal = {
-    "timeout": 120,
+    "timeout": 300,
     "system_prompt": normal_system_prompt,
 }
 
