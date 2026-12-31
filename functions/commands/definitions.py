@@ -852,6 +852,22 @@ COMMAND_METADATA = {
             CommandOption(name="items", description="Comma-separated items or choices."),
         ),
     },
+    "pos": {
+        "description": "Play Path of Steel, an interactive text RPG.",
+        "defer": True,
+        "slash_enabled": True,
+        "slash_path": ("pos",),
+        "options": (
+            CommandOption(
+                name="action",
+                description="Choose whether to start the game or edit game data.",
+                choices=(
+                    CommandChoice("Start or continue game", "play"),
+                    CommandChoice("Add game data (bot owner only)", "add"),
+                ),
+            ),
+        ),
+    },
     "silent": {
         "description": "Toggle silent music playback mode.",
         "slash_enabled": True,
