@@ -790,6 +790,25 @@ COMMAND_METADATA = {
             ),
         ),
     },
+    "sticker": {
+        "description": "Manage personal or server emoji aliases.",
+        "slash_enabled": True,
+        "slash_path": ("sticker",),
+        "options": (
+            CommandOption(
+                name="action",
+                description="Emoji action to perform.",
+                choices=(
+                    CommandChoice("Add", "add"),
+                    CommandChoice("Remove", "remove"),
+                    CommandChoice("Show", "show"),
+                ),
+                required=True,
+            ),
+            CommandOption(name="value", description="Custom emoji to add or alias to remove."),
+            CommandOption(name="server_wide", description="Apply the action to server-wide aliases.", option_type="boolean"),
+        ),
+    },
     "choose": {
         "description": "Choose randomly from items or manage your choice lists.",
         "slash_enabled": True,
