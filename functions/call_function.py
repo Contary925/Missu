@@ -30,7 +30,7 @@ from functions.gamba import choose
 from functions.full_command_alias import full_command_alias
 from functions.emojis.emojis import emoji
 from PoS.pos import pos
-from functions.commands import CommandRegistry, LegacyInteractionMessage
+from functions.commands import CommandRegistry, InteractionResponseAdapter, LegacyInteractionMessage
 from functions.commands.definitions import COMMAND_METADATA
 
 
@@ -570,9 +570,14 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     message_content = f"{command} {content}".strip()
     attachment = (options or {}).get("image")
     attachments = (attachment,) if attachment is not None else ()
+    response_adapter = InteractionResponseAdapter(
+        interaction,
+        edit_deferred_response=silent_music,
+    )
     message = LegacyInteractionMessage(
         interaction,
         content=message_content,
+        response=response_adapter,
         attachments=attachments,
     )
     handler_parameters = inspect.signature(definition.handler).parameters
@@ -582,30 +587,20 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
         if name in handler_parameters
     }
 
-    if silent_music:
-        try:
-            return await dispatch_command(
-                client or interaction.client,
-                message,
-                command,
-                content,
-                handler_options=handler_options,
-            )
-        finally:
-            # Silent mode applies only to music commands. Remove their private
-            # interaction acknowledgement after the handler has completed.
-            try:
-                await interaction.delete_original_response()
-            except Exception:
-                pass
-
-    return await dispatch_command(
+    result = await dispatch_command(
         client or interaction.client,
         message,
         command,
         content,
         handler_options=handler_options,
     )
+
+    if silent_music and response_adapter.edit_deferred_response:
+        # Some silent music handlers intentionally send no channel message.
+        # Replace the deferred "thinking" state with a persistent private ack.
+        await interaction.edit_original_response(content="Command completed.")
+
+    return result
 
 
 async def call_function(client, message, content):
