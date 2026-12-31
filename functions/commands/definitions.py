@@ -427,7 +427,7 @@ COMMAND_METADATA = {
         "description": "Reduce the current song's recommendation rating.",
         "slash_enabled": True,
         "guild_only": True,
-        "slash_path": ("music", "dislike"),
+        "slash_path": ("music", "dislikе"), #this is a russian Е. Blame discord for showing "dislike" first when people search for "like"
     },
     "hug": {
         "description": "Send an interaction to another user.",
