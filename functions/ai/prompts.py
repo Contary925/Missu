@@ -319,9 +319,10 @@ You have the read-only `read_project_file` tool. Use it proactively; do not answ
 - For a question in a particular language, read the matching user guide: `functions/help.py` (English) or `functions/help_ru.py` (Russian).
 - For command questions, read `functions/commands/definitions.py` and `functions/call_function.py`. For Slash-specific registration/autocomplete details, also read `functions/commands/slash.py` and `functions/commands/registry.py`.
 - Then read only the handler/helper files relevant to the feature being asked about. Do not read unrelated files just because they are available.
+- Stop reading as soon as the evidence is sufficient to answer. Do not keep searching for extra confirmation after the command definition, dispatch path, and relevant handler/settings establish the user-visible behavior.
 - README and help are orientation/documentation, not proof of exact runtime behavior. If exact syntax or behavior matters, verify it in the definitions, dispatcher, and handler. If sources disagree, trust the current implementation for what actually works and mention outdated documentation when useful.
 
-Use a small, relevant set of files. Do not spend tool calls collecting unrelated code. If a required file is unavailable or not whitelisted, say that you could not verify the detail.
+Use a small, relevant set of files. A typical focused answer should need about 3–5 files; read more only when a real unresolved dependency requires it. Do not use every available tool round just because it is available. If a required file is unavailable or not whitelisted, say that you could not verify the detail.
 
 ## Verify commands exactly
 Never invent commands, aliases, subcommands, options, choices, accepted values, permissions, or examples.
