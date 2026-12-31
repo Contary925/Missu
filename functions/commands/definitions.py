@@ -289,6 +289,99 @@ COMMAND_METADATA = {
         "slash_enabled": True,
         "slash_path": ("reply", "list-all"),
     },
+    "shuffle": {
+        "description": "Shuffle the current music queue.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "shuffle"),
+    },
+    "push": {
+        "description": "Move a queued song to play next or add a song by search.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "defer": True,
+        "slash_path": ("music", "push"),
+        "options": (
+            CommandOption(name="target", description="Queue position, 'last', or a song search.", required=True),
+        ),
+    },
+    "playnum": {
+        "description": "Play a song from the queue by its position.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "play-number"),
+        "options": (
+            CommandOption(name="index", description="Queue position.", option_type="integer", min_value=1, required=True),
+        ),
+    },
+    "favlist": {
+        "description": "View and manage your favourite songs.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "favlist"),
+        "options": (
+            CommandOption(name="action", description="Action to perform.", choices=(
+                CommandChoice("View", "view"),
+                CommandChoice("Clear", "clear"),
+            )),
+        ),
+    },
+    "repeat": {
+        "description": "Repeat the currently playing song.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "repeat"),
+        "options": (
+            CommandOption(name="count", description="Number of additional repeats (1-10).", option_type="integer", min_value=1, max_value=10),
+        ),
+    },
+    "play favlist": {
+        "description": "Play songs from your favourite list.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "defer": True,
+        "slash_path": ("music", "play-favlist"),
+        "options": (
+            CommandOption(name="shuffle", description="Shuffle the favourite songs."),
+        ),
+    },
+    "pin": {
+        "description": "Pin a queued song so it stays in the queue.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "defer": True,
+        "slash_path": ("music", "pin"),
+        "options": (
+            CommandOption(name="target", description="Queue position, 'last', or a song search.", required=True),
+        ),
+    },
+    "unpin": {
+        "description": "Remove the pin from a queued song.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "unpin"),
+        "options": (
+            CommandOption(name="index", description="Queue position or 'last'.", required=True),
+        ),
+    },
+    "restart": {
+        "description": "Replay the currently playing song.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "restart"),
+    },
+    "like": {
+        "description": "Increase the current song's recommendation rating.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "like"),
+    },
+    "dislike": {
+        "description": "Reduce the current song's recommendation rating.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "dislike"),
+    },
     "choose": {
         "description": "Choose randomly from items or manage your choice lists.",
         "slash_enabled": True,
