@@ -221,6 +221,64 @@ COMMAND_METADATA = {
             ),
         ),
     },
+    "react add": {
+        "description": "Add an automatic reaction for matching messages.",
+        "slash_enabled": True,
+        "slash_path": ("react", "add"),
+        "options": (
+            CommandOption(name="text", description="Text that triggers the reaction.", required=True),
+            CommandOption(name="emoji", description="Emoji to react with.", required=True),
+            CommandOption(name="global", description="Apply the reaction to all users (administrator only)."),
+        ),
+    },
+    "react remove": {
+        "description": "Remove an automatic reaction.",
+        "slash_enabled": True,
+        "slash_path": ("react", "remove"),
+        "options": (
+            CommandOption(name="text", description="Text whose reaction should be removed.", required=True),
+            CommandOption(name="global", description="Remove a global reaction (administrator only)."),
+        ),
+    },
+    "react list": {
+        "description": "Show your automatic reactions.",
+        "slash_enabled": True,
+        "slash_path": ("react", "list"),
+    },
+    "react listall": {
+        "description": "Show global automatic reactions.",
+        "slash_enabled": True,
+        "slash_path": ("react", "list-all"),
+    },
+    "reply add": {
+        "description": "Add an automatic reply for matching messages.",
+        "slash_enabled": True,
+        "slash_path": ("reply", "add"),
+        "options": (
+            CommandOption(name="text", description="Text that triggers the reply.", required=True),
+            CommandOption(name="response", description="Reply text.", required=True),
+            CommandOption(name="global", description="Apply the reply to all users (administrator only)."),
+        ),
+    },
+    "reply remove": {
+        "description": "Remove an automatic reply.",
+        "slash_enabled": True,
+        "slash_path": ("reply", "remove"),
+        "options": (
+            CommandOption(name="text", description="Text whose reply should be removed.", required=True),
+            CommandOption(name="global", description="Remove a global reply (administrator only)."),
+        ),
+    },
+    "reply list": {
+        "description": "Show your automatic replies.",
+        "slash_enabled": True,
+        "slash_path": ("reply", "list"),
+    },
+    "reply listall": {
+        "description": "Show global automatic replies.",
+        "slash_enabled": True,
+        "slash_path": ("reply", "list-all"),
+    },
     "silent": {
         "description": "Toggle silent music playback mode.",
         "guild_only": True,
