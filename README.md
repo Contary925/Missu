@@ -106,9 +106,9 @@ The bot needs the relevant channel permissions, including **Manage Messages** an
 
 Missu also exposes frequently used features through Discord Slash Commands. Use Discord's `/` command picker; options and subcommands are shown by Discord.
 
-- `/play` — search for music or choose a source such as `random`, `recommendations` or `everything`. Optional settings include shuffle, pushing, pinning and search-result selection.
+- `/play` — search for a song/video/URL or choose a supported source such as `random`, `recommendations` or `everything`. Optional settings include shuffle, pushing, pinning and search-result selection. This command does not accept an assumed `playlist:name` source syntax.
 - `/playfav` — play your favourite songs, with optional shuffle, push and pin settings.
-- `/playlist` — create, manage, browse and play playlists through its action option.
+- `/playlist` — create, manage, browse and play playlists through its action option. To play a named playlist, choose the `Play` action and provide its name; use `Play multiple` for several playlists.
 - `/ai chat` — use Normal AI and manage dialogues.
 - `/ai help` — ask the Missu AI Help assistant about bot commands and features.
 - `/deepseek` — use Deep AI research mode.
