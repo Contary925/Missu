@@ -43,6 +43,16 @@ COMMAND_METADATA = {
                 option_type="boolean",
             ),
             CommandOption(
+                name="pushing",
+                description="Add selected songs to the queue for play-next.",
+                option_type="boolean",
+            ),
+            CommandOption(
+                name="pinning",
+                description="Pin selected songs in the queue.",
+                option_type="boolean",
+            ),
+            CommandOption(
                 name="select",
                 description="Choose a result from search results.",
                 option_type="boolean",
@@ -347,7 +357,9 @@ COMMAND_METADATA = {
         "defer": True,
         "slash_path": ("music", "play-favlist"),
         "options": (
-            CommandOption(name="shuffle", description="Shuffle the favourite songs."),
+            CommandOption(name="shuffle", description="Shuffle the favourite songs.", option_type="boolean"),
+            CommandOption(name="pushing", description="Add favourite songs to play next.", option_type="boolean"),
+            CommandOption(name="pinning", description="Pin favourite songs in the queue.", option_type="boolean"),
         ),
     },
     "pin": {
