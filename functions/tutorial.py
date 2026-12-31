@@ -285,13 +285,14 @@ EXERCISES = {
         "Write a command to ask Missu AI: What is a Python decorator?",
         "Full command",
         "Prefix syntax: `uwu ai What is a Python decorator?`. "
-        "Slash syntax: `/ai chat prompt:What is a Python decorator?`. "
-        "Include the prompt after the command.",
+        "Slash syntax: `/ai chat action:ask query:What is a Python decorator?`. "
+        "The Slash command needs action `ask` and the prompt in `query`.",
     ),
     "pos": (
         "Write the command to open Path of Steel",
         "Full command",
-        "Use `uwu pos` or `/pos`. The command takes no text argument.",
+        "Use `uwu pos` or `/pos action:play`. The Slash command requires "
+        "the Start or continue game action (`play`).",
     ),
 }
 
@@ -337,7 +338,7 @@ def validate_exercise(kind: str, value: str) -> bool:
     if kind == "ai":
         return bool(
             re.fullmatch(r"uwu ai .{2,}", value)
-            or re.fullmatch(r"/ai chat prompt:.{2,}", value)
+            or re.fullmatch(r"/ai chat action:ask query:.{2,}", value)
         )
     if kind == "pos":
         return value in {"uwu pos", "/pos"}
