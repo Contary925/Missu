@@ -522,6 +522,209 @@ COMMAND_METADATA = {
             CommandOption(name="shuffle", option_type="boolean", description="Shuffle the default playlist."),
         ),
     },
+    "shutdown": {
+        "description": "Shut down the Missu bot (bot owner only).",
+        "slash_enabled": True,
+        "defer": True,
+        "slash_path": ("admin", "shutdown"),
+    },
+    "gitpush": {
+        "description": "Save and synchronize Missu data with GitHub (bot owner only).",
+        "slash_enabled": True,
+        "defer": True,
+        "slash_path": ("admin", "git-sync"),
+    },
+    "reboot": {
+        "description": "Restart Missu (administrator only).",
+        "slash_enabled": True,
+        "defer": True,
+        "slash_path": ("admin", "reboot"),
+    },
+    "perms": {
+        "description": "Show permission-management usage (bot owner only).",
+        "slash_enabled": True,
+        "slash_path": ("permissions", "help"),
+    },
+    "alias": {
+        "description": "Show personal alias command usage.",
+        "slash_enabled": True,
+        "slash_path": ("alias", "help"),
+    },
+    "gif": {
+        "description": "Show GIF management command usage.",
+        "slash_enabled": True,
+        "slash_path": ("gif", "help"),
+    },
+    "react": {
+        "description": "Show automatic reaction command usage.",
+        "slash_enabled": True,
+        "slash_path": ("react", "help"),
+    },
+    "reply": {
+        "description": "Show automatic reply command usage.",
+        "slash_enabled": True,
+        "slash_path": ("reply", "help"),
+    },
+    "help": {
+        "description": "Show Missu's command overview.",
+        "slash_enabled": True,
+        "slash_path": ("help", "overview"),
+    },
+    "help alias": {
+        "description": "Explain personal aliases.",
+        "slash_enabled": True,
+        "slash_path": ("help", "alias"),
+    },
+    "help interactions": {
+        "description": "Explain user interaction commands.",
+        "slash_enabled": True,
+        "slash_path": ("help", "interactions"),
+    },
+    "help gifs": {
+        "description": "Explain GIF management.",
+        "slash_enabled": True,
+        "slash_path": ("help", "gifs"),
+    },
+    "help react": {
+        "description": "Explain automatic reactions.",
+        "slash_enabled": True,
+        "slash_path": ("help", "reactions"),
+    },
+    "help reply": {
+        "description": "Explain automatic replies.",
+        "slash_enabled": True,
+        "slash_path": ("help", "replies"),
+    },
+    "help music": {
+        "description": "Explain music commands.",
+        "slash_enabled": True,
+        "slash_path": ("help", "music"),
+    },
+    "help favlist": {
+        "description": "Explain favourite-list commands.",
+        "slash_enabled": True,
+        "slash_path": ("help", "favlist"),
+    },
+    "help playlists": {
+        "description": "Explain playlist commands.",
+        "slash_enabled": True,
+        "slash_path": ("help", "playlists"),
+    },
+    "help lyrics": {
+        "description": "Explain lyrics search.",
+        "slash_enabled": True,
+        "slash_path": ("help", "lyrics"),
+    },
+    "help ai": {
+        "description": "Explain AI assistant commands.",
+        "slash_enabled": True,
+        "slash_path": ("help", "ai"),
+    },
+    "help misc": {
+        "description": "Explain miscellaneous commands.",
+        "slash_enabled": True,
+        "slash_path": ("help", "misc"),
+    },
+    "help admin": {
+        "description": "Explain administration commands.",
+        "slash_enabled": True,
+        "slash_path": ("help", "admin"),
+    },
+    "help commandalias": {
+        "description": "Explain full-command aliases.",
+        "slash_enabled": True,
+        "slash_path": ("help", "command-alias"),
+    },
+    "help emoji": {
+        "description": "Explain custom emoji aliases.",
+        "slash_enabled": True,
+        "slash_path": ("help", "emoji"),
+    },
+    "help recommendations": {
+        "description": "Explain personalized music recommendations.",
+        "slash_enabled": True,
+        "slash_path": ("help", "recommendations"),
+    },
+    "help ru": {
+        "description": "Показать обзор возможностей Missu на русском языке.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "overview"),
+    },
+    "help ru музыка": {
+        "description": "Справка по музыкальным командам.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "music"),
+    },
+    "help ru фавлист": {
+        "description": "Справка по избранным песням.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "favlist"),
+    },
+    "help ru плейлисты": {
+        "description": "Справка по плейлистам.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "playlists"),
+    },
+    "help ru текст": {
+        "description": "Справка по поиску текстов песен.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "lyrics"),
+    },
+    "help ru ии": {
+        "description": "Справка по ИИ-командам.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "ai"),
+    },
+    "help ru реакции": {
+        "description": "Справка по автоматическим реакциям.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "reactions"),
+    },
+    "help ru ответы": {
+        "description": "Справка по автоматическим ответам.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "replies"),
+    },
+    "help ru разное": {
+        "description": "Справка по прочим командам.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "misc"),
+    },
+    "help ru админ": {
+        "description": "Справка по административным командам.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "admin"),
+    },
+    "help ru алиасы": {
+        "description": "Справка по личным алиасам.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "aliases"),
+    },
+    "help ru взаимодействия": {
+        "description": "Справка по командам взаимодействия.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "interactions"),
+    },
+    "help ru гиф": {
+        "description": "Справка по GIF.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "gifs"),
+    },
+    "help ru командные алиасы": {
+        "description": "Справка по алиасам команд.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "command-alias"),
+    },
+    "help ru стики": {
+        "description": "Справка по emoji.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "emoji"),
+    },
+    "help ru рекомендации": {
+        "description": "Справка по музыкальным рекомендациям.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "recommendations"),
+    },
     "ai": {
         "description": "Chat with Missu's AI assistant and manage dialogues.",
         "slash_enabled": True,
