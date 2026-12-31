@@ -338,6 +338,13 @@ def build_legacy_content(command, options):
 
     if command == "favlist":
         action = str(options.get("action") or "view")
+        query = str(options.get("query") or "").strip()
+        user = options.get("user")
+        if action in {"add", "remove"}:
+            return f"{action} {query}".strip()
+        if action == "browse":
+            user_id = getattr(user, "id", user)
+            return f"browse <@{user_id}>" if user_id is not None else "browse"
         return "" if action == "view" else action
 
     if command == "repeat":
