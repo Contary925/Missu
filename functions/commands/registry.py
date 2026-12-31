@@ -18,10 +18,11 @@ class CommandDefinition:
 
 
 class CommandRegistry:
-    """Stores command definitions under normalized command names."""
+    """Stores command definitions and resolves command aliases."""
 
     def __init__(self) -> None:
         self._commands: dict[str, CommandDefinition] = {}
+        self._aliases: dict[str, str] = {}
 
     @staticmethod
     def normalize(name: str) -> str:
@@ -31,15 +32,39 @@ class CommandRegistry:
         name = self.normalize(definition.name)
         if not name:
             raise ValueError("Command name cannot be empty")
-        if name in self._commands:
+        if name in self._commands or name in self._aliases:
             raise ValueError(f"Command already registered: {name}")
+
         self._commands[name] = definition
+        for alias in definition.aliases:
+            self.register_alias(alias, name)
+
+    def register_alias(self, alias: str, target: str) -> None:
+        alias_name = self.normalize(alias)
+        target_name = self.normalize(target)
+        if not alias_name:
+            raise ValueError("Command alias cannot be empty")
+        if target_name not in self._commands:
+            raise ValueError(f"Alias target is not registered: {target_name}")
+        if alias_name in self._commands or alias_name in self._aliases:
+            raise ValueError(f"Command alias already registered: {alias_name}")
+        self._aliases[alias_name] = target_name
+
+    def resolve_name(self, name: str) -> str | None:
+        normalized = self.normalize(name)
+        target = self._aliases.get(normalized, normalized)
+        return target if target in self._commands else None
+
+    def resolve(self, name: str) -> CommandDefinition | None:
+        resolved_name = self.resolve_name(name)
+        return self._commands.get(resolved_name) if resolved_name else None
 
     def get(self, name: str) -> CommandDefinition | None:
+        """Get a definition by its canonical name, without alias expansion."""
         return self._commands.get(self.normalize(name))
 
     def __contains__(self, name: str) -> bool:
-        return self.get(name) is not None
+        return self.resolve(name) is not None
 
     def __iter__(self):
         return iter(self._commands.values())
@@ -51,8 +76,11 @@ class CommandRegistry:
     def from_mapping(
         cls,
         commands: Mapping[str, Callable[..., Any]],
+        aliases: Mapping[str, str] | None = None,
     ) -> "CommandRegistry":
         registry = cls()
         for name, handler in commands.items():
             registry.register(CommandDefinition(name=name, handler=handler))
+        for alias, target in (aliases or {}).items():
+            registry.register_alias(alias, target)
         return registry
