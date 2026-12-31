@@ -159,6 +159,68 @@ COMMAND_METADATA = {
             ),
         ),
     },
+    "gif add": {
+        "description": "Add a GIF for an interaction type.",
+        "slash_enabled": True,
+        "slash_path": ("gif", "add"),
+        "options": (
+            CommandOption(
+                name="type",
+                description="Interaction type.",
+                choices=(
+                    CommandChoice("Hug", "hug"),
+                    CommandChoice("Pat", "pat"),
+                    CommandChoice("Kiss", "kiss"),
+                    CommandChoice("Bite", "bite"),
+                    CommandChoice("Lick", "lick"),
+                    CommandChoice("Bonk", "bonk"),
+                ),
+                required=True,
+            ),
+            CommandOption(name="url", description="GIF URL.", required=True),
+        ),
+    },
+    "gif remove": {
+        "description": "Remove a GIF by its list index.",
+        "slash_enabled": True,
+        "slash_path": ("gif", "remove"),
+        "options": (
+            CommandOption(
+                name="type",
+                description="Interaction type.",
+                choices=(
+                    CommandChoice("Hug", "hug"),
+                    CommandChoice("Pat", "pat"),
+                    CommandChoice("Kiss", "kiss"),
+                    CommandChoice("Bite", "bite"),
+                    CommandChoice("Lick", "lick"),
+                    CommandChoice("Bonk", "bonk"),
+                ),
+                required=True,
+            ),
+            CommandOption(name="index", description="GIF index from the list.", option_type="integer", min_value=1, required=True),
+        ),
+    },
+    "gif list": {
+        "description": "List GIFs for an interaction type.",
+        "slash_enabled": True,
+        "slash_path": ("gif", "list"),
+        "options": (
+            CommandOption(
+                name="type",
+                description="Interaction type.",
+                choices=(
+                    CommandChoice("Hug", "hug"),
+                    CommandChoice("Pat", "pat"),
+                    CommandChoice("Kiss", "kiss"),
+                    CommandChoice("Bite", "bite"),
+                    CommandChoice("Lick", "lick"),
+                    CommandChoice("Bonk", "bonk"),
+                ),
+                required=True,
+            ),
+        ),
+    },
     "silent": {
         "description": "Toggle silent music playback mode.",
         "guild_only": True,
