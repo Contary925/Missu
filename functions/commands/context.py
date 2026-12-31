@@ -159,6 +159,7 @@ class LegacyInteractionMessage:
         interaction: Any,
         content: str = "",
         response: InteractionResponseAdapter | None = None,
+        attachments: tuple[Any, ...] | None = None,
     ) -> None:
         self._interaction = interaction
         self._response = response or InteractionResponseAdapter(interaction)
@@ -166,7 +167,11 @@ class LegacyInteractionMessage:
         self.guild = interaction.guild
         self.channel = InteractionChannelProxy(interaction, self._response)
         self.content = content
-        self.attachments = tuple(getattr(interaction, "attachments", ()))
+        self.attachments = (
+            tuple(attachments)
+            if attachments is not None
+            else tuple(getattr(interaction, "attachments", ()))
+        )
         self.created_at = interaction.created_at
         self.id = interaction.id
         self.is_interaction = True
