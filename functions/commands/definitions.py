@@ -36,6 +36,7 @@ COMMAND_METADATA = {
                 description="Tutorial section to open.",
                 required=True,
                 choices=(
+                    CommandChoice("General overview", "general"),
                     CommandChoice("Music", "music"),
                     CommandChoice("Playlists", "playlists"),
                     CommandChoice("Favourite songs", "favlist"),
