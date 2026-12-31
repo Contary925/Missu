@@ -1,6 +1,40 @@
 import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
+import functions.call_function as call_function
 from functions.call_function import build_legacy_content
+from functions.commands import CommandDefinition
+
+
+class FakeInteractionResponse:
+    def __init__(self):
+        self.done = False
+        self.sent = []
+        self.deferred = []
+
+    async def send_message(self, content=None, **kwargs):
+        self.sent.append((content, kwargs))
+        self.done = True
+
+    async def defer(self, **kwargs):
+        self.deferred.append(kwargs)
+        self.done = True
+
+
+class FakeInteraction:
+    def __init__(self, guild=True, permissions=None, attachment=None):
+        self.client = object()
+        self.user = SimpleNamespace(
+            id=123,
+            guild_permissions=SimpleNamespace(**(permissions or {})),
+        )
+        self.guild = object() if guild else None
+        self.channel = object()
+        self.created_at = object()
+        self.id = 456
+        self.response = FakeInteractionResponse()
+        self.attachment = attachment
 
 
 class SlashOptionTranslationTests(unittest.TestCase):
@@ -46,6 +80,108 @@ class SlashOptionTranslationTests(unittest.TestCase):
 
     def test_commands_without_arguments_receive_empty_content(self):
         self.assertEqual(build_legacy_content("skip", {}), "")
+
+
+class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_dispatch_passes_typed_options_and_legacy_content(self):
+        handler = AsyncMock()
+        definition = CommandDefinition(name="play", handler=handler)
+        interaction = FakeInteraction()
+
+        with patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition):
+            result = await call_function.dispatch_interaction(
+                interaction,
+                "play",
+                options={
+                    "query": "test song",
+                    "shuffle": True,
+                    "unknown_option": "ignored",
+                },
+            )
+
+        self.assertEqual(result, 1)
+        handler.assert_awaited_once()
+        kwargs = handler.await_args.kwargs
+        self.assertEqual(kwargs["content"], "test song")
+        self.assertTrue(kwargs["shuffle"])
+        self.assertNotIn("unknown_option", kwargs)
+        self.assertTrue(kwargs["message"].is_interaction)
+        self.assertEqual(kwargs["message"].content, "play test song")
+
+    async def test_dispatch_defers_before_calling_handler(self):
+        handler = AsyncMock()
+        definition = CommandDefinition(name="slow", handler=handler, defer=True)
+        interaction = FakeInteraction()
+
+        with patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition):
+            result = await call_function.dispatch_interaction(interaction, "slow")
+
+        self.assertEqual(result, 1)
+        self.assertEqual(interaction.response.deferred, [{"thinking": True}])
+        handler.assert_awaited_once()
+
+    async def test_dispatch_rejects_guild_only_command_outside_server(self):
+        handler = AsyncMock()
+        definition = CommandDefinition(
+            name="server-only", handler=handler, guild_only=True
+        )
+        interaction = FakeInteraction(guild=False)
+
+        with patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition):
+            result = await call_function.dispatch_interaction(interaction, "server-only")
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            interaction.response.sent,
+            [("Command only available in servers!", {"ephemeral": True})],
+        )
+        handler.assert_not_awaited()
+
+    async def test_dispatch_rejects_missing_permissions(self):
+        handler = AsyncMock()
+        definition = CommandDefinition(
+            name="admin", handler=handler, required_permissions=("manage_guild",)
+        )
+        interaction = FakeInteraction(permissions={"manage_guild": False})
+
+        with patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition):
+            result = await call_function.dispatch_interaction(interaction, "admin")
+
+        self.assertEqual(result, 0)
+        self.assertEqual(
+            interaction.response.sent,
+            [(
+                "You need the Manage Server permission to change server settings.",
+                {"ephemeral": True},
+            )],
+        )
+        handler.assert_not_awaited()
+
+    async def test_dispatch_exposes_attachment_through_message_interface(self):
+        attachment = SimpleNamespace(filename="image.png", content_type="image/png")
+        handler = AsyncMock()
+        definition = CommandDefinition(name="ai", handler=handler)
+        interaction = FakeInteraction(attachment=attachment)
+
+        with patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition):
+            result = await call_function.dispatch_interaction(
+                interaction, "ai", options={"image": attachment}
+            )
+
+        self.assertEqual(result, 1)
+        message = handler.await_args.kwargs["message"]
+        self.assertEqual(message.attachments, (attachment,))
+
+    async def test_handler_exception_is_not_silently_swallowed(self):
+        handler = AsyncMock(side_effect=RuntimeError("handler failed"))
+        definition = CommandDefinition(name="broken", handler=handler)
+        interaction = FakeInteraction()
+
+        with patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition):
+            with self.assertRaisesRegex(RuntimeError, "handler failed"):
+                await call_function.dispatch_interaction(interaction, "broken")
+
+        handler.assert_awaited_once()
 
 
 if __name__ == "__main__":
