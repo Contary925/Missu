@@ -548,8 +548,9 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
             )
             return 0
 
-    if definition.defer:
-        await interaction.response.defer(thinking=True)
+    # A Slash interaction must be acknowledged even when silent music mode
+    # intentionally suppresses the command's normal channel confirmation.
+    await interaction.response.defer(thinking=True, ephemeral=True)
 
     message_content = f"{command} {content}".strip()
     attachment = (options or {}).get("image")
@@ -566,13 +567,21 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
         if name in handler_parameters
     }
 
-    return await dispatch_command(
-        client or interaction.client,
-        message,
-        command,
-        content,
-        handler_options=handler_options,
-    )
+    try:
+        return await dispatch_command(
+            client or interaction.client,
+            message,
+            command,
+            content,
+            handler_options=handler_options,
+        )
+    finally:
+        # The ephemeral deferred response is only an acknowledgement. Remove it
+        # after the handler finishes; any actual handler followups remain intact.
+        try:
+            await interaction.delete_original_response()
+        except Exception:
+            pass
 
 
 async def call_function(client, message, content):
