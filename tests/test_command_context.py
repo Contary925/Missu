@@ -88,16 +88,22 @@ class CommandContextTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(context.source, "prefix")
         self.assertIs(context.author, message.author)
         self.assertTrue(context.is_guild_context)
+        self.assertEqual(context.options, {})
 
         result = await context.send("hello", delete_after=3)
 
         self.assertEqual(result, ("hello", {"delete_after": 3}))
         self.assertEqual(message.channel.sent, [result])
+        await context.response.delete()
+        self.assertTrue(message.deleted)
 
     async def test_context_from_interaction_sends_initial_response(self):
         interaction = FakeInteraction()
-        context = ExecutionContext.from_interaction(interaction)
+        context = ExecutionContext.from_interaction(
+            interaction, options={"query": "test song"}
+        )
 
+        self.assertEqual(context.options, {"query": "test song"})
         result = await context.send("hello", ephemeral=True)
 
         self.assertIs(result, interaction.original)
