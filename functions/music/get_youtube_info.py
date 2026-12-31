@@ -59,6 +59,8 @@ async def get_youtube_info(query: str):
                 "url": entry.get("url"),
                 "webpage_url": webpage_url,
                 "title": entry.get("title", "Unknown"),
+                "duration": entry.get("duration"),
+                "thumbnail": entry.get("thumbnail"),
             })
         return songs
 
@@ -79,6 +81,8 @@ async def get_youtube_info(query: str):
         "url": stream_url,
         "webpage_url": info.get("webpage_url"),
         "title": info.get("title", "Unknown"),
+        "duration": info.get("duration"),
+        "thumbnail": info.get("thumbnail"),
     }]
 
 async def search_youtube_multiple(query: str, limit: int = 5):
@@ -115,5 +119,6 @@ async def search_youtube_multiple(query: str, limit: int = 5):
             "webpage_url": webpage_url,
             "duration": entry.get("duration"),
             "uploader": entry.get("uploader") or entry.get("channel"),
+            "thumbnail": entry.get("thumbnail"),
         })
     return songs

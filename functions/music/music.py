@@ -10,6 +10,7 @@ from functions.music.recommendations.recommendations import get_recommendations_
 from functions.check_confirmation import check_confirmation
 import random
 import tempfile
+import time
 from functions.music.watchdog import (
     start_voice_watchdog, playback_text_channels, voice_recovery_channels, voice_disconnect_since, voice_retry_at, 
     voice_recovery_attempts, next_playback_generation, recovering_guilds, is_current_generation
@@ -18,6 +19,11 @@ music_queues = {} #warning: this is a global variable!
 #it is, however, only being accessed and changed through guild_id keys.
 #be careful when mutating it!
 manual_skips = set()
+playback_started_at = {}
+playback_start_offsets = {}
+playback_paused_at = {}
+playback_paused_total = {}
+
 
 # Play routes share one interface: (client, message, options).
 async def _handle_play_favlist(client, message, options):
@@ -241,6 +247,10 @@ async def stop(client, message, content):
     voice_retry_at.pop(guild_id, None)
     voice_recovery_attempts.pop(guild_id, None)
     music_queues.pop(guild_id, None)
+    playback_started_at.pop(guild_id, None)
+    playback_start_offsets.pop(guild_id, None)
+    playback_paused_at.pop(guild_id, None)
+    playback_paused_total.pop(guild_id, None)
 
 class QueuePaginationView(discord.ui.View):
     def __init__(self, queue, owner_id, total_pages):
@@ -334,6 +344,7 @@ async def pause(client, message):
     if not ok:
         return
     voice_client.pause()
+    playback_paused_at[message.guild.id] = time.monotonic()
     if not Guild(message.guild.id).get_voice_silent():
         await message.channel.send("✅ Paused.")
 
@@ -345,6 +356,12 @@ async def resume(client, message):
     if not ok:
         return
     voice_client.resume()
+    paused_at = playback_paused_at.pop(message.guild.id, None)
+    if paused_at is not None:
+        playback_paused_total[message.guild.id] = (
+            playback_paused_total.get(message.guild.id, 0.0)
+            + time.monotonic() - paused_at
+        )
     if not Guild(message.guild.id).get_voice_silent():
         await message.channel.send("✅ Resuming.")
 
@@ -609,7 +626,7 @@ async def repeat(message, content):
 
 #helper functions
 
-async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False):
+async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False, start_offset=0, suppress_start_effects=False):
     if not song:
         loop = asyncio.get_running_loop()
         asyncio.run_coroutine_threadsafe(
@@ -625,11 +642,16 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
     if req_id:
         user = User(req_id)
     playback_text_channels[guild_id] = text_channel
+    playback_started_at[guild_id] = time.monotonic()
+    playback_start_offsets[guild_id] = max(0.0, float(start_offset))
+    playback_paused_at.pop(guild_id, None)
+    playback_paused_total[guild_id] = 0.0
     generation = next_playback_generation(guild_id)
     user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    seek_option = f'-ss {max(0.0, float(start_offset)):.3f} ' if start_offset > 0 else ''
     FFMPEG_OPTIONS = {
         'before_options': (
-            '-reconnect 1 '
+            seek_option + '-reconnect 1 '
             '-reconnect_streamed 1 '
             '-reconnect_delay_max 5 '
             f'-headers "User-Agent: {user_agent}\r\n" '
@@ -690,9 +712,9 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
             loop
         )
     voice_client.play(source, after=playback_finished)
-    if req_id and not refresh_attempted:
+    if req_id and not refresh_attempted and not suppress_start_effects:
         user.add_song_rating(song["webpage_url"], 10)
-    if not refresh_attempted and not silent:
+    if not refresh_attempted and not silent and not suppress_start_effects:
         await text_channel.send(
             f"Playing **{song.get('title', 'Unknown Title').replace('*', '\\*')}**"
         )
@@ -746,6 +768,11 @@ async def handle_song_finished(
     # Continue with the next song.
     next_song = queue.next()
     if next_song is None:
+        queue.current_song = None
+        playback_started_at.pop(guild_id, None)
+        playback_start_offsets.pop(guild_id, None)
+        playback_paused_at.pop(guild_id, None)
+        playback_paused_total.pop(guild_id, None)
         if not Guild(text_channel.guild.id).get_voice_silent():
             await text_channel.send("Leaving the voice channel.")
         await voice_client.disconnect()
@@ -779,15 +806,39 @@ async def get_all_songs(user_id, excluded=[]):
     return songs
 
 async def now_playing(client, message, content):
-    if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
+    if (
+        Guild(message.guild.id).get_voice_silent()
+        and not getattr(message, "is_interaction", False)
+        and message.channel.permissions_for(message.guild.me).manage_messages
+    ):
         await message.delete()
-    queue, _, ok = await middlewareQueueAction(message)
+    queue, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
     song = queue.current_song
-    if song == None:
-        return await message.channel.send('❌ Nothing is currently playing!')
-    return await message.channel.send(f"Now playing: **{song["title"]}**\n\n[Listen on YouTube]({song["webpage_url"]})")
+    if song is None or voice_client is None or not (
+        voice_client.is_playing() or voice_client.is_paused()
+    ):
+        return await message.channel.send("❌ Nothing is currently playing!")
+
+    from functions.music.player import PlayerView, build_player_embed, register_player_message
+
+    view = PlayerView(message.guild.id)
+    embed = build_player_embed(message.guild.id, song, voice_client)
+    from functions.music.player import PLAYER_MESSAGES
+    previous_message = PLAYER_MESSAGES.get(message.guild.id)
+    if previous_message is not None:
+        try:
+            if previous_message.channel.id == message.channel.id:
+                await previous_message.edit(content=None, embed=embed, view=view)
+                register_player_message(message.guild.id, previous_message, view)
+                return previous_message
+            await previous_message.delete()
+        except discord.HTTPException:
+            pass
+    sent_message = await message.channel.send(embed=embed, view=view)
+    register_player_message(message.guild.id, sent_message, view)
+    return sent_message
 
 async def view_users_favlist(client, message, mention):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:

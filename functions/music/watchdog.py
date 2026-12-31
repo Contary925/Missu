@@ -45,6 +45,10 @@ async def recover_voice_connection(guild):
         queue = functions.music.music.music_queues.get(guild_id)
         current_song = queue.current_song if queue else None
         text_channel = playback_text_channels.get(guild_id)
+        resume_offset = 0.0
+        if current_song is not None:
+            from functions.music.player import playback_position
+            resume_offset = playback_position(guild_id)
 
         if current_song is not None and text_channel is None:
             print(f"[VOICE] Cannot recover guild {guild_id}: text channel is unknown")
@@ -81,7 +85,9 @@ async def recover_voice_connection(guild):
                     new_voice_client,
                     current_song,
                     queue,
-                    text_channel
+                    text_channel,
+                    start_offset=resume_offset,
+                    suppress_start_effects=True,
                 )
 
             voice_recovery_channels.pop(guild_id, None)
