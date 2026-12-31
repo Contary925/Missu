@@ -66,6 +66,29 @@ class CommandRegistryTests(unittest.TestCase):
         ))
         self.assertEqual(registry.resolve_name("next"), "skip")
 
+    def test_metadata_is_attached_to_definitions(self):
+        registry = CommandRegistry.from_mapping(
+            {"skip": sample_handler},
+            metadata={
+                "skip": {
+                    "description": "Skip the current track.",
+                    "guild_only": True,
+                }
+            },
+        )
+
+        definition = registry.get("skip")
+        self.assertEqual(definition.description, "Skip the current track.")
+        self.assertTrue(definition.guild_only)
+        self.assertFalse(definition.slash_enabled)
+
+    def test_metadata_for_unknown_command_is_rejected(self):
+        with self.assertRaises(ValueError):
+            CommandRegistry.from_mapping(
+                {"ping": sample_handler},
+                metadata={"missing": {"description": "Unknown"}},
+            )
+
     def test_identity_alias_is_ignored(self):
         registry = CommandRegistry.from_mapping(
             {"deepseek": sample_handler},
