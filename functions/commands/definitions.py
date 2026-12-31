@@ -10,6 +10,7 @@ from .registry import CommandOption
 COMMAND_METADATA = {
     "ping": {
         "description": "Check Missu's response or inspect a website.",
+        "defer": True,
         "slash_path": ("ping",),
         "options": (
             CommandOption(
@@ -26,6 +27,7 @@ COMMAND_METADATA = {
     },
     "play": {
         "description": "Play a song or start a music source.",
+        "defer": True,
         "guild_only": True,
         "slash_path": ("music", "play"),
         "options": (
