@@ -1,0 +1,130 @@
+"""Build Discord application commands from Missu's shared command registry."""
+
+import inspect
+
+import discord
+from discord import app_commands
+
+from functions.call_function import COMMAND_REGISTRY, dispatch_interaction
+
+
+_OPTION_TYPES = {
+    "string": str,
+    "integer": int,
+    "number": float,
+    "boolean": bool,
+    "user": discord.User,
+    "channel": discord.abc.GuildChannel,
+    "role": discord.Role,
+    "mentionable": discord.abc.Snowflake,
+    "attachment": discord.Attachment,
+}
+
+
+def _option_parameter(option):
+    annotation = _OPTION_TYPES[option.option_type]
+    default = inspect.Parameter.empty if option.required else None
+    return inspect.Parameter(
+        option.name,
+        inspect.Parameter.KEYWORD_ONLY,
+        default=default,
+        annotation=annotation,
+    )
+
+
+def _make_callback(definition):
+    async def callback(interaction, **kwargs):
+        options = {key: value for key, value in kwargs.items() if value is not None}
+        await dispatch_interaction(
+            interaction,
+            definition.name,
+            client=interaction.client,
+            options=options,
+        )
+
+    parameters = [
+        inspect.Parameter(
+            "interaction",
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            annotation=discord.Interaction,
+        )
+    ]
+    parameters.extend(_option_parameter(option) for option in definition.options)
+    callback.__signature__ = inspect.Signature(parameters)
+    callback.__annotations__ = {
+        "interaction": discord.Interaction,
+        **{option.name: _OPTION_TYPES[option.option_type] for option in definition.options},
+    }
+    callback.__name__ = "slash_" + definition.name.replace(" ", "_")
+    return callback
+
+
+def _make_command(definition):
+    options = definition.options
+    callback = _make_callback(definition)
+    command = app_commands.Command(
+        name=definition.slash_path[-1],
+        description=definition.description or f"Missu {definition.name} command",
+        callback=callback,
+    )
+
+    for option, parameter in zip(options, command._params.values()):
+        parameter.description = option.description
+        if option.min_value is not None:
+            parameter.min_value = option.min_value
+        if option.max_value is not None:
+            parameter.max_value = option.max_value
+        if option.choices:
+            parameter.choices = [
+                app_commands.Choice(name=choice.name, value=choice.value)
+                for choice in option.choices
+            ]
+
+    if definition.guild_only:
+        command.guild_only = True
+
+    if definition.required_permissions:
+        permissions = discord.Permissions.none()
+        for permission in definition.required_permissions:
+            if hasattr(permissions, permission):
+                setattr(permissions, permission, True)
+        command.default_permissions = app_commands.default_permissions(permissions)
+
+    return command
+
+
+def build_command_tree(client):
+    """Attach every Slash-enabled registry definition to the client's tree."""
+    tree = app_commands.CommandTree(client)
+    groups = {}
+
+    for definition in COMMAND_REGISTRY:
+        if not definition.slash_enabled:
+            continue
+        if not definition.slash_path:
+            raise ValueError(f"Slash command has no path: {definition.name}")
+
+        path = definition.slash_path
+        if len(path) == 1:
+            tree.add_command(_make_command(definition))
+            continue
+
+        parent = None
+        for depth, group_name in enumerate(path[:-1]):
+            key = path[: depth + 1]
+            group = groups.get(key)
+            if group is None:
+                group = app_commands.Group(
+                    name=group_name,
+                    description=f"{group_name.replace('-', ' ').title()} commands",
+                )
+                groups[key] = group
+                if parent is None:
+                    tree.add_command(group)
+                else:
+                    parent.add_command(group)
+            parent = group
+
+        parent.add_command(_make_command(definition))
+
+    return tree
