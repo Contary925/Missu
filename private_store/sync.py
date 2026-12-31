@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import subprocess
 
 
@@ -10,6 +11,12 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 REMOTE = "origin"
 BRANCH = "main"
 COMMAND_TIMEOUT = 120
+
+
+def _git_sync_disabled() -> bool:
+    """Return whether all automatic GitHub synchronization is disabled."""
+    value = os.getenv("DISABLE_GIT_SYNC", os.getenv("SKIP_STARTUP_SYNC", ""))
+    return value.strip().lower() in {"1", "true", "yes", "on"}
 
 # These paths must never be included in an automatic commit, even if someone
 # accidentally force-added them to Git or removed their .gitignore entries.
@@ -163,6 +170,10 @@ def sync_on_startup() -> bool:
     Fetch remote changes and fast-forward only when the working tree is clean.
     Never merges divergent histories or overwrites local changes.
     """
+    if _git_sync_disabled():
+        print("Git synchronization skipped (DISABLE_GIT_SYNC is enabled).")
+        return True
+
     try:
         _check_repository()
         _check_branch()
