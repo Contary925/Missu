@@ -101,20 +101,36 @@ def _make_autocomplete(definition, option):
 
         if definition.name == "playlist" and option.name == "name":
             action = getattr(interaction.namespace, "action", None)
-            if action in {"delete", "add", "remove", "play", "push", "pin", "show"}:
+            if action in {
+                "set-default", "delete", "add", "remove", "play",
+                "play-many", "push", "pin", "show", "copy",
+            }:
                 user = User(interaction.user.id)
+                choices = []
                 default_name = user.default_playlist
                 if (
                     default_name
                     and default_name in user.playlists
                     and "default".startswith(current_folded)
                 ):
-                    return [
+                    choices.append(
                         app_commands.Choice(
                             name=f"default — {default_name}"[:100],
                             value=default_name[:100],
                         )
-                    ]
+                    )
+
+                for playlist_name in user.playlists:
+                    if current_folded in playlist_name.casefold():
+                        if playlist_name == default_name:
+                            continue
+                        choices.append(
+                            app_commands.Choice(
+                                name=playlist_name[:100],
+                                value=playlist_name[:100],
+                            )
+                        )
+                return choices[:25]
 
         if definition.name == "playlist" and option.name == "value":
             if getattr(interaction.namespace, "action", None) == "add":
