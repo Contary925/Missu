@@ -105,6 +105,25 @@ COMMAND_METADATA = {
         "guild_only": True,
         "slash_path": ("music", "now-playing"),
     },
+    "link": {
+        "description": "Get the current track link or search for a song link.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("music", "link"),
+        "options": (
+            CommandOption(name="query", description="Song or URL to search for; omit for the current track."),
+        ),
+    },
+    "lyrics": {
+        "description": "Find a song on Genius and open its lyrics.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "defer": True,
+        "slash_path": ("music", "lyrics"),
+        "options": (
+            CommandOption(name="query", description="Song and artist; use np for the currently playing track."),
+        ),
+    },
     "volume": {
         "description": "Change the server music volume.",
         "guild_only": True,
