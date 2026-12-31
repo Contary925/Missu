@@ -2,8 +2,8 @@ async def help(client, message, content):
     text = """# Hello! I'm **Missu**, Kissu's personal Discord bot, written with discord.py.
 Use **uwu** (or **уву**) as the command prefix.
 
-**AI Assistant:** persistent conversations, multiple models and research mode.
-→ `uwu help ai`
+**AI Assistant:** persistent conversations, multiple models, research mode and a Missu-specific help assistant.
+→ `uwu help ai` | Slash: `/ai chat`, `/ai help`, `/deepseek`
 
 **Music:** YouTube playback, queues and playback controls.
 → `uwu help music`
@@ -263,8 +263,14 @@ async def help_ai(message):
 Missu provides two AI modes.
 
 **Normal AI**
-- `uwu ai [prompt]` or `uwu ии [prompt]`
+- `uwu ai [prompt]` or `uwu ии [prompt]` — prefix commands.
+- `/ai chat` — Slash command for chat and dialogue management.
 - General questions, programming, calculations, explanations and brainstorming.
+
+**Missu AI Help**
+- `/ai help` with an optional `query` — ask how Missu commands and features work.
+- The prefix equivalent is `uwu ai help [question]` (also `uwu ии помощь [вопрос]`).
+- Leave the query empty for a short introduction to the assistant.
 
 **Deep AI — Research Mode**
 - `uwu deepseek [prompt]` or `uwu дипсик [prompt]`
