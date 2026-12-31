@@ -169,10 +169,6 @@ function_map: dict[str, Callable] = {
 }
 
 
-# Metadata registry is initialized from the legacy map to preserve its API.
-COMMAND_REGISTRY = CommandRegistry.from_mapping(function_map)
-
-
 function_alias: dict[str, str] = {
     # Interaction aliases
     "хаг": "hug",
@@ -235,14 +231,17 @@ function_alias: dict[str, str] = {
 }
 
 
+# Keep the legacy alias mapping while making the registry its resolver.
+COMMAND_REGISTRY = CommandRegistry.from_mapping(function_map, function_alias)
+
+
 def _normalize_command(value: str) -> str:
-    return " ".join(value.casefold().split())
+    return CommandRegistry.normalize(value)
 
 
 def _resolve_registry_key(candidate: str) -> str | None:
     """Resolve a normalized command phrase using exact, space-separated keys."""
-    target = _normalize_command(function_alias.get(candidate, candidate))
-    return target if target in function_map else None
+    return COMMAND_REGISTRY.resolve_name(candidate)
 
 
 def resolve_command(content: str) -> tuple[str | None, str]:
