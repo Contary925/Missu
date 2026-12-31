@@ -8,6 +8,9 @@ Use **uwu** (or **уву**) as the command prefix.
 **Music:** YouTube playback, queues and playback controls.
 → `uwu help music`
 
+**Interactive tutorials:** start with `general` for an overview, then explore music, playlists, favlist, recommendations, AI or Path of Steel. Exercises are optional and can always be skipped.
+→ `uwu tutorial [section]` | Slash: `/tutorial`
+
 **Recommendations:** personalized music discovery based on your collections and ratings.
 → `uwu help recommendations`
 
@@ -237,7 +240,9 @@ The owner must enable visibility. Personal aliases can replace user mentions. Co
 
 **Default playlist**
 - `playlist default set [name]` — choose your default playlist.
-- `playlist default [command]` — use it without specifying its name.
+- Slash: `/playlist` → action **Set default**, then choose a playlist.
+- Other playlist actions autocomplete saved playlists; type `default` to select your default playlist.
+- `playlist default [command]` — use it without specifying the name (prefix shortcut).
 - Alias: `pld`.
 
 Examples: `playlist default add [source]`, `playlist default show`, `playlist default play`.

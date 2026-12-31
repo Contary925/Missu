@@ -14,6 +14,7 @@ async def playlist(client, message, content, shuffle=False):
         await message.delete()
     HANDLERS = {
             "create": playlist_create,
+            "set default": set_default_playlist,
             "add": add_to_playlist,
             "+": add_to_playlist,
             "remove": remove_from_playlist,
@@ -47,6 +48,20 @@ async def playlist(client, message, content, shuffle=False):
             return await handler(client, message, args, pushing, pinning)
     await message.channel.send('Invalid syntax! Usage: uwu playlist [create/delete/add/remove/play] [arguments]. Example: uwu playlist create Three Days Grace')
             
+async def set_default_playlist(client, message, args, pushing=False, pinning=False):
+    user = User(message.author.id)
+    playlist_name = args.strip()
+    if not playlist_name:
+        return await message.channel.send("❌ Please specify a playlist name.")
+    if playlist_name not in user.playlists:
+        return await message.channel.send(f'❌ Cannot find playlist "{playlist_name}"!')
+    user.default_playlist = playlist_name
+    user.data_update("default_playlist", playlist_name)
+    await message.channel.send(
+        f'Done setting your default playlist to **{playlist_name}**.'
+    )
+
+
 async def playlist_default(client, message, content, shuffle=False):
     user = User(message.author.id)
     if content.casefold().strip().endswith("-s"):

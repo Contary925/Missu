@@ -26,6 +26,27 @@ COMMAND_METADATA = {
             ),
         ),
     },
+    "tutorial": {
+        "description": "Start an interactive tutorial for a Missu feature.",
+        "slash_enabled": True,
+        "slash_path": ("tutorial",),
+        "options": (
+            CommandOption(
+                name="section",
+                description="Tutorial section to open.",
+                required=True,
+                choices=(
+                    CommandChoice("General overview", "general"),
+                    CommandChoice("Music", "music"),
+                    CommandChoice("Playlists", "playlists"),
+                    CommandChoice("Favourite songs", "favlist"),
+                    CommandChoice("Recommendations", "recommendations"),
+                    CommandChoice("AI features", "ai"),
+                    CommandChoice("Path of Steel", "pos"),
+                ),
+            ),
+        ),
+    },
     "play": {
         "description": "Play a song or start a music source.",
         "defer": True,
@@ -365,7 +386,11 @@ COMMAND_METADATA = {
                 CommandChoice("Remove song", "remove"),
                 CommandChoice("Browse another user's favlist", "browse"),
             )),
-            CommandOption(name="query", description="Song/URL to add; use 'np' for now playing. Favlist index to remove."),
+            CommandOption(
+                name="query",
+                description="Song/URL to add; use 'np' for now playing. Favlist index to remove.",
+                autocomplete=True,
+            ),
             CommandOption(name="user", description="User whose favlist you want to browse.", option_type="user"),
         ),
     },
@@ -498,6 +523,7 @@ COMMAND_METADATA = {
         "options": (
             CommandOption(name="action", description="Playlist action.", choices=(
                 CommandChoice("Create", "create"),
+                CommandChoice("Set default", "set-default"),
                 CommandChoice("Delete", "delete"),
                 CommandChoice("Add song", "add"),
                 CommandChoice("Remove song", "remove"),
@@ -511,8 +537,16 @@ COMMAND_METADATA = {
                 CommandChoice("Browse user", "browse"),
                 CommandChoice("Copy from user", "copy"),
             )),
-            CommandOption(name="name", description="Playlist name or comma-separated names."),
-            CommandOption(name="value", description="Song search/URL, song index, or visibility on/off."),
+            CommandOption(
+                name="name",
+                description="Playlist name; choose default to use your default playlist.",
+                autocomplete=True,
+            ),
+            CommandOption(
+                name="value",
+                description="Song search/URL, song index, or visibility on/off.",
+                autocomplete=True,
+            ),
             CommandOption(name="user", description="User for browse or copy actions.", option_type="user"),
             CommandOption(name="new_name", description="Name for the copied playlist."),
             CommandOption(name="shuffle", option_type="boolean", description="Shuffle songs when playing."),
@@ -520,7 +554,7 @@ COMMAND_METADATA = {
     },
     "playlist default": {
         "description": "Play or set your default playlist.",
-        "slash_enabled": True,
+        "slash_enabled": False,
         "guild_only": True,
         "defer": True,
         "slash_path": ("music", "playlist-default"),
