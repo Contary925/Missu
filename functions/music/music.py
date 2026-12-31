@@ -242,6 +242,50 @@ async def stop(client, message, content):
     voice_recovery_attempts.pop(guild_id, None)
     music_queues.pop(guild_id, None)
 
+class QueuePaginationView(discord.ui.View):
+    def __init__(self, queue, owner_id, total_pages):
+        super().__init__(timeout=60)
+        self.queue = queue
+        self.owner_id = owner_id
+        self.total_pages = total_pages
+        self.current_page = 0
+        self.message = None
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this pagination.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="⬅️", style=discord.ButtonStyle.secondary)
+    async def previous_page(self, interaction, button):
+        self.current_page = (self.current_page - 1) % self.total_pages
+        await interaction.response.edit_message(
+            content=self.queue.show(self.current_page),
+            view=self,
+        )
+
+    @discord.ui.button(label="➡️", style=discord.ButtonStyle.secondary)
+    async def next_page(self, interaction, button):
+        self.current_page = (self.current_page + 1) % self.total_pages
+        await interaction.response.edit_message(
+            content=self.queue.show(self.current_page),
+            view=self,
+        )
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
+
 async def queue(client, message, content):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
@@ -272,48 +316,15 @@ async def queue(client, message, content):
     page = 0
     total_songs = len(queue.songs) + (1 if queue.current_song is not None else 0)
     total_pages = (total_songs + 19) // 20
-    text = queue.show(page)
-    sent_message = await message.channel.send(text)
     if total_pages <= 1:
-        return
-    await sent_message.add_reaction('⬅️')
-    await sent_message.add_reaction('➡️')
-    def check(reaction, reactor):
-        return (
-            reactor.id == message.author.id
-            and reaction.message.id == sent_message.id
-            and str(reaction.emoji) in ('⬅️', '➡️')
-        )
-    while True:
-        try:
-            reaction, reactor = await client.wait_for(
-                'reaction_add',
-                timeout=60.0,
-                check=check
-            )
-        except asyncio.TimeoutError:
-            break
-        if str(reaction.emoji) == '➡️':
-            if page < total_pages - 1:
-                page += 1
-            else:
-                page = 0
-            await sent_message.edit(
-                content=queue.show(page)
-            )
-        elif str(reaction.emoji) == '⬅️':
-            if page > 0:
-                page -= 1
-            else:
-                page = total_pages - 1
+        return await message.channel.send(queue.show(page))
 
-            await sent_message.edit(
-                content=queue.show(page)
-            )
-        await sent_message.remove_reaction(
-            reaction.emoji,
-            reactor
-        )
+    pagination = QueuePaginationView(queue, message.author.id, total_pages)
+    sent_message = await message.channel.send(
+        queue.show(page),
+        view=pagination,
+    )
+    pagination.message = sent_message
 
 async def pause(client, message):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
