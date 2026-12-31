@@ -1,4 +1,9 @@
-from .context import ExecutionContext, InteractionResponseAdapter, MessageResponseAdapter
+from .context import (
+    ExecutionContext,
+    InteractionResponseAdapter,
+    LegacyInteractionMessage,
+    MessageResponseAdapter,
+)
 from .registry import CommandChoice, CommandDefinition, CommandOption, CommandRegistry
 
 __all__ = [
@@ -8,5 +13,6 @@ __all__ = [
     "CommandRegistry",
     "ExecutionContext",
     "InteractionResponseAdapter",
+    "LegacyInteractionMessage",
     "MessageResponseAdapter",
 ]
