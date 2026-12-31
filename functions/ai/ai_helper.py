@@ -8,9 +8,16 @@ WHITELIST = [
     "README.md",
 
     # Slash command definitions, including command paths, options,
-    # choices and user-facing descriptions. Consult this for exact
-    # Slash command names and how users invoke them.
+    # choices and user-facing descriptions. This is the authoritative
+    # source for the registered Slash interface.
     "functions/commands/definitions.py",
+
+    # Builds Discord application commands from the shared definitions,
+    # including option types and autocomplete behavior.
+    "functions/commands/slash.py",
+
+    # Command option/choice data structures used by the definitions.
+    "functions/commands/registry.py",
 
     # Central command registry and dispatcher.
     # Use this file to resolve command names, aliases, argument routing,
