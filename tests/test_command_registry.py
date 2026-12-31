@@ -66,6 +66,15 @@ class CommandRegistryTests(unittest.TestCase):
         ))
         self.assertEqual(registry.resolve_name("next"), "skip")
 
+    def test_identity_alias_is_ignored(self):
+        registry = CommandRegistry.from_mapping(
+            {"deepseek": sample_handler},
+            {"deepseek": "deepseek"},
+        )
+
+        self.assertEqual(len(registry), 1)
+        self.assertIs(registry.resolve("deepseek").handler, sample_handler)
+
     def test_alias_target_must_exist(self):
         registry = CommandRegistry()
 
