@@ -547,7 +547,7 @@ COMMAND_METADATA = {
         "description": "Ask the AI assistant to research a question.",
         "slash_enabled": True,
         "defer": True,
-        "slash_path": ("ai", "research"),
+        "slash_path": ("deepseek",),
         "options": (
             CommandOption(name="query", description="Question or research task.", required=True),
         ),
