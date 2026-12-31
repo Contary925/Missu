@@ -353,7 +353,7 @@ def build_legacy_content(command, options):
         return "" if count is None else str(count)
 
     if command == "play favlist":
-        return "-s" if options.get("shuffle") else ""
+        return ""
 
     if command == "unpin":
         return str(options.get("index") or "").strip()
@@ -375,9 +375,6 @@ def build_legacy_content(command, options):
     if command == "repeat":
         count = options.get("count")
         return "" if count is None else str(count)
-
-    if command == "play favlist":
-        return " -s" if options.get("shuffle") else ""
 
     if command == "unpin":
         return str(options.get("index") or "").strip()
