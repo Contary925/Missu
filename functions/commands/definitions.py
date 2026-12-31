@@ -736,7 +736,7 @@ COMMAND_METADATA = {
         "description": "Chat with Missu's AI assistant and manage dialogues.",
         "slash_enabled": True,
         "defer": True,
-        "slash_path": ("ai",),
+        "slash_path": ("ai", "chat"),
         "options": (
             CommandOption(
                 name="action",
@@ -747,7 +747,6 @@ COMMAND_METADATA = {
                     CommandChoice("View history", "view"),
                     CommandChoice("Browse dialogues", "browse"),
                     CommandChoice("Switch dialogue", "switch"),
-                    CommandChoice("AI help", "help"),
                 ),
             ),
             CommandOption(name="query", description="Prompt or dialogue name, depending on the action."),
@@ -755,6 +754,18 @@ COMMAND_METADATA = {
                 name="image",
                 description="Image to include with your AI prompt.",
                 option_type="attachment",
+            ),
+        ),
+    },
+    "ai help": {
+        "description": "Ask Missu's AI assistant about bot commands and features.",
+        "slash_enabled": True,
+        "defer": True,
+        "slash_path": ("ai", "help"),
+        "options": (
+            CommandOption(
+                name="query",
+                description="Question about Missu; leave empty for an introduction.",
             ),
         ),
     },
