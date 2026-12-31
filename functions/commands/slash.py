@@ -35,6 +35,8 @@ def _option_parameter(option):
 def _make_callback(definition):
     async def callback(interaction, **kwargs):
         options = {key: value for key, value in kwargs.items() if value is not None}
+        if "global_scope" in options:
+            options["global"] = options.pop("global_scope")
         await dispatch_interaction(
             interaction,
             definition.name,
@@ -79,9 +81,6 @@ def _make_command(definition):
                 app_commands.Choice(name=choice.name, value=choice.value)
                 for choice in option.choices
             ]
-
-    if definition.guild_only:
-        command.guild_only = True
 
     if definition.required_permissions:
         permissions = discord.Permissions.none()
