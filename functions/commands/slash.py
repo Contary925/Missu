@@ -88,7 +88,7 @@ def _make_command(definition):
         for permission in definition.required_permissions:
             if hasattr(permissions, permission):
                 setattr(permissions, permission, True)
-        command.default_permissions = app_commands.default_permissions(permissions)
+        command.default_permissions = permissions
 
     return command
 
