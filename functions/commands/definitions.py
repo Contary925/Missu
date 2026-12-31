@@ -31,7 +31,7 @@ COMMAND_METADATA = {
         "defer": True,
         "guild_only": True,
         "slash_enabled": True,
-        "slash_path": ("music", "play"),
+        "slash_path": ("play",),
         "options": (
             CommandOption(
                 name="query",
@@ -757,12 +757,17 @@ COMMAND_METADATA = {
         ),
     },
     "deepseek": {
-        "description": "Ask the AI assistant to research a question.",
+        "description": "Ask the AI assistant to research a question, optionally with an image.",
         "slash_enabled": True,
         "defer": True,
         "slash_path": ("deepseek",),
         "options": (
             CommandOption(name="query", description="Question or research task.", required=True),
+            CommandOption(
+                name="image",
+                description="Image to include with your research request.",
+                option_type="attachment",
+            ),
         ),
     },
     "f": {
