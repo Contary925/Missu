@@ -397,12 +397,22 @@ def build_history_pages(history):
     return pages or ["The dialogue is empty."]
 
 class HistoryView(discord.ui.View):
-    def __init__(self, pages, history_status):
+    def __init__(self, pages, history_status, owner_id):
         super().__init__(timeout=180)
         self.pages = pages
         self.history_status = history_status
+        self.owner_id = owner_id
         # Start with the newest page.
         self.current_page = len(pages) - 1
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this history view.",
+                ephemeral=True,
+            )
+            return False
+        return True
 
     def get_content(self):
         estimated = self.history_status["estimated_tokens"]
@@ -454,7 +464,7 @@ async def view(client, message, args):
         )
     history_status = check_dialogue_history(dialogue)
     pages = build_history_pages(dialogue)
-    view = HistoryView(pages, history_status)
+    view = HistoryView(pages, history_status, message.author.id)
     view.dialogue_name = dialogue_name
     await message.channel.send(
         content=view.get_content(),
