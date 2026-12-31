@@ -4,7 +4,7 @@ Handlers remain in their existing modules. This module deliberately contains no
 Discord interaction code and does not enable Slash registration by itself.
 """
 
-from .registry import CommandOption
+from .registry import CommandChoice, CommandOption
 
 
 COMMAND_METADATA = {
@@ -98,6 +98,64 @@ COMMAND_METADATA = {
                 required=True,
                 min_value=0.0,
                 max_value=2.0,
+            ),
+        ),
+    },
+    "alias add": {
+        "description": "Create one or more personal aliases.",
+        "slash_enabled": True,
+        "slash_path": ("alias", "add"),
+        "options": (
+            CommandOption(name="names", description="Alias names, separated by commas.", required=True),
+            CommandOption(name="value", description="Text or user mention the aliases should represent.", required=True),
+        ),
+    },
+    "alias remove": {
+        "description": "Remove a personal alias.",
+        "slash_enabled": True,
+        "slash_path": ("alias", "remove"),
+        "options": (
+            CommandOption(name="name", description="Alias to remove.", required=True),
+        ),
+    },
+    "alias list": {
+        "description": "Show your personal aliases.",
+        "slash_enabled": True,
+        "slash_path": ("alias", "list"),
+    },
+    "commandalias": {
+        "description": "Manage personal full-command aliases.",
+        "slash_enabled": True,
+        "slash_path": ("command-alias",),
+        "options": (
+            CommandOption(
+                name="action",
+                description="Action to perform.",
+                choices=(
+                    CommandChoice("View", "view"),
+                    CommandChoice("Create", "create"),
+                    CommandChoice("Delete", "delete"),
+                ),
+                required=True,
+            ),
+            CommandOption(name="name", description="Alias name (for create or delete)."),
+            CommandOption(name="command", description="Command text (for create)."),
+        ),
+    },
+    "perms set": {
+        "description": "Change a user's Missu access level.",
+        "slash_enabled": True,
+        "slash_path": ("permissions", "set"),
+        "options": (
+            CommandOption(name="user", description="User whose access level should change.", option_type="user", required=True),
+            CommandOption(
+                name="access_level",
+                description="Access level to assign.",
+                choices=(
+                    CommandChoice("Default", "default"),
+                    CommandChoice("Administrator", "administrator"),
+                ),
+                required=True,
             ),
         ),
     },
