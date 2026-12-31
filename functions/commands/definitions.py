@@ -271,7 +271,7 @@ COMMAND_METADATA = {
         "options": (
             CommandOption(name="text", description="Text that triggers the reaction.", required=True),
             CommandOption(name="emoji", description="Emoji to react with.", required=True),
-            CommandOption(name="global", description="Apply the reaction to all users (administrator only)."),
+            CommandOption(name="global_scope", description="Apply the reaction to all users (administrator only)."),
         ),
     },
     "react remove": {
