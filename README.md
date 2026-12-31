@@ -22,7 +22,9 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 ### Interactive tutorials
 
 - `uwu tutorial [section]` or `/tutorial` opens a guided Discord UI walkthrough.
-- Available sections: `music`, `playlists`, `favlist`, `recommendations`, `ai`, and `pos`.
+- Available sections: `general`, `music`, `playlists`, `favlist`, `recommendations`, `ai`, and `pos`.
+- The General hub links to every tutorial. Every specialised tutorial can return to General.
+- Optional exercises use Discord modals with input validation; users can skip them without completing the exercise.
 - The Music tutorial links directly to the dedicated Playlists, Favlist, and Recommendations tutorials.
 
 ### Music
