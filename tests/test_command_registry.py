@@ -89,6 +89,17 @@ class CommandRegistryTests(unittest.TestCase):
                 metadata={"missing": {"description": "Unknown"}},
             )
 
+    def test_required_permissions_are_attached_to_definition(self):
+        registry = CommandRegistry.from_mapping(
+            {"volume": sample_handler},
+            metadata={"volume": {"required_permissions": ("manage_guild",)}},
+        )
+
+        self.assertEqual(
+            registry.get("volume").required_permissions,
+            ("manage_guild",),
+        )
+
     def test_identity_alias_is_ignored(self):
         registry = CommandRegistry.from_mapping(
             {"deepseek": sample_handler},
