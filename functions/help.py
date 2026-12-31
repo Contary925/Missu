@@ -8,6 +8,9 @@ Use **uwu** (or **уву**) as the command prefix.
 **Music:** YouTube playback, queues and playback controls.
 → `uwu help music`
 
+**Interactive tutorials:** guided walkthroughs for music, collections, recommendations, AI and Path of Steel.
+→ `uwu tutorial [section]` | Slash: `/tutorial`
+
 **Recommendations:** personalized music discovery based on your collections and ratings.
 → `uwu help recommendations`
 
