@@ -98,7 +98,7 @@ async def help_ru_favlist(message):
     text = """# Сохраняй любимые песни в избранное!
 1. `uwu favlist` — посмотреть своё избранное.
 2. `uwu favlist add [source]` — добавить песню по поисковому запросу YouTube или ссылке на видео. Ссылки на плейлисты не поддерживаются.
-3. `uwu favlist add np` — добавить текущую песню.
+3. `uwu favlist add np` — добавить текущую песню. Slash-эквивалент: `/music favlist` → действие `Add song`, query `np`.
 4. `uwu favlist remove [index]` — удалить песню по её номеру.
    Пример: `uwu favlist remove 3`.
 5. `uwu favlist clear` — очистить избранное.
