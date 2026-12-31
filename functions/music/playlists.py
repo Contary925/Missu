@@ -9,7 +9,7 @@ from functions.music.music import music_queues #warning: this is a global variab
 #it is, however, only being accessed and changed through guild_id keys.
 #be careful when mutating it!
 
-async def playlist(client, message, content):
+async def playlist(client, message, content, shuffle=False):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     HANDLERS = {
@@ -31,17 +31,27 @@ async def playlist(client, message, content):
         }
     COMMAND_KEYS = sorted(HANDLERS.keys(), key=len, reverse=True)
     content = content.strip()
+    if content.casefold().endswith("-s"):
+        shuffle = True
+        content = content[:-2].strip()
     for cmd in COMMAND_KEYS:
         if content.casefold() == cmd or content.casefold().startswith(cmd + " "):
             args = content[len(cmd):].strip()
             handler = HANDLERS[cmd]
             pushing = True if cmd in ["push", "pin"] else False
             pinning = True if cmd == "pin" else False
+            if cmd in {"play", "play many", "push", "pin"}:
+                return await handler(
+                    client, message, args, pushing, pinning, shuffle=shuffle
+                )
             return await handler(client, message, args, pushing, pinning)
     await message.channel.send('Invalid syntax! Usage: uwu playlist [create/delete/add/remove/play] [arguments]. Example: uwu playlist create Three Days Grace')
             
-async def playlist_default(client, message, content):
+async def playlist_default(client, message, content, shuffle=False):
     user = User(message.author.id)
+    if content.casefold().strip().endswith("-s"):
+        shuffle = True
+        content = content.strip()[:-2].strip()
     if content.strip().startswith('set'): 
         user.default_playlist = content.split('set')[1].strip()
         user.data_update('default_playlist', content.split('set')[1].strip())  
@@ -55,7 +65,7 @@ async def playlist_default(client, message, content):
         command = command.strip()
         args = args.strip()
         content = command + ' ' + user.default_playlist + ' ' + args
-        await playlist(client, message, content)
+        await playlist(client, message, content, shuffle=shuffle)
 
 async def playlist_create(client, message, args, pushing=False, pinning=False):
     user = User(message.author.id)
@@ -127,8 +137,7 @@ async def remove_from_playlist(client, message, args, pushing=False, pinning=Fal
     return await message.channel.send(f'✅ Removed the song "{song_title.replace('*', '\\*')}" from the playlist "{playlist}"!')
     
 
-async def play_playlist(client, message, args, pushing=False, pinning=False):
-    shuffle = False
+async def play_playlist(client, message, args, pushing=False, pinning=False, shuffle=False):
     if args.endswith('-s'):
         shuffle = True
         args = args[:-2].strip()
@@ -154,8 +163,7 @@ async def play_playlist(client, message, args, pushing=False, pinning=False):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
-async def play_multiple_playlists(client, message, args, pushing=False, pinning=False):
-    shuffle = False
+async def play_multiple_playlists(client, message, args, pushing=False, pinning=False, shuffle=False):
     if args.endswith('-s'):
         shuffle = True
         args = args[:-2].strip()
