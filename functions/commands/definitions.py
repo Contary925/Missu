@@ -10,6 +10,7 @@ from .registry import CommandChoice, CommandOption
 COMMAND_METADATA = {
     "ping": {
         "description": "Check Missu's response or inspect a website.",
+        "slash_enabled": True,
         "defer": True,
         "slash_path": ("ping",),
         "options": (
@@ -126,6 +127,7 @@ COMMAND_METADATA = {
     },
     "volume": {
         "description": "Change the server music volume.",
+        "slash_enabled": True,
         "guild_only": True,
         "required_permissions": ("manage_guild",),
         "slash_path": ("settings", "volume"),
@@ -520,6 +522,45 @@ COMMAND_METADATA = {
             CommandOption(name="shuffle", option_type="boolean", description="Shuffle the default playlist."),
         ),
     },
+    "ai": {
+        "description": "Chat with Missu's AI assistant and manage dialogues.",
+        "slash_enabled": True,
+        "defer": True,
+        "slash_path": ("ai",),
+        "options": (
+            CommandOption(
+                name="action",
+                description="Chat or manage the selected dialogue.",
+                choices=(
+                    CommandChoice("Ask", "ask"),
+                    CommandChoice("Clear dialogue", "clear"),
+                    CommandChoice("View history", "view"),
+                    CommandChoice("Browse dialogues", "browse"),
+                    CommandChoice("Switch dialogue", "switch"),
+                    CommandChoice("AI help", "help"),
+                ),
+            ),
+            CommandOption(name="query", description="Prompt or dialogue name, depending on the action."),
+        ),
+    },
+    "deepseek": {
+        "description": "Ask the AI assistant to research a question.",
+        "slash_enabled": True,
+        "defer": True,
+        "slash_path": ("ai", "research"),
+        "options": (
+            CommandOption(name="query", description="Question or research task.", required=True),
+        ),
+    },
+    "f": {
+        "description": "Start a 15-second Press F to pay respects event.",
+        "slash_enabled": True,
+        "defer": True,
+        "slash_path": ("misc", "pay-respects"),
+        "options": (
+            CommandOption(name="subject", description="Who or what people are paying respects to.", required=True),
+        ),
+    },
     "emoji": {
         "description": "Manage your personal or server emoji aliases.",
         "slash_enabled": True,
@@ -563,6 +604,7 @@ COMMAND_METADATA = {
     },
     "silent": {
         "description": "Toggle silent music playback mode.",
+        "slash_enabled": True,
         "guild_only": True,
         "required_permissions": ("manage_guild",),
         "slash_path": ("settings", "silent"),
