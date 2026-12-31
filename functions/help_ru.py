@@ -274,7 +274,7 @@ async def help_ru_misc(message):
 
 **Отдать дань уважения**
 - `uwu f [name]` — запустить 15-секундное событие Press F to pay respects.
-  Другие пользователи могут поставить реакцию 🇫."""
+  Другие пользователи могут нажать кнопку **Press F**."""
     await message.channel.send(text)
 
 
