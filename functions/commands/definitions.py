@@ -520,6 +520,32 @@ COMMAND_METADATA = {
             CommandOption(name="shuffle", option_type="boolean", description="Shuffle the default playlist."),
         ),
     },
+    "emoji": {
+        "description": "Manage your personal or server emoji aliases.",
+        "slash_enabled": True,
+        "slash_path": ("emoji",),
+        "options": (
+            CommandOption(
+                name="action",
+                description="Emoji action to perform.",
+                choices=(
+                    CommandChoice("Add", "add"),
+                    CommandChoice("Remove", "remove"),
+                    CommandChoice("Show", "show"),
+                ),
+                required=True,
+            ),
+            CommandOption(
+                name="value",
+                description="Custom emoji to add or alias to remove.",
+            ),
+            CommandOption(
+                name="server_wide",
+                description="Apply the action to server-wide emoji aliases (requires Manage Messages).",
+                option_type="boolean",
+            ),
+        ),
+    },
     "choose": {
         "description": "Choose randomly from items or manage your choice lists.",
         "slash_enabled": True,
