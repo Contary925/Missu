@@ -5,6 +5,7 @@ It is infrastructure for the future Slash adapter; legacy handlers are not
 silently converted to this API by importing the module.
 """
 
+import asyncio
 from dataclasses import dataclass
 from collections.abc import Mapping
 from typing import Any
@@ -37,6 +38,28 @@ class MessageResponseAdapter:
 class InteractionResponseAdapter:
     """Response operations backed by a discord.py Interaction-like object."""
 
+    @staticmethod
+    async def _delete_later(message: Any, delay: float) -> None:
+        if message is None:
+            return
+
+        async def delete_after_delay() -> None:
+            await asyncio.sleep(delay)
+            try:
+                await message.delete()
+            except Exception:
+                # The message may already have been deleted or become inaccessible.
+                pass
+
+        asyncio.create_task(delete_after_delay())
+
+    async def _send_with_delete_after(self, send, content, kwargs):
+        delete_after = kwargs.pop("delete_after", None)
+        message = await send(content, **kwargs)
+        if delete_after is not None:
+            await self._delete_later(message, float(delete_after))
+        return message
+
     def __init__(
         self, interaction: Any, edit_deferred_response: bool = False
     ) -> None:
@@ -51,11 +74,17 @@ class InteractionResponseAdapter:
                 return await self.interaction.edit_original_response(
                     content=content, **kwargs
                 )
-            return await self.interaction.followup.send(content, **kwargs)
+            return await self._send_with_delete_after(
+                self.interaction.followup.send, content, kwargs
+            )
 
+        delete_after = kwargs.pop("delete_after", None)
         await response.send_message(content, **kwargs)
         # Return a message object to preserve the useful send() contract.
-        return await self.interaction.original_response()
+        message = await self.interaction.original_response()
+        if delete_after is not None:
+            await self._delete_later(message, float(delete_after))
+        return message
 
     async def edit(self, message: Any = None, content: str | None = None, **kwargs: Any) -> Any:
         if message is None:
