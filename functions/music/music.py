@@ -114,13 +114,13 @@ HANDLERS = {
 }
 
 
-async def play(client, message, content, pushing=False, pinning=False):
+async def play(client, message, content, pushing=False, pinning=False, shuffle=False):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
 
     # Preserve the legacy option grammar while parsing it in one place.
-    shuffle = content.casefold().endswith("-s")
-    if shuffle:
+    if content.casefold().endswith("-s"):
+        shuffle = True
         content = content[:-2].strip()
 
     select = "-select" in content.casefold()
