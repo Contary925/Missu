@@ -1,6 +1,7 @@
 """Build Discord application commands from Missu's shared command registry."""
 
 import inspect
+import keyword
 
 import discord
 from discord import app_commands
@@ -21,11 +22,16 @@ _OPTION_TYPES = {
 }
 
 
+def _parameter_name(option):
+    """Return a valid Python parameter name for a Discord option."""
+    return f"{option.name}_scope" if keyword.iskeyword(option.name) else option.name
+
+
 def _option_parameter(option):
     annotation = _OPTION_TYPES[option.option_type]
     default = inspect.Parameter.empty if option.required else None
     return inspect.Parameter(
-        option.name,
+        _parameter_name(option),
         inspect.Parameter.KEYWORD_ONLY,
         default=default,
         annotation=annotation,
@@ -55,7 +61,7 @@ def _make_callback(definition):
     callback.__signature__ = inspect.Signature(parameters)
     callback.__annotations__ = {
         "interaction": discord.Interaction,
-        **{option.name: _OPTION_TYPES[option.option_type] for option in definition.options},
+        **{_parameter_name(option): _OPTION_TYPES[option.option_type] for option in definition.options},
     }
     callback.__name__ = "slash_" + definition.name.replace(" ", "_")
     return callback
