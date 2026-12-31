@@ -285,7 +285,7 @@ def resolve_command(content: str) -> tuple[str | None, str]:
     return None, content
 
 
-async def dispatch_command(client, message, command, content=""):
+async def dispatch_command(client, message, command, content="", handler_options=None):
     """Invoke a command that has already been resolved."""
     definition = COMMAND_REGISTRY.get(command)
     if definition is None:
@@ -296,6 +296,7 @@ async def dispatch_command(client, message, command, content=""):
         "client": client,
         "message": message,
         "content": content,
+        **(handler_options or {}),
     }
     accepted_args = {
         name: args[name]
@@ -535,11 +536,19 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
 
     message_content = f"{command} {content}".strip()
     message = LegacyInteractionMessage(interaction, content=message_content)
+    handler_parameters = inspect.signature(definition.handler).parameters
+    handler_options = {
+        name: value
+        for name, value in (options or {}).items()
+        if name in handler_parameters
+    }
+
     return await dispatch_command(
         client or interaction.client,
         message,
         command,
         content,
+        handler_options=handler_options,
     )
 
 
