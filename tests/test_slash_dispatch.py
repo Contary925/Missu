@@ -1,10 +1,21 @@
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import functions.call_function as call_function
 from functions.call_function import build_legacy_content
 from functions.commands import CommandDefinition
+
+
+class Handler:
+    def __init__(self, callback=None):
+        self.callback = callback
+        self.calls = []
+
+    async def __call__(self, client, message, content, shuffle=False):
+        self.calls.append((client, message, content, shuffle))
+        if self.callback is not None:
+            await self.callback(client, message, content, shuffle)
 
 
 class FakeInteractionResponse:
@@ -84,7 +95,7 @@ class SlashOptionTranslationTests(unittest.TestCase):
 
 class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
     async def test_dispatch_passes_typed_options_and_legacy_content(self):
-        handler = AsyncMock()
+        handler = Handler()
         definition = CommandDefinition(name="play", handler=handler)
         interaction = FakeInteraction()
 
@@ -100,16 +111,16 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
             )
 
         self.assertEqual(result, 1)
-        handler.assert_awaited_once()
-        kwargs = handler.await_args.kwargs
-        self.assertEqual(kwargs["content"], "test song")
-        self.assertTrue(kwargs["shuffle"])
-        self.assertNotIn("unknown_option", kwargs)
-        self.assertTrue(kwargs["message"].is_interaction)
-        self.assertEqual(kwargs["message"].content, "play test song")
+        self.assertEqual(len(handler.calls), 1)
+        client, message, content, shuffle = handler.calls[0]
+        self.assertIs(client, interaction.client)
+        self.assertEqual(content, "test song")
+        self.assertTrue(shuffle)
+        self.assertTrue(message.is_interaction)
+        self.assertEqual(message.content, "play test song")
 
     async def test_dispatch_defers_before_calling_handler(self):
-        handler = AsyncMock()
+        handler = Handler()
         definition = CommandDefinition(name="slow", handler=handler, defer=True)
         interaction = FakeInteraction()
 
@@ -118,10 +129,10 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result, 1)
         self.assertEqual(interaction.response.deferred, [{"thinking": True}])
-        handler.assert_awaited_once()
+        self.assertEqual(len(handler.calls), 1)
 
     async def test_dispatch_rejects_guild_only_command_outside_server(self):
-        handler = AsyncMock()
+        handler = Handler()
         definition = CommandDefinition(
             name="server-only", handler=handler, guild_only=True
         )
@@ -135,7 +146,7 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
             interaction.response.sent,
             [("Command only available in servers!", {"ephemeral": True})],
         )
-        handler.assert_not_awaited()
+        self.assertEqual(handler.calls, [])
 
     async def test_dispatch_rejects_missing_permissions(self):
         handler = AsyncMock()
@@ -169,11 +180,13 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
             )
 
         self.assertEqual(result, 1)
-        message = handler.await_args.kwargs["message"]
-        self.assertEqual(message.attachments, (attachment,))
+        self.assertEqual(handler.calls[0][1].attachments, (attachment,))
 
     async def test_handler_exception_is_not_silently_swallowed(self):
-        handler = AsyncMock(side_effect=RuntimeError("handler failed"))
+        async def fail(client, message, content, shuffle=False):
+            raise RuntimeError("handler failed")
+
+        handler = Handler(fail)
         definition = CommandDefinition(name="broken", handler=handler)
         interaction = FakeInteraction()
 
