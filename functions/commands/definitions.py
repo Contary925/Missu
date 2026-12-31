@@ -280,7 +280,7 @@ COMMAND_METADATA = {
         "slash_path": ("react", "remove"),
         "options": (
             CommandOption(name="text", description="Text whose reaction should be removed.", required=True),
-            CommandOption(name="global", description="Remove a global reaction (administrator only)."),
+            CommandOption(name="global_scope", description="Remove a global reaction (administrator only)."),
         ),
     },
     "react list": {
