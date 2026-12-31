@@ -318,8 +318,6 @@ def build_legacy_content(command, options):
         if options.get("select"):
             limit = options.get("select_limit", 5)
             content = f"{content} -select {limit}".strip()
-        if options.get("shuffle"):
-            content = f"{content} -s".strip()
         return content
 
     if command == "volume":
@@ -391,15 +389,14 @@ def build_legacy_content(command, options):
         user = options.get("user")
         user_id = getattr(user, "id", user)
         new_name = str(options.get("new_name") or "").strip()
-        shuffle = bool(options.get("shuffle"))
         if action in {"create", "delete", "show"}:
             return f"{action} {name}".strip()
         if action in {"add", "remove"}:
             return f"{action} {name} {value}".strip()
         if action in {"play", "push", "pin"}:
-            return f"{action} {name}{' -s' if shuffle else ''}".strip()
+            return f"{action} {name}".strip()
         if action == "play-many":
-            return f"play many {name}{' -s' if shuffle else ''}".strip()
+            return f"play many {name}".strip()
         if action == "show-all":
             return "showall"
         if action == "visibility":
