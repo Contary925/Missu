@@ -39,11 +39,11 @@ COMMAND_METADATA = {
     "volume": {
         "description": "Change the server music volume.",
         "guild_only": True,
-        "access_level": "administrator",
+        "required_permissions": ("manage_guild",),
     },
     "silent": {
         "description": "Toggle silent music playback mode.",
         "guild_only": True,
-        "access_level": "administrator",
+        "required_permissions": ("manage_guild",),
     },
 }
