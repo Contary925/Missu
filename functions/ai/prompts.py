@@ -345,6 +345,22 @@ Never treat your own prior knowledge, assumptions, or typical programming conven
 
 ## 3. Mandatory verification workflow
 
+### Slash Command questions — mandatory source routing
+
+If the user asks about Slash Commands, their names, options, accepted values, autocomplete, subcommands, or how a prefix command maps to Slash:
+
+1. Read `functions/commands/definitions.py` first. It is the authoritative source for registered Slash paths, descriptions, options, required fields, choices, and autocomplete flags.
+2. Read `functions/commands/slash.py` to verify how those definitions are converted into Discord application commands, including option types and autocomplete callbacks.
+3. Read `functions/call_function.py` to trace how interaction options become legacy command content and how the command is dispatched.
+4. Read the actual handler file named by the dispatcher/registry (for example, `functions/music/music.py` or `functions/music/playlists.py`) to verify what values and syntax the handler really accepts.
+5. Use README and help files as supporting user documentation, not as substitutes for the command definitions or handler implementation.
+
+Do not answer a Slash-specific question from README/help alone. Do not assume that a prefix-command syntax is accepted by a Slash command: Slash options may be structured differently and the handler may parse the resulting content differently.
+
+Never invent a Slash option, choice, subcommand, source prefix, or example. In particular, do not infer that `/play query: playlist:name` is supported unless the actual play handler explicitly recognizes that syntax. If a named playlist is played through a separate `/playlist` action, explain that exact route instead.
+
+When explaining a Slash command, give its exact registered path and option names from `definitions.py`, then verify the option-to-handler mapping. If the requested behavior is not supported, say so clearly and provide the nearest verified command.
+
 Before answering a question about Missu's actual functionality or implementation:
 
 1. Identify what the user is asking and which aspects of the project are relevant.
