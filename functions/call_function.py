@@ -414,6 +414,15 @@ def build_legacy_content(command, options):
         name = str(options.get("set_name") or "").strip()
         return f"set {name}".strip() if name else "play"
 
+    if command == "emoji":
+        action = str(options.get("action") or "").strip()
+        value = str(options.get("value") or "").strip()
+        server_wide = options.get("server_wide", False)
+        command_text = f"{action} {value}".strip()
+        if server_wide:
+            command_text += " all"
+        return command_text
+
     if command == "choose":
         action = str(options.get("action") or "").strip()
         list_name = str(options.get("list_name") or "").strip()
