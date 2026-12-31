@@ -156,7 +156,9 @@ async def help_ru_playlists(message):
 
 **Плейлист по умолчанию**
 - `playlist default set [название]` — выбрать плейлист.
-- `playlist default [команда]` — использовать его без указания названия.
+- Slash: `/playlist` → действие **Set default**, затем выбери плейлист.
+- В остальных действиях можно выбрать сохранённый плейлист через autocomplete; введи `default`, чтобы выбрать плейлист по умолчанию.
+- `playlist default [команда]` — использовать его без указания названия (сокращённая prefix-команда).
 - Алиас: `pld`.
 
 Примеры: `playlist default add [источник]`, `playlist default show`, `playlist default play`.
