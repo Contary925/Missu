@@ -38,11 +38,41 @@ WHITELIST = [
     # explanations. Prefer this for Russian-language help questions.
     "functions/help_ru.py",
 
-    # Main music subsystem.
-    # Contains playback commands, queue operations, play routing,
-    # recommendation/random-play entry points and playback-related logic.
-    # Consult this when a question concerns actual music command behavior.
+    # Main music subsystem: playback, queue operations, play routing,
+    # recommendations/random-play entry points and playback behavior.
     "functions/music/music.py",
+
+    # Track lookup and supported URL/search handling used by playback,
+    # favlist, playlist, link and other music features.
+    "functions/music/get_youtube_info.py",
+
+    # Interactive search-result selection used by music playback.
+    "functions/music/select_youtube_song.py",
+
+    # Shared queue data model used by playback and queue commands.
+    "classes/queue.py",
+
+    # Confirmation prompts and user interaction helpers used by commands.
+    "functions/check_confirmation.py",
+
+    # Text parsing helper used by command handlers.
+    "functions/cutword.py",
+
+    # Voice connection recovery and playback watchdog behavior.
+    "functions/music/watchdog.py",
+
+    # Current-track link lookup.
+    "functions/music/get_link.py",
+
+    # Lyrics search and the 'np' current-track shortcut.
+    "functions/music/find_lyrics.py",
+
+    # Server-level music settings such as silent mode and volume.
+    "functions/music/server_voice_settings.py",
+
+    # Persistent user and guild settings consumed by commands.
+    "classes/user.py",
+    "classes/guild.py",
 
     # Playlist subsystem.
     # Handles playlist creation, deletion, editing, playback, sharing,
