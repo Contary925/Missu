@@ -307,16 +307,45 @@ async def dispatch_command(client, message, command, content=""):
     return 1
 
 
-async def dispatch_interaction(interaction, command, content="", client=None):
+def build_legacy_content(command, options):
+    """Translate typed Slash options into the existing handler argument string."""
+    command = COMMAND_REGISTRY.resolve_name(command) or command
+    options = options or {}
+
+    if command == "play":
+        content = str(options.get("query") or "").strip()
+        if options.get("select"):
+            limit = options.get("select_limit", 5)
+            content = f"{content} -select {limit}".strip()
+        if options.get("shuffle"):
+            content = f"{content} -s".strip()
+        return content
+
+    if command == "volume":
+        value = options.get("value")
+        return "" if value is None else str(value)
+
+    if command == "ping":
+        target = str(options.get("target") or "").strip()
+        success_message = str(options.get("success_message") or "").strip()
+        return f"{target} {success_message}".strip()
+
+    return ""
+
+
+async def dispatch_interaction(interaction, command, content=None, client=None, options=None):
     """Invoke an existing handler through a Slash interaction facade.
 
-    The handler receives the same legacy arguments as it does for prefix
-    commands. Command-specific option-to-content conversion belongs to the
-    Slash adapter and is deliberately kept outside the business handlers.
+    Typed Slash options are translated to the legacy content grammar before
+    the unchanged handler is called. Explicit content remains supported for
+    internal callers and tests.
     """
     definition = COMMAND_REGISTRY.get(command)
     if definition is None:
         return 0
+
+    if content is None:
+        content = build_legacy_content(command, options)
 
     message = LegacyInteractionMessage(interaction, content=content)
     return await dispatch_command(
