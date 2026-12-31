@@ -6,6 +6,52 @@ from functions.check_confirmation import check_confirmation
 import threading
 GIF_LOCK = threading.Lock()
 
+
+class GifListView(discord.ui.View):
+    def __init__(self, gifs, owner_id, gif_type):
+        super().__init__(timeout=60)
+        self.gifs = gifs
+        self.owner_id = owner_id
+        self.gif_type = gif_type
+        self.index = 0
+        self.message = None
+
+    def get_embed(self):
+        embed = discord.Embed(
+            title=f"Gif {self.index + 1} of {len(self.gifs)}",
+            color=0xE8D1EA,
+        )
+        embed.set_image(url=self.gifs[self.index])
+        return embed
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this pagination.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="⬅️", style=discord.ButtonStyle.secondary)
+    async def previous_page(self, interaction, button):
+        self.index = (self.index - 1) % len(self.gifs)
+        await interaction.response.edit_message(embed=self.get_embed(), view=self)
+
+    @discord.ui.button(label="➡️", style=discord.ButtonStyle.secondary)
+    async def next_page(self, interaction, button):
+        self.index = (self.index + 1) % len(self.gifs)
+        await interaction.response.edit_message(embed=self.get_embed(), view=self)
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
 class Gif:
     def __init__(self, client, message, type, url):
         self.url = url
