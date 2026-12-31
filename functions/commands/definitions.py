@@ -387,6 +387,66 @@ COMMAND_METADATA = {
         "guild_only": True,
         "slash_path": ("music", "dislike"),
     },
+    "hug": {
+        "description": "Send an interaction to another user.",
+        "slash_enabled": True,
+        "slash_path": ("interact", "hug"),
+        "options": (
+            CommandOption(name="user", description="User to interact with.", option_type="user", required=True),
+        ),
+    },
+    "kiss": {
+        "description": "Send an interaction to another user.",
+        "slash_enabled": True,
+        "slash_path": ("interact", "kiss"),
+        "options": (
+            CommandOption(name="user", description="User to interact with.", option_type="user", required=True),
+        ),
+    },
+    "boop": {
+        "description": "Send this interaction.",
+        "slash_enabled": True,
+        "slash_path": ("interact", "boop"),
+        "options": (),
+    },
+    "bite": {
+        "description": "Send an interaction to another user.",
+        "slash_enabled": True,
+        "slash_path": ("interact", "bite"),
+        "options": (
+            CommandOption(name="user", description="User to interact with.", option_type="user", required=True),
+        ),
+    },
+    "pat": {
+        "description": "Send an interaction to another user.",
+        "slash_enabled": True,
+        "slash_path": ("interact", "pat"),
+        "options": (
+            CommandOption(name="user", description="User to interact with.", option_type="user", required=True),
+        ),
+    },
+    "spank": {
+        "description": "Send an interaction to another user.",
+        "slash_enabled": True,
+        "slash_path": ("interact", "spank"),
+        "options": (
+            CommandOption(name="user", description="User to interact with.", option_type="user", required=True),
+        ),
+    },
+    "lick": {
+        "description": "Send this interaction.",
+        "slash_enabled": True,
+        "slash_path": ("interact", "lick"),
+        "options": (),
+    },
+    "bonk": {
+        "description": "Send an interaction to another user.",
+        "slash_enabled": True,
+        "slash_path": ("interact", "bonk"),
+        "options": (
+            CommandOption(name="user", description="User to interact with.", option_type="user", required=True),
+        ),
+    },
     "playlist": {
         "description": "Create, edit, play, and browse playlists.",
         "slash_enabled": True,
