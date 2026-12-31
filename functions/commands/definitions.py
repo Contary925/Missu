@@ -35,27 +35,14 @@ COMMAND_METADATA = {
         "options": (
             CommandOption(
                 name="query",
-                description="Song, URL, or source: favlist, recommendations, random, everything.",
+                description="Song, URL, or source: random, recommendations, everything.",
                 option_type="string",
-            ),
-            CommandOption(
-                name="shuffle",
-                description="Shuffle the selected songs.",
-                option_type="boolean",
-            ),
-            CommandOption(
-                name="pushing",
-                description="Add selected songs to the queue for play-next.",
-                option_type="boolean",
-            ),
-            CommandOption(
-                name="pinning",
-                description="Pin selected songs in the queue.",
-                option_type="boolean",
+                required=True,
+                autocomplete=True,
             ),
             CommandOption(
                 name="select",
-                description="Choose a result from search results.",
+                description="Show multiple search results to choose from.",
                 option_type="boolean",
             ),
             CommandOption(
@@ -71,31 +58,31 @@ COMMAND_METADATA = {
         "description": "Skip the currently playing track.",
         "slash_enabled": True,
         "guild_only": True,
-        "slash_path": ("music", "skip"),
+        "slash_path": ("skip",),
     },
     "stop": {
         "description": "Stop playback and clear the active music session.",
         "slash_enabled": True,
         "guild_only": True,
-        "slash_path": ("music", "stop"),
+        "slash_path": ("stop",),
     },
     "pause": {
         "description": "Pause the current track.",
         "slash_enabled": True,
         "guild_only": True,
-        "slash_path": ("music", "pause"),
+        "slash_path": ("pause",),
     },
     "resume": {
         "description": "Resume paused playback.",
         "slash_enabled": True,
         "guild_only": True,
-        "slash_path": ("music", "resume"),
+        "slash_path": ("resume",),
     },
     "queue": {
         "description": "Show the current music queue.",
         "slash_enabled": True,
         "guild_only": True,
-        "slash_path": ("music", "queue"),
+        "slash_path": ("queue",),
         "options": (
             CommandOption(name="remove", description="Queue position or last.", option_type="string"),
         ),
@@ -326,14 +313,14 @@ COMMAND_METADATA = {
         "description": "Shuffle the current music queue.",
         "slash_enabled": True,
         "guild_only": True,
-        "slash_path": ("music", "shuffle"),
+        "slash_path": ("shuffle",),
     },
     "push": {
         "description": "Move a queued song to play next or add a song by search.",
         "slash_enabled": True,
         "guild_only": True,
         "defer": True,
-        "slash_path": ("music", "push"),
+        "slash_path": ("push",),
         "options": (
             CommandOption(name="target", description="Queue position, 'last', or a song search.", required=True),
             CommandOption(name="shuffle", description="Shuffle songs when adding a search result.", option_type="boolean"),
@@ -381,7 +368,7 @@ COMMAND_METADATA = {
         "slash_enabled": True,
         "guild_only": True,
         "defer": True,
-        "slash_path": ("music", "play-favlist"),
+        "slash_path": ("playfav",),
         "options": (
             CommandOption(name="shuffle", description="Shuffle the favourite songs.", option_type="boolean"),
             CommandOption(name="pushing", description="Add favourite songs to play next.", option_type="boolean"),
@@ -492,7 +479,7 @@ COMMAND_METADATA = {
         "slash_enabled": True,
         "guild_only": True,
         "defer": True,
-        "slash_path": ("music", "playlist"),
+        "slash_path": ("playlist",),
         "options": (
             CommandOption(name="action", description="Playlist action.", choices=(
                 CommandChoice("Create", "create"),
