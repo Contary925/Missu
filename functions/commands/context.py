@@ -37,12 +37,20 @@ class MessageResponseAdapter:
 class InteractionResponseAdapter:
     """Response operations backed by a discord.py Interaction-like object."""
 
-    def __init__(self, interaction: Any) -> None:
+    def __init__(
+        self, interaction: Any, edit_deferred_response: bool = False
+    ) -> None:
         self.interaction = interaction
+        self.edit_deferred_response = edit_deferred_response
 
     async def send(self, content: str | None = None, **kwargs: Any) -> Any:
         response = self.interaction.response
         if response.is_done():
+            if self.edit_deferred_response:
+                self.edit_deferred_response = False
+                return await self.interaction.edit_original_response(
+                    content=content, **kwargs
+                )
             return await self.interaction.followup.send(content, **kwargs)
 
         await response.send_message(content, **kwargs)
@@ -160,9 +168,12 @@ class LegacyInteractionMessage:
         content: str = "",
         response: InteractionResponseAdapter | None = None,
         attachments: tuple[Any, ...] | None = None,
+        edit_deferred_response: bool = False,
     ) -> None:
         self._interaction = interaction
-        self._response = response or InteractionResponseAdapter(interaction)
+        self._response = response or InteractionResponseAdapter(
+            interaction, edit_deferred_response=edit_deferred_response
+        )
         self.author = interaction.user
         self.guild = interaction.guild
         self.channel = InteractionChannelProxy(interaction, self._response)
