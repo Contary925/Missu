@@ -80,18 +80,15 @@ async def ai_deep(client, message, content):
 
 async def ai_help(client, message, content):
     if not content.strip():
-        raw = message.content.casefold()
-
-        if (
-            raw.startswith("уву")
-            or " помощь" in raw
-            or " ии" in raw
-        ):
-            from functions.help_ru import help_ru
-            return await help_ru(client, message, "")
-
-        from functions.help import help
-        return await help(client, message, "")
+        content = (
+            "Пользователь вызвал ИИ-справку Missu, но не задал вопрос. "
+            "Очень кратко (2–3 предложения) расскажи, что ты можешь помочь "
+            "узнать о возможностях Discord-бота Missu: его командах, музыке, "
+            "плейлистах, ИИ-функциях и других возможностях. Не перечисляй "
+            "подробно команды и не начинай полноценную справку. "
+            "Предложи задать конкретный вопрос следующей командой: "
+            "uwu ai help <вопрос>."
+        )
 
     return await make_ai_call(
         client, message, content, mode="help"
