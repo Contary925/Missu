@@ -3,6 +3,7 @@ import inspect
 import re
 
 from functions.ping import ping
+from functions.tutorial import tutorial
 from functions.shutdown import shutdown
 from functions.interactions import *
 from functions.alias import *
@@ -38,6 +39,7 @@ from functions.commands.definitions import COMMAND_METADATA
 function_map: dict[str, Callable] = {
     # General
     "ping": ping,
+    "tutorial": tutorial,
 
     # Administration
     "shutdown": shutdown,
@@ -315,6 +317,9 @@ def build_legacy_content(command, options):
     """Translate typed Slash options into the existing handler argument string."""
     command = COMMAND_REGISTRY.resolve_name(command) or command
     options = options or {}
+
+    if command == "tutorial":
+        return str(options.get("section") or "").strip()
 
     if command == "play":
         content = str(options.get("query") or "").strip()
