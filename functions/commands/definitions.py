@@ -365,7 +365,11 @@ COMMAND_METADATA = {
                 CommandChoice("Remove song", "remove"),
                 CommandChoice("Browse another user's favlist", "browse"),
             )),
-            CommandOption(name="query", description="Song/URL to add; use 'np' for now playing. Favlist index to remove."),
+            CommandOption(
+                name="query",
+                description="Song/URL to add; use 'np' for now playing. Favlist index to remove.",
+                autocomplete=True,
+            ),
             CommandOption(name="user", description="User whose favlist you want to browse.", option_type="user"),
         ),
     },
