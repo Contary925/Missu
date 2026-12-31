@@ -214,6 +214,10 @@ def sync_on_shutdown() -> bool:
     checked after staging and are never committed. Existing user-staged
     changes are included only if they pass the same safety checks.
     """
+    if _git_sync_disabled():
+        print("Git shutdown sync skipped (DISABLE_GIT_SYNC is enabled).")
+        return True
+
     try:
         _check_repository()
         _check_branch()
