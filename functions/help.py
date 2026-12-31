@@ -183,7 +183,7 @@ async def help_favlist(message):
     text = """# Save songs to your favourite music list!
 1. `uwu favlist` — view your favlist.
 2. `uwu favlist add [source]` — add a song using a YouTube search prompt or video link. Playlist links are not supported.
-3. `uwu favlist add np` — add the currently playing song.
+3. `uwu favlist add np` — add the currently playing song. Slash equivalent: `/music favlist` → action `Add song`, query `np`.
 4. `uwu favlist remove [index]` — remove a song by its index.
 5. `uwu favlist clear` — clear your favlist.
 6. `uwu play favlist` (or `uwu playfav`) — add all saved songs to the queue.
