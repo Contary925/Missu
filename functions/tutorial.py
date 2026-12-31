@@ -506,10 +506,10 @@ class TutorialView(discord.ui.View):
             color=discord.Color.blurple(),
         )
         if exercise:
-            exercise_title, placeholder, exercise_prompt, _ = EXERCISES[exercise]
+            _, _, exercise_prompt, _ = EXERCISES[exercise]
             embed.add_field(
                 name="Optional exercise",
-                value=f"**Task:** {exercise_prompt}\\nPress **Try it** to enter your answer, or **Skip** to continue.",
+                value=f"**Task:** {exercise_prompt}\nPress **Try it** to enter your answer, or **Skip** to continue.",
                 inline=False,
             )
         embed.set_footer(
