@@ -418,10 +418,9 @@ def build_legacy_content(command, options):
         action = str(options.get("action") or "").strip()
         value = str(options.get("value") or "").strip()
         server_wide = options.get("server_wide", False)
-        command_text = f"{action} {value}".strip()
         if server_wide:
-            command_text += " all"
-        return command_text
+            return f"{action} all {value}".strip()
+        return f"{action} {value}".strip()
 
     if command == "choose":
         action = str(options.get("action") or "").strip()
