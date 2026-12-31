@@ -4,7 +4,9 @@ from functions.call_function import build_legacy_content
 
 
 class SlashOptionTranslationTests(unittest.TestCase):
-    def test_play_options_preserve_legacy_modifier_grammar(self):
+    def test_play_options_translate_only_content_based_options(self):
+        # shuffle is passed to the handler as a typed keyword argument;
+        # it must not be encoded back into the legacy "-s" content syntax.
         self.assertEqual(
             build_legacy_content(
                 "play",
@@ -15,7 +17,7 @@ class SlashOptionTranslationTests(unittest.TestCase):
                     "shuffle": True,
                 },
             ),
-            "test song -select 7 -s",
+            "test song -select 7",
         )
 
     def test_play_without_modifiers_preserves_query(self):
