@@ -348,6 +348,26 @@ def build_legacy_content(command, options):
             return f"delete {name}".strip()
         return "view"
 
+    if command == "react add":
+        text = str(options.get("text") or "").strip()
+        emoji = str(options.get("emoji") or "").strip()
+        global_reaction = options.get("global", False)
+        return f"{text}={emoji}{' all' if global_reaction else ''}"
+
+    if command == "react remove":
+        text = str(options.get("text") or "").strip()
+        return f"{text}{' all' if options.get('global', False) else ''}"
+
+    if command == "reply add":
+        text = str(options.get("text") or "").strip()
+        response = str(options.get("response") or "").strip()
+        global_reply = options.get("global", False)
+        return f"{text}={response}{' all' if global_reply else ''}"
+
+    if command == "reply remove":
+        text = str(options.get("text") or "").strip()
+        return f"{text}{' all' if options.get('global', False) else ''}"
+
     if command == "gif add":
         return f"{options.get('type', '')} {options.get('url', '')}".strip()
 
