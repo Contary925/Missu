@@ -412,7 +412,7 @@ def build_legacy_content(command, options):
 
     if command == "playlist default":
         name = str(options.get("set_name") or "").strip()
-        return f"set {name}".strip() if name else ""
+        return f"set {name}".strip() if name else "play"
 
     if command == "choose":
         action = str(options.get("action") or "").strip()
