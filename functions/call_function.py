@@ -442,6 +442,10 @@ def build_legacy_content(command, options):
             return f"{action} all {value}".strip()
         return f"{action} {value}".strip()
 
+    if command == "pos":
+        action = str(options.get("action") or "play").strip()
+        return "" if action == "play" else action
+
     if command == "choose":
         action = str(options.get("action") or "").strip()
         list_name = str(options.get("list_name") or "").strip()
