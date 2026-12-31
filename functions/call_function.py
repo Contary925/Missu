@@ -330,6 +330,30 @@ def build_legacy_content(command, options):
         success_message = str(options.get("success_message") or "").strip()
         return f"{target} {success_message}".strip()
 
+    if command == "alias add":
+        names = str(options.get("names") or "").strip()
+        value = str(options.get("value") or "").strip()
+        return f"{names}={value}"
+
+    if command == "alias remove":
+        return str(options.get("name") or "").strip()
+
+    if command == "commandalias":
+        action = str(options.get("action") or "view").strip()
+        name = str(options.get("name") or "").strip()
+        command_text = str(options.get("command") or "").strip()
+        if action == "create":
+            return f"create {name} = {command_text}".strip()
+        if action == "delete":
+            return f"delete {name}".strip()
+        return "view"
+
+    if command == "perms set":
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        access_level = str(options.get("access_level") or "").strip()
+        return f"<@{user_id}> {access_level}"
+
     return ""
 
 
