@@ -74,6 +74,29 @@ WHITELIST = [
     "classes/user.py",
     "classes/guild.py",
 
+    # Remaining user-facing command implementations registered by the
+    # central dispatcher: interactions, GIFs, reactions, replies,
+    # aliases, emoji tools and miscellaneous features.
+    "functions/interactions.py",
+    "functions/gifs.py",
+    "functions/react.py",
+    "functions/reply.py",
+    "functions/alias.py",
+    "functions/full_command_alias.py",
+    "functions/emojis/emojis.py",
+    "functions/gamba.py",
+    "functions/press_F.py",
+
+    # Administrative command behavior, available for questions explicitly
+    # asked from an authorized owner/administrator perspective.
+    "functions/perms.py",
+    "functions/ping.py",
+    "functions/shutdown.py",
+    "functions/reboot.py",
+
+    # Optional Path of Steel integration exposed by the command dispatcher.
+    "PoS/pos.py",
+
     # Playlist subsystem.
     # Handles playlist creation, deletion, editing, playback, sharing,
     # visibility and default-playlist behavior.
