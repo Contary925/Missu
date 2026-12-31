@@ -54,16 +54,12 @@ ai_settings_deep = {
     "task": prem_openrouter_client.chat.completions.create,
     "model": "deepseek/deepseek-v4.1-flash-1214",
     "extra_body": {
-        "provider": {
-            "order": ["anyscale"],
-            "allow_fallbacks": False,
-        },
         "tools": [
                 {
                     "type": "openrouter:web_search",
                     "parameters": {
-                        "engine": "parallel",
-                        #engine": "perplexity",
+                        #"engine": "parallel",
+                        "engine": "perplexity",
                         "mode": "fast",
                         "max_results": 5,
                         "max_total_results": 10,
