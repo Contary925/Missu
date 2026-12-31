@@ -70,71 +70,103 @@ async def find_lyrics(client, message, content):
         ),
         color =0xE8D1EA,
     )
-    link_message = await message.channel.send(embed=embed)
-    await link_message.add_reaction("📖")
-    await link_message.add_reaction("➕")
-    def check(reaction, reactor):
-        return (
-            reactor.id == message.author.id
-            and reaction.message.id == link_message.id
-            and str(reaction.emoji) in ["📖", "➕"]
-        )
-    while True:
-        try:
-            reaction, _ = await client.wait_for(
-                'reaction_add',
-                timeout=60.0,
-                check=check
-            )
-        except asyncio.TimeoutError:
-            break
-        if str(reaction.emoji) == "📖":
-            await send_text(message, song)
-        if str(reaction.emoji) == "➕":
-            await find_lyrics_multiple(client, message, hits)
+    view = LyricsSearchView(message, song, hits)
+    view_message = await message.channel.send(embed=embed, view=view)
+    view.message_object = view_message
 
-async def find_lyrics_multiple(client, message, hits):
-    songs = []
-    count = 0
-    for hit in hits:
-        count += 1
-        if count > 5:
-            break
-        songs.append(hit["result"])
-    embeds = []
-    count = 0
-    for song in songs:
-        count += 1
-        embed = discord.Embed(
-            title=f"{count}. "+song["title"],
+
+def build_lyrics_embeds(songs):
+    return [
+        discord.Embed(
+            title=f"{index}. {song['title']}",
             url=song["url"],
             description=(
                 f"**Artist:** {song['primary_artist']['name']}\n"
                 f"[Read lyrics on Genius]({song['url']})"
             ),
-            color =0xE8D1EA,
+            color=0xE8D1EA,
         )
-        embeds.append(embed)
-    link_message = await message.channel.send(embeds=embeds)
-    for i in range(count):
-        await link_message.add_reaction(NUMBER_EMOJIS[i])
-    def check(reaction, reactor):
-        return (
-            reactor.id == message.author.id
-            and reaction.message.id == link_message.id
-            and str(reaction.emoji) in NUMBER_EMOJIS[:count]
-        )
-    while True:
-        try:
-            reaction, _ = await client.wait_for(
-                'reaction_add',
-                timeout=60.0,
-                check=check
+        for index, song in enumerate(songs, start=1)
+    ]
+
+
+class LyricsSearchView(discord.ui.View):
+    def __init__(self, message, song, hits):
+        super().__init__(timeout=60)
+        self.message = message
+        self.song = song
+        self.songs = [hit["result"] for hit in hits[:5]]
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.message.author.id:
+            await interaction.response.send_message(
+                "These lyric controls belong to another user.",
+                ephemeral=True,
             )
-        except asyncio.TimeoutError:
-            break
-        index = NUMBER_EMOJIS.index(str(reaction.emoji))
-        await send_text(message, songs[index])
+            return False
+        return True
+
+    @discord.ui.button(label="Read lyrics", style=discord.ButtonStyle.primary)
+    async def read_lyrics(self, interaction, button):
+        await interaction.response.defer()
+        self.stop()
+        await interaction.message.edit(view=None)
+        await send_text(self.message, self.song)
+
+    @discord.ui.button(label="More results", style=discord.ButtonStyle.secondary)
+    async def more_results(self, interaction, button):
+        songs = self.songs
+        view = LyricsSelectionView(self.message, songs)
+        await interaction.response.edit_message(
+            embeds=build_lyrics_embeds(songs),
+            view=view,
+        )
+        view.message_object = interaction.message
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if getattr(self, "message_object", None):
+            try:
+                await self.message_object.edit(view=self)
+            except discord.HTTPException:
+                pass
+
+
+class LyricsSelectionView(discord.ui.View):
+    def __init__(self, message, songs):
+        super().__init__(timeout=60)
+        self.message = message
+        self.songs = songs
+
+        for index, song in enumerate(songs):
+            button = discord.ui.Button(
+                label=str(index + 1),
+                style=discord.ButtonStyle.primary,
+            )
+
+            async def select_song(interaction, selected_song=song):
+                if interaction.user.id != self.message.author.id:
+                    return await interaction.response.send_message(
+                        "These lyric controls belong to another user.",
+                        ephemeral=True,
+                    )
+                await interaction.response.defer()
+                self.stop()
+                await interaction.message.edit(view=None)
+                await send_text(self.message, selected_song)
+
+            button.callback = select_song
+            self.add_item(button)
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if getattr(self, "message_object", None):
+            try:
+                await self.message_object.edit(view=self)
+            except discord.HTTPException:
+                pass
 
 async def get_lyrics(url: str) -> str | None:
     headers = {

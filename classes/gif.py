@@ -6,6 +6,52 @@ from functions.check_confirmation import check_confirmation
 import threading
 GIF_LOCK = threading.Lock()
 
+
+class GifListView(discord.ui.View):
+    def __init__(self, gifs, owner_id, gif_type):
+        super().__init__(timeout=60)
+        self.gifs = gifs
+        self.owner_id = owner_id
+        self.gif_type = gif_type
+        self.index = 0
+        self.message = None
+
+    def get_embed(self):
+        embed = discord.Embed(
+            title=f"Gif {self.index + 1} of {len(self.gifs)}",
+            color=0xE8D1EA,
+        )
+        embed.set_image(url=self.gifs[self.index])
+        return embed
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this pagination.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="⬅️", style=discord.ButtonStyle.secondary)
+    async def previous_page(self, interaction, button):
+        self.index = (self.index - 1) % len(self.gifs)
+        await interaction.response.edit_message(embed=self.get_embed(), view=self)
+
+    @discord.ui.button(label="➡️", style=discord.ButtonStyle.secondary)
+    async def next_page(self, interaction, button):
+        self.index = (self.index + 1) % len(self.gifs)
+        await interaction.response.edit_message(embed=self.get_embed(), view=self)
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
 class Gif:
     def __init__(self, client, message, type, url):
         self.url = url
@@ -61,35 +107,26 @@ class Gif:
         return selected_gif_url
 
     async def list(self):
-        if not self.type in self.gifs:
-            return await self.message.channel.send("No gifs of this type yet!")
-        if self.gifs[self.type] == []:
+        if not self.type in self.gifs or not self.gifs[self.type]:
             return await self.message.channel.send("No gifs of this type yet!")
         gifs_list = self.gifs[self.type]
         content = f"Gifs of the {self.type} type:\n"
         for i in range(0, min(len(gifs_list), 20)):
             content += f"{i+1}. {gifs_list[i]}\n"
-            if i==19:
+            if i == 19:
                 content += "Cannot list even more..."
-        index = 0
-        bot_message = await self.message.channel.send(content, embed=discord.Embed(title=f"Gif {index + 1} of {len(gifs_list)}").set_image(url=gifs_list[index]))
-        await bot_message.add_reaction("◀️")
-        await bot_message.add_reaction("▶️")
-        while True:
-            try:
-                res, user = await self.client.wait_for(
-                    "reaction_add", 
-                    timeout=60.0, 
-                    check=lambda r, u: u == self.message.author and r.message.id == bot_message.id and str(r.emoji) in ["◀️", "▶️"]
-                )
-                index = (index + 1 if str(res.emoji) == "▶️" else index - 1) % len(gifs_list)
-                await bot_message.edit(embed=discord.Embed(title=f"Gif {index + 1} of {len(gifs_list)}").set_image(url=gifs_list[index]))
-                await bot_message.remove_reaction(res.emoji, user)
-            except asyncio.TimeoutError:
-                await bot_message.remove_reaction("▶️", self.client.user)
-                await bot_message.remove_reaction("◀️", self.client.user)
-                await bot_message.edit(content = f"{content}\nButtons are now unavailable since 60 seconds have past.")
-                break
+        if len(gifs_list) == 1:
+            return await self.message.channel.send(
+                content,
+                embed=discord.Embed(title="Gif 1 of 1").set_image(url=gifs_list[0]),
+            )
+        pagination = GifListView(gifs_list, self.message.author.id, self.type)
+        bot_message = await self.message.channel.send(
+            content,
+            embed=pagination.get_embed(),
+            view=pagination,
+        )
+        pagination.message = bot_message
 
     async def remove(self, index):
         with GIF_LOCK:

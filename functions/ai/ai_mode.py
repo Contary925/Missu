@@ -80,18 +80,15 @@ async def ai_deep(client, message, content):
 
 async def ai_help(client, message, content):
     if not content.strip():
-        raw = message.content.casefold()
-
-        if (
-            raw.startswith("уву")
-            or " помощь" in raw
-            or " ии" in raw
-        ):
-            from functions.help_ru import help_ru
-            return await help_ru(client, message, "")
-
-        from functions.help import help
-        return await help(client, message, "")
+        content = (
+            "Пользователь вызвал ИИ-справку Missu, но не задал вопрос. "
+            "Очень кратко (2–3 предложения) расскажи, что ты можешь помочь "
+            "узнать о возможностях Discord-бота Missu: его командах, музыке, "
+            "плейлистах, ИИ-функциях и других возможностях. Не перечисляй "
+            "подробно команды и не начинай полноценную справку. "
+            "Предложи задать конкретный вопрос следующей командой: "
+            "uwu ai help <вопрос>."
+        )
 
     return await make_ai_call(
         client, message, content, mode="help"
@@ -400,19 +397,23 @@ def build_history_pages(history):
     return pages or ["The dialogue is empty."]
 
 class HistoryView(discord.ui.View):
-    def __init__(self, pages, history_status):
+    def __init__(self, pages, history_status, owner_id):
         super().__init__(timeout=180)
         self.pages = pages
         self.history_status = history_status
+        self.owner_id = owner_id
         # Start with the newest page.
         self.current_page = len(pages) - 1
-        self.update_buttons()
-    def update_buttons(self):
-        self.first_page.disabled = self.current_page == 0
-        self.previous_page.disabled = self.current_page == 0
-        self.next_page.disabled = (
-            self.current_page >= len(self.pages) - 1
-        )
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this history view.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
     def get_content(self):
         estimated = self.history_status["estimated_tokens"]
         limit = self.history_status["limit"]
@@ -426,39 +427,24 @@ class HistoryView(discord.ui.View):
             f"{'─' * 30}\n"
             f"{self.pages[self.current_page]}"
         )
-    @discord.ui.button(
-        label="⏮️",
-        style=discord.ButtonStyle.secondary,
-    )
-    async def first_page(self, interaction, button):
-        self.current_page = 0
-        self.update_buttons()
-        await interaction.response.edit_message(
-            content=self.get_content(),
-            view=self,
-        )
+
     @discord.ui.button(
         label="◀️",
         style=discord.ButtonStyle.primary,
     )
     async def previous_page(self, interaction, button):
-        if self.current_page > 0:
-            self.current_page -= 1
-
-        self.update_buttons()
+        self.current_page = (self.current_page - 1) % len(self.pages)
         await interaction.response.edit_message(
             content=self.get_content(),
             view=self,
         )
+
     @discord.ui.button(
         label="▶️",
         style=discord.ButtonStyle.primary,
     )
     async def next_page(self, interaction, button):
-        if self.current_page < len(self.pages) - 1:
-            self.current_page += 1
-
-        self.update_buttons()
+        self.current_page = (self.current_page + 1) % len(self.pages)
         await interaction.response.edit_message(
             content=self.get_content(),
             view=self,
@@ -478,7 +464,7 @@ async def view(client, message, args):
         )
     history_status = check_dialogue_history(dialogue)
     pages = build_history_pages(dialogue)
-    view = HistoryView(pages, history_status)
+    view = HistoryView(pages, history_status, message.author.id)
     view.dialogue_name = dialogue_name
     await message.channel.send(
         content=view.get_content(),

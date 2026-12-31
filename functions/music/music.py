@@ -114,13 +114,13 @@ HANDLERS = {
 }
 
 
-async def play(client, message, content, pushing=False, pinning=False):
+async def play(client, message, content, pushing=False, pinning=False, shuffle=False):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
 
     # Preserve the legacy option grammar while parsing it in one place.
-    shuffle = content.casefold().endswith("-s")
-    if shuffle:
+    if content.casefold().endswith("-s"):
+        shuffle = True
         content = content[:-2].strip()
 
     select = "-select" in content.casefold()
@@ -242,6 +242,50 @@ async def stop(client, message, content):
     voice_recovery_attempts.pop(guild_id, None)
     music_queues.pop(guild_id, None)
 
+class QueuePaginationView(discord.ui.View):
+    def __init__(self, queue, owner_id, total_pages):
+        super().__init__(timeout=60)
+        self.queue = queue
+        self.owner_id = owner_id
+        self.total_pages = total_pages
+        self.current_page = 0
+        self.message = None
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this pagination.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="⬅️", style=discord.ButtonStyle.secondary)
+    async def previous_page(self, interaction, button):
+        self.current_page = (self.current_page - 1) % self.total_pages
+        await interaction.response.edit_message(
+            content=self.queue.show(self.current_page),
+            view=self,
+        )
+
+    @discord.ui.button(label="➡️", style=discord.ButtonStyle.secondary)
+    async def next_page(self, interaction, button):
+        self.current_page = (self.current_page + 1) % self.total_pages
+        await interaction.response.edit_message(
+            content=self.queue.show(self.current_page),
+            view=self,
+        )
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
+
 async def queue(client, message, content):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
@@ -272,48 +316,15 @@ async def queue(client, message, content):
     page = 0
     total_songs = len(queue.songs) + (1 if queue.current_song is not None else 0)
     total_pages = (total_songs + 19) // 20
-    text = queue.show(page)
-    sent_message = await message.channel.send(text)
     if total_pages <= 1:
-        return
-    await sent_message.add_reaction('⬅️')
-    await sent_message.add_reaction('➡️')
-    def check(reaction, reactor):
-        return (
-            reactor.id == message.author.id
-            and reaction.message.id == sent_message.id
-            and str(reaction.emoji) in ('⬅️', '➡️')
-        )
-    while True:
-        try:
-            reaction, reactor = await client.wait_for(
-                'reaction_add',
-                timeout=60.0,
-                check=check
-            )
-        except asyncio.TimeoutError:
-            break
-        if str(reaction.emoji) == '➡️':
-            if page < total_pages - 1:
-                page += 1
-            else:
-                page = 0
-            await sent_message.edit(
-                content=queue.show(page)
-            )
-        elif str(reaction.emoji) == '⬅️':
-            if page > 0:
-                page -= 1
-            else:
-                page = total_pages - 1
+        return await message.channel.send(queue.show(page))
 
-            await sent_message.edit(
-                content=queue.show(page)
-            )
-        await sent_message.remove_reaction(
-            reaction.emoji,
-            reactor
-        )
+    pagination = QueuePaginationView(queue, message.author.id, total_pages)
+    sent_message = await message.channel.send(
+        queue.show(page),
+        view=pagination,
+    )
+    pagination.message = sent_message
 
 async def pause(client, message):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
@@ -347,7 +358,7 @@ async def shuffle(client, message):
     if not Guild(message.guild.id).get_voice_silent():
         return await message.channel.send("✅ Shuffled successfully!")
 
-async def push(client, message, content, auto=False):
+async def push(client, message, content, auto=False, shuffle=False):
     if (not auto) and Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     if content.isdigit():
@@ -359,7 +370,7 @@ async def push(client, message, content, auto=False):
             case _:
                 if auto:
                     return False
-                await play(client, message, content, pushing=True)
+                await play(client, message, content, pushing=True, shuffle=shuffle)
                 return True
     queue, _, ok = await middlewareQueueAction(message)
     if not ok:
@@ -421,51 +432,65 @@ async def restart(client, message, content):
     queue.repeat_current()
     voice_client.stop()
     
+class FavlistPaginationView(discord.ui.View):
+    def __init__(self, user, owner_id, total_pages):
+        super().__init__(timeout=60)
+        self.user = user
+        self.owner_id = owner_id
+        self.total_pages = total_pages
+        self.current_page = 0
+        self.message = None
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this pagination.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="⬅️", style=discord.ButtonStyle.secondary)
+    async def previous_page(self, interaction, button):
+        self.current_page = (self.current_page - 1) % self.total_pages
+        await interaction.response.edit_message(
+            content=self.user.show_favlist(self.current_page),
+            view=self,
+        )
+
+    @discord.ui.button(label="➡️", style=discord.ButtonStyle.secondary)
+    async def next_page(self, interaction, button):
+        self.current_page = (self.current_page + 1) % self.total_pages
+        await interaction.response.edit_message(
+            content=self.user.show_favlist(self.current_page),
+            view=self,
+        )
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
+
 async def favlist(client, message, content):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     match content:
         case '':
             user = User(message.author.id)
-            page = 0
             total_pages = (len(user.favlist) + 19) // 20
-            text = user.show_favlist(page)
-            sent_message = await message.channel.send(text)
             if total_pages <= 1:
-                return
-            await sent_message.add_reaction('⬅️')
-            await sent_message.add_reaction('➡️')
-            def check(reaction, reactor):
-                return (
-                    reactor.id == message.author.id
-                    and reaction.message.id == sent_message.id
-                    and str(reaction.emoji) in ('⬅️', '➡️')
-                )
-            while True:
-                try:
-                    reaction, reactor = await client.wait_for(
-                        'reaction_add',
-                        timeout=60.0,
-                        check=check
-                    )
-                except asyncio.TimeoutError:
-                    break
-                if str(reaction.emoji) == '➡️':
-                    if page < total_pages - 1:
-                        page += 1
-                        await sent_message.edit(
-                            content=user.show_favlist(page)
-                        )
-                elif str(reaction.emoji) == '⬅️':
-                    if page > 0:
-                        page -= 1
-                        await sent_message.edit(
-                            content=user.show_favlist(page)
-                        )
-                await sent_message.remove_reaction(
-                    reaction.emoji,
-                    reactor
-                )
+                return await message.channel.send(user.show_favlist(0))
+            pagination = FavlistPaginationView(user, message.author.id, total_pages)
+            sent_message = await message.channel.send(
+                user.show_favlist(0),
+                view=pagination,
+            )
+            pagination.message = sent_message
         case 'clear':
             user = User(message.author.id)
             user.clear_favlist()
@@ -527,14 +552,16 @@ async def remove_from_favlist(message, content):
                 await message.channel.send(f"✅ Removed the song **{removed}** from your favlist!")
             return
     
-async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
+async def play_favlist(message, shuffle=False, pushing=False, pinning=False, content=""):
+    # Direct legacy alias (playfav / play favlist) reaches this handler,
+    # so consume its -s flag here as well as in the shared play router.
+    if content.casefold().strip().endswith("-s"):
+        shuffle = True
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         try:
             await message.delete()
         except Exception:
             pass
-    if " -s " in message.content or message.content.endswith(" -s"):
-        shuffle=True
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -543,7 +570,10 @@ async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
     if favlist == {}:
         return await message.channel.send('❌ Your favlist is empty!')
     process_message = None
-    if not Guild(message.guild.id).get_voice_silent():
+    if (
+        not Guild(message.guild.id).get_voice_silent()
+        or getattr(message, "is_interaction", False)
+    ):
         process_message = await message.channel.send('Processing songs in background...')
     songs = []
     for song_url in favlist:
@@ -779,47 +809,17 @@ async def view_users_favlist(client, message, mention):
     else:
         if other.favlist == {}:
             return await message.channel.send("This user's favlist is empty!")
-        page = 0
         total_pages = (len(other.favlist) + 19) // 20
-        text = other.show_favlist(page)
-        sent_message = await message.channel.send(text)
         if total_pages <= 1:
-            return
-        await sent_message.add_reaction('⬅️')
-        await sent_message.add_reaction('➡️')
-        def check(reaction, reactor):
-            return (
-                 reactor.id == message.author.id
-                 and reaction.message.id == sent_message.id
-                and str(reaction.emoji) in ('⬅️', '➡️')
-            )
-        while True:
-            try:
-                reaction, reactor = await client.wait_for(
-                    'reaction_add',
-                    timeout=60.0,
-                    check=check
-                )
-            except asyncio.TimeoutError:
-                break
-            if str(reaction.emoji) == '➡️':
-                if page < total_pages - 1:
-                    page += 1
-                    await sent_message.edit(
-                        content=other.show_favlist(page)
-                    )
-            elif str(reaction.emoji) == '⬅️':
-                if page > 0:
-                    page -= 1
-                    await sent_message.edit(
-                        content=other.show_favlist(page)
-                    )
-            await sent_message.remove_reaction(
-                reaction.emoji,
-                reactor
-            )
+            return await message.channel.send(other.show_favlist(0))
+        pagination = FavlistPaginationView(other, message.author.id, total_pages)
+        sent_message = await message.channel.send(
+            other.show_favlist(0),
+            view=pagination,
+        )
+        pagination.message = sent_message
 
-async def pin(client, message, content):
+async def pin(client, message, content, shuffle=False):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     if content.isdigit():
@@ -829,7 +829,7 @@ async def pin(client, message, content):
             case 'last':
                 index = 'last'
             case _:
-                return await play(client, message, content, pushing=True, pinning=True)
+                return await play(client, message, content, pushing=True, pinning=True, shuffle=shuffle)
     queue, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -922,7 +922,7 @@ async def play_recommendations(message, pushing, pinning, shuffle, query=""):
     if len(recommendations) == 0:
         return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
     process_message = None
-    if not silent:
+    if not silent or getattr(message, "is_interaction", False):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
 
@@ -936,7 +936,7 @@ async def play_random_songs(message, pushing=False, pinning=False, shuffle=False
     if len(songs) == 0:
         return await message.channel.send("❌ Unable to select songs.")
     process_message = None
-    if not silent:
+    if not silent or getattr(message, "is_interaction", False):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
@@ -990,7 +990,19 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
         else:
             await message.channel.send(f"✅ Added **{counter} songs** to the queue.")
     if process_message:
-        await process_message.delete()
+        if (
+            Guild(message.guild.id).get_voice_silent()
+            and getattr(message, "is_interaction", False)
+        ):
+            if counter == 1:
+                final_status = (
+                    f"✅ Added **{added_songs[0]['title'].replace('*', '\\*')}** to the queue."
+                )
+            else:
+                final_status = f"✅ Added **{counter} songs** to the queue."
+            await process_message.edit(content=final_status)
+        else:
+            await process_message.delete()
     if voice_client.is_playing():
             return
     next_song = queue.next()

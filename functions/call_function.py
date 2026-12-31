@@ -18,6 +18,7 @@ from functions.music.music import (
     favlist, repeat, play_favlist, now_playing, pin, unpin, restart,
     like, dislike,
 )
+from classes.guild import Guild
 from functions.music.server_voice_settings import toggle_voice_silent, change_voice_volume
 from functions.press_F import press_F
 from functions.music.playlists import playlist, playlist_default
@@ -29,6 +30,8 @@ from functions.gamba import choose
 from functions.full_command_alias import full_command_alias
 from functions.emojis.emojis import emoji
 from PoS.pos import pos
+from functions.commands import CommandRegistry, InteractionResponseAdapter, LegacyInteractionMessage
+from functions.commands.definitions import COMMAND_METADATA
 
 
 # Registry keys and aliases use normalized, space-separated command phrases.
@@ -164,6 +167,7 @@ function_map: dict[str, Callable] = {
     "commandalias": full_command_alias,
 
     # Path of Steel RPG
+    # Temporarily excluded from Slash command registration/audit; revisit PoS separately.
     "pos": pos,
 }
 
@@ -230,14 +234,21 @@ function_alias: dict[str, str] = {
 }
 
 
+# Keep the legacy alias mapping while making the registry its resolver.
+COMMAND_REGISTRY = CommandRegistry.from_mapping(
+    function_map,
+    function_alias,
+    COMMAND_METADATA,
+)
+
+
 def _normalize_command(value: str) -> str:
-    return " ".join(value.casefold().split())
+    return CommandRegistry.normalize(value)
 
 
 def _resolve_registry_key(candidate: str) -> str | None:
     """Resolve a normalized command phrase using exact, space-separated keys."""
-    target = _normalize_command(function_alias.get(candidate, candidate))
-    return target if target in function_map else None
+    return COMMAND_REGISTRY.resolve_name(candidate)
 
 
 def resolve_command(content: str) -> tuple[str | None, str]:
@@ -276,16 +287,18 @@ def resolve_command(content: str) -> tuple[str | None, str]:
     return None, content
 
 
-async def dispatch_command(client, message, command, content=""):
+async def dispatch_command(client, message, command, content="", handler_options=None):
     """Invoke a command that has already been resolved."""
-    func = function_map.get(command)
-    if func is None:
+    definition = COMMAND_REGISTRY.get(command)
+    if definition is None:
         return 0
+    func = definition.handler
 
     args = {
         "client": client,
         "message": message,
         "content": content,
+        **(handler_options or {}),
     }
     accepted_args = {
         name: args[name]
@@ -295,6 +308,299 @@ async def dispatch_command(client, message, command, content=""):
 
     await func(**accepted_args)
     return 1
+
+
+def build_legacy_content(command, options):
+    """Translate typed Slash options into the existing handler argument string."""
+    command = COMMAND_REGISTRY.resolve_name(command) or command
+    options = options or {}
+
+    if command == "play":
+        content = str(options.get("query") or "").strip()
+        if options.get("select"):
+            limit = options.get("select_limit", 5)
+            content = f"{content} -select {limit}".strip()
+        return content
+
+    if command == "volume":
+        value = options.get("value")
+        return "" if value is None else str(value)
+
+    if command in {"link", "lyrics"}:
+        return str(options.get("query") or "").strip()
+
+    if command == "ai":
+        action = str(options.get("action") or "ask").strip()
+        query = str(options.get("query") or "").strip()
+        return f"{action} {query}".strip()
+
+    if command == "deepseek":
+        return str(options.get("query") or "").strip()
+
+    if command == "f":
+        return str(options.get("subject") or "").strip()
+
+    if command == "ping":
+        target = str(options.get("target") or "").strip()
+        success_message = str(options.get("success_message") or "").strip()
+        return f"{target} {success_message}".strip()
+
+    if command in {"push", "pin"}:
+        return str(options.get("target") or "").strip()
+
+    if command == "playnum":
+        return str(options.get("index") or "").strip()
+
+    if command == "favlist":
+        action = str(options.get("action") or "view")
+        query = str(options.get("query") or "").strip()
+        user = options.get("user")
+        if action in {"add", "remove"}:
+            return f"{action} {query}".strip()
+        if action == "browse":
+            user_id = getattr(user, "id", user)
+            return f"browse <@{user_id}>" if user_id is not None else "browse"
+        return "" if action == "view" else action
+
+    if command == "repeat":
+        count = options.get("count")
+        return "" if count is None else str(count)
+
+    if command == "play favlist":
+        return ""
+
+    if command == "unpin":
+        return str(options.get("index") or "").strip()
+
+    if command == "queue":
+        index = options.get("remove")
+        return "" if index is None else f"remove {index}"
+
+    if command in {"push", "pin"}:
+        return str(options.get("target") or "").strip()
+
+    if command == "playnum":
+        return str(options.get("index") or "").strip()
+
+    if command == "favlist":
+        action = str(options.get("action") or "view")
+        return "" if action == "view" else action
+
+    if command == "repeat":
+        count = options.get("count")
+        return "" if count is None else str(count)
+
+    if command == "unpin":
+        return str(options.get("index") or "").strip()
+
+    if command in {"hug", "kiss", "bite", "pat", "spank", "bonk"}:
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        return f"<@{user_id}>" if user_id is not None else ""
+
+    if command == "playlist":
+        action = str(options.get("action") or "").strip()
+        name = str(options.get("name") or "").strip()
+        value = str(options.get("value") or "").strip()
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        new_name = str(options.get("new_name") or "").strip()
+        if action in {"create", "delete", "show"}:
+            return f"{action} {name}".strip()
+        if action in {"add", "remove"}:
+            return f"{action} {name} {value}".strip()
+        if action in {"play", "push", "pin"}:
+            return f"{action} {name}".strip()
+        if action == "play-many":
+            return f"play many {name}".strip()
+        if action == "show-all":
+            return "showall"
+        if action == "visibility":
+            return f"visibility {value}".strip()
+        if action == "browse":
+            mention = f"<@{user_id}>" if user_id is not None else ""
+            return f"browse {mention}{'=' + name if name else ''}".strip()
+        if action == "copy":
+            mention = f"<@{user_id}>" if user_id is not None else ""
+            copy_target = f"{name} AS {new_name}" if new_name else name
+            return f"copy {mention} = {copy_target}".strip()
+        return ""
+
+    if command == "playlist default":
+        name = str(options.get("set_name") or "").strip()
+        return f"set {name}".strip() if name else "play"
+
+    if command in {"emoji", "sticker"}:
+        action = str(options.get("action") or "").strip()
+        value = str(options.get("value") or "").strip()
+        server_wide = options.get("server_wide", False)
+        if server_wide:
+            return f"{action} all {value}".strip()
+        return f"{action} {value}".strip()
+
+    if command == "choose":
+        action = str(options.get("action") or "").strip()
+        list_name = str(options.get("list_name") or "").strip()
+        items = str(options.get("items") or "").strip()
+        if action == "create":
+            return f"create {list_name} = {items}".strip()
+        if action == "add":
+            return f"add {list_name} {items}".strip()
+        if action == "remove":
+            return f"remove {list_name} {items}".strip()
+        if action == "show":
+            return "show"
+        return items
+
+    if command == "alias add":
+        names = str(options.get("names") or "").strip()
+        value = str(options.get("value") or "").strip()
+        return f"{names}={value}"
+
+    if command == "alias remove":
+        return str(options.get("name") or "").strip()
+
+    if command == "commandalias":
+        action = str(options.get("action") or "view").strip()
+        name = str(options.get("name") or "").strip()
+        command_text = str(options.get("command") or "").strip()
+        if action == "create":
+            return f"create {name} = {command_text}".strip()
+        if action == "delete":
+            return f"delete {name}".strip()
+        return "view"
+
+    if command == "react add":
+        text = str(options.get("text") or "").strip()
+        emoji = str(options.get("emoji") or "").strip()
+        global_reaction = options.get("global", False)
+        return f"{text}={emoji}{' all' if global_reaction else ''}"
+
+    if command == "react remove":
+        text = str(options.get("text") or "").strip()
+        return f"{text}{' all' if options.get('global', False) else ''}"
+
+    if command == "reply add":
+        text = str(options.get("text") or "").strip()
+        response = str(options.get("response") or "").strip()
+        global_reply = options.get("global", False)
+        return f"{text}={response}{' all' if global_reply else ''}"
+
+    if command == "reply remove":
+        text = str(options.get("text") or "").strip()
+        return f"{text}{' all' if options.get('global', False) else ''}"
+
+    if command == "gif add":
+        return f"{options.get('type', '')} {options.get('url', '')}".strip()
+
+    if command == "gif remove":
+        return f"{options.get('type', '')} {options.get('index', '')}".strip()
+
+    if command == "gif list":
+        return str(options.get("type") or "").strip()
+
+    if command == "perms set":
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        access_level = str(options.get("access_level") or "").strip()
+        return f"<@{user_id}> {access_level}"
+
+    return ""
+
+
+async def dispatch_interaction(interaction, command, content=None, client=None, options=None):
+    """Invoke an existing handler through a Slash interaction facade.
+
+    Typed Slash options are translated to the legacy content grammar before
+    the unchanged handler is called. Explicit content remains supported for
+    internal callers and tests.
+    """
+    definition = COMMAND_REGISTRY.get(command)
+    if definition is None:
+        return 0
+
+    if content is None:
+        content = build_legacy_content(command, options)
+
+    if definition.guild_only and interaction.guild is None:
+        await interaction.response.send_message(
+            "Command only available in servers!",
+            ephemeral=True,
+        )
+        return 0
+
+    if definition.required_permissions:
+        permissions = interaction.user.guild_permissions
+        missing_permissions = [
+            permission
+            for permission in definition.required_permissions
+            if not getattr(permissions, permission, False)
+        ]
+        if missing_permissions:
+            if "manage_guild" in missing_permissions:
+                error_message = (
+                    "You need the Manage Server permission to change server settings."
+                )
+            else:
+                error_message = "You don't have permission to use this command."
+            await interaction.response.send_message(
+                error_message,
+                ephemeral=True,
+            )
+            return 0
+
+    music_commands = {
+        "play", "stop", "skip", "queue", "shuffle", "pause", "resume",
+        "push", "playnum", "favlist", "repeat", "play favlist",
+        "now playing", "pin", "unpin", "restart", "like", "dislike",
+        "playlist", "playlist default", "link", "lyrics",
+    }
+    silent_music = (
+        command in music_commands
+        and interaction.guild is not None
+        and Guild(interaction.guild.id).get_voice_silent()
+    )
+
+    if definition.defer or silent_music:
+        await interaction.response.defer(
+            thinking=True,
+            ephemeral=silent_music,
+        )
+
+    message_content = f"{command} {content}".strip()
+    attachment = (options or {}).get("image")
+    attachments = (attachment,) if attachment is not None else ()
+    response_adapter = InteractionResponseAdapter(
+        interaction,
+        edit_deferred_response=silent_music,
+    )
+    message = LegacyInteractionMessage(
+        interaction,
+        content=message_content,
+        response=response_adapter,
+        attachments=attachments,
+    )
+    handler_parameters = inspect.signature(definition.handler).parameters
+    handler_options = {
+        name: value
+        for name, value in (options or {}).items()
+        if name in handler_parameters
+    }
+
+    result = await dispatch_command(
+        client or interaction.client,
+        message,
+        command,
+        content,
+        handler_options=handler_options,
+    )
+
+    if silent_music and response_adapter.edit_deferred_response:
+        # Some silent music handlers intentionally send no channel message.
+        # Replace the deferred "thinking" state with a persistent private ack.
+        await interaction.edit_original_response(content="Command completed.")
+
+    return result
 
 
 async def call_function(client, message, content):
