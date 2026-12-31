@@ -522,6 +522,7 @@ COMMAND_METADATA = {
         "options": (
             CommandOption(name="action", description="Playlist action.", choices=(
                 CommandChoice("Create", "create"),
+                CommandChoice("Set default", "set-default"),
                 CommandChoice("Delete", "delete"),
                 CommandChoice("Add song", "add"),
                 CommandChoice("Remove song", "remove"),
@@ -535,8 +536,16 @@ COMMAND_METADATA = {
                 CommandChoice("Browse user", "browse"),
                 CommandChoice("Copy from user", "copy"),
             )),
-            CommandOption(name="name", description="Playlist name or comma-separated names."),
-            CommandOption(name="value", description="Song search/URL, song index, or visibility on/off."),
+            CommandOption(
+                name="name",
+                description="Playlist name; choose default to use your default playlist.",
+                autocomplete=True,
+            ),
+            CommandOption(
+                name="value",
+                description="Song search/URL, song index, or visibility on/off.",
+                autocomplete=True,
+            ),
             CommandOption(name="user", description="User for browse or copy actions.", option_type="user"),
             CommandOption(name="new_name", description="Name for the copied playlist."),
             CommandOption(name="shuffle", option_type="boolean", description="Shuffle songs when playing."),
@@ -544,7 +553,7 @@ COMMAND_METADATA = {
     },
     "playlist default": {
         "description": "Play or set your default playlist.",
-        "slash_enabled": True,
+        "slash_enabled": False,
         "guild_only": True,
         "defer": True,
         "slash_path": ("music", "playlist-default"),
