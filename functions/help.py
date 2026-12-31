@@ -326,7 +326,7 @@ async def help_misc(message):
 
 **Pay respects**
 - `uwu f [name]` — start a 15-second "Press F to pay respects" event.
-  Users can react with 🇫 to pay their respects."""
+  Users can press the **Press F** button to pay their respects."""
     await message.channel.send(text)
 
 
