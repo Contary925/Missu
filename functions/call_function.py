@@ -166,6 +166,7 @@ function_map: dict[str, Callable] = {
     "commandalias": full_command_alias,
 
     # Path of Steel RPG
+    # Temporarily excluded from Slash command registration/audit; revisit PoS separately.
     "pos": pos,
 }
 
