@@ -102,6 +102,19 @@ The bot needs the relevant channel permissions, including **Manage Messages** an
 - Personal aliases and full command aliases.
 - User-specific permissions and settings.
 
+### Slash Commands
+
+Missu also exposes frequently used features through Discord Slash Commands. Use Discord's `/` command picker; options and subcommands are shown by Discord.
+
+- `/play` — search for music or choose a source such as `random`, `recommendations` or `everything`. Optional settings include shuffle, pushing, pinning and search-result selection.
+- `/playfav` — play your favourite songs, with optional shuffle, push and pin settings.
+- `/playlist` — create, manage, browse and play playlists through its action option.
+- `/ai chat` — use Normal AI and manage dialogues.
+- `/ai help` — ask the Missu AI Help assistant about bot commands and features.
+- `/deepseek` — use Deep AI research mode.
+
+Other common playback controls are available as top-level commands, including `/skip`, `/pause`, `/resume`, `/stop`, `/queue`, `/shuffle` and `/push`. Less frequently used music commands are grouped under `/music`.
+
 ### AI integration
 
 Missu provides two AI modes powered by OpenRouter.
@@ -127,13 +140,14 @@ Available commands:
 
 | Command | Description |
 |---|---|
-| `uwu ai [question]` | Send a message to Normal AI |
-| `uwu ai ask [question]` | Same as above |
-| `uwu deepseek [question]` | Send a request to Deep AI |
-| `uwu ai clear` | Clear the selected dialogue |
-| `uwu ai view` | View dialogue history |
-| `uwu ai browse` | List available dialogues |
-| `uwu ai switch [name]` | Select or create a dialogue |
+| `uwu ai [question]` | Send a message to Normal AI (prefix command) |
+| `/ai chat` | Open the Normal AI chat and dialogue-management actions |
+| `/ai help` | Ask the Missu-specific AI Help assistant |
+| `uwu deepseek [question]` or `/deepseek` | Send a request to Deep AI |
+| `uwu ai clear` or `/ai chat` → Clear dialogue | Clear the selected dialogue |
+| `uwu ai view` or `/ai chat` → View history | View dialogue history |
+| `uwu ai browse` or `/ai chat` → Browse dialogues | List available dialogues |
+| `uwu ai switch [name]` or `/ai chat` → Switch dialogue | Select or create a dialogue |
 
 **Conversation history**
 
