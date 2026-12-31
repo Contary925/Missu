@@ -552,7 +552,11 @@ async def remove_from_favlist(message, content):
                 await message.channel.send(f"✅ Removed the song **{removed}** from your favlist!")
             return
     
-async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
+async def play_favlist(message, shuffle=False, pushing=False, pinning=False, content=""):
+    # Direct legacy alias (playfav / play favlist) reaches this handler,
+    # so consume its -s flag here as well as in the shared play router.
+    if content.casefold().strip().endswith("-s"):
+        shuffle = True
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         try:
             await message.delete()
