@@ -86,10 +86,23 @@ class CommandRegistry:
         cls,
         commands: Mapping[str, Callable[..., Any]],
         aliases: Mapping[str, str] | None = None,
+        metadata: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> "CommandRegistry":
         registry = cls()
+        metadata = metadata or {}
+        unknown_commands = set(metadata) - set(commands)
+        if unknown_commands:
+            raise ValueError(
+                "Metadata references unknown commands: "
+                + ", ".join(sorted(unknown_commands))
+            )
+
         for name, handler in commands.items():
-            registry.register(CommandDefinition(name=name, handler=handler))
+            registry.register(CommandDefinition(
+                name=name,
+                handler=handler,
+                **metadata.get(name, {}),
+            ))
         for alias, target in (aliases or {}).items():
             if cls.normalize(alias) == cls.normalize(target):
                 if registry.get(target) is None:
