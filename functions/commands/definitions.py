@@ -749,6 +749,11 @@ COMMAND_METADATA = {
                 ),
             ),
             CommandOption(name="query", description="Prompt or dialogue name, depending on the action."),
+            CommandOption(
+                name="image",
+                description="Image to include with your AI prompt.",
+                option_type="attachment",
+            ),
         ),
     },
     "deepseek": {
