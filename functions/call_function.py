@@ -381,6 +381,39 @@ def build_legacy_content(command, options):
     if command == "unpin":
         return str(options.get("index") or "").strip()
 
+    if command == "playlist":
+        action = str(options.get("action") or "").strip()
+        name = str(options.get("name") or "").strip()
+        value = str(options.get("value") or "").strip()
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        new_name = str(options.get("new_name") or "").strip()
+        shuffle = bool(options.get("shuffle"))
+        if action in {"create", "delete", "show"}:
+            return f"{action} {name}".strip()
+        if action in {"add", "remove"}:
+            return f"{action} {name} {value}".strip()
+        if action in {"play", "push", "pin"}:
+            return f"{action} {name}{' -s' if shuffle else ''}".strip()
+        if action == "play-many":
+            return f"play many {name}{' -s' if shuffle else ''}".strip()
+        if action == "show-all":
+            return "showall"
+        if action == "visibility":
+            return f"visibility {value}".strip()
+        if action == "browse":
+            mention = f"<@{user_id}>" if user_id is not None else ""
+            return f"browse {mention}{'=' + name if name else ''}".strip()
+        if action == "copy":
+            mention = f"<@{user_id}>" if user_id is not None else ""
+            copy_target = f"{name} AS {new_name}" if new_name else name
+            return f"copy {mention} = {copy_target}".strip()
+        return ""
+
+    if command == "playlist default":
+        name = str(options.get("set_name") or "").strip()
+        return f"set {name}".strip() if name else ""
+
     if command == "choose":
         action = str(options.get("action") or "").strip()
         list_name = str(options.get("list_name") or "").strip()
