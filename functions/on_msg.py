@@ -23,7 +23,7 @@ async def on_msg(client, message):
         content = cutword(content, prefix2)
         called = True
     if called:
-        print(f"Message:\n{content}\nSent by user:\n{message.author.name}, ID {message.author.id}")
+        #print(f"Message:\n{content}\nSent by user:\n{message.author.name}, ID {message.author.id}")
         return await call_function(client, message, content)
     await check_for_emojis(message)
     return

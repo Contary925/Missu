@@ -626,5 +626,5 @@ async def call_function(client, message, content):
     if command is None:
         return 0
 
-    print(f"Processing command: {command}")
+    #print(f"Processing command: {command}")
     return await dispatch_command(client, message, command, arguments)
