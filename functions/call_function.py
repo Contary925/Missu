@@ -428,7 +428,7 @@ def build_legacy_content(command, options):
         name = str(options.get("set_name") or "").strip()
         return f"set {name}".strip() if name else "play"
 
-    if command == "emoji":
+    if command in {"emoji", "sticker"}:
         action = str(options.get("action") or "").strip()
         value = str(options.get("value") or "").strip()
         server_wide = options.get("server_wide", False)
