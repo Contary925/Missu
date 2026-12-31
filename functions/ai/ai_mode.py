@@ -413,11 +413,11 @@ class HistoryView(discord.ui.View):
         percentage = estimated / limit * 100 if limit else 0
 
         return (
-            f"**Dialogue history: {self.dialogue_name}**\\n"
-            f"Page {self.current_page + 1} / {len(self.pages)}\\n"
+            f"**Dialogue history: {self.dialogue_name}**\n"
+            f"Page {self.current_page + 1} / {len(self.pages)}\n"
             f"History size: **{estimated:,} / {limit:,} tokens** "
-            f"({percentage:.1f}%)\\n"
-            f"{'─' * 30}\\n"
+            f"({percentage:.1f}%)\n"
+            f"{'─' * 30}\n"
             f"{self.pages[self.current_page]}"
         )
 
