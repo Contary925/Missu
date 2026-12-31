@@ -219,6 +219,8 @@ Your playlists are personal collections of YouTube songs.
 
 **Playback**
 - `playlist play [name] [-s]` — queue a playlist, optionally shuffled.
+- Slash: `/playlist` → action `Play`, then provide the playlist `name`; use `Play multiple` for several playlists.
+- `/play` is for song searches/URLs and supported music sources; do not use an undocumented `playlist:name` query.
 - `playlist push [name]` — add songs to the front.
 - `playlist pin [name]` — add songs as pinned tracks.
 - `playlist play many [name1], [name2] [-s]` — play multiple playlists, optionally shuffled.
