@@ -99,7 +99,7 @@ async def request_with_file_tools(
     messages,
     timeout,
     attempts,
-    max_tool_rounds=8,
+    max_tool_rounds=12,
 ):
     """Request a model and process its project-file tool calls."""
     tools = [READ_PROJECT_FILE_TOOL]
@@ -126,9 +126,30 @@ async def request_with_file_tools(
         if tool_round >= max_tool_rounds:
             print(
                 f"[AI Help] {model}: maximum tool rounds "
-                f"({max_tool_rounds}) exceeded."
+                f"({max_tool_rounds}) reached; requesting a final answer "
+                "without more tools."
             )
-            return None
+            messages.append(
+                assistant_message.model_dump(exclude_none=True)
+            )
+            for tool_call in tool_calls:
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "content": (
+                        "The project-file reading budget is exhausted. "
+                        "Answer now using the information already collected. "
+                        "Do not request more tools; clearly state any uncertainty."
+                    ),
+                })
+            return await request_model(
+                client,
+                model,
+                messages,
+                timeout,
+                attempts,
+                tools=[],
+            )
 
         messages.append(
             assistant_message.model_dump(exclude_none=True)
