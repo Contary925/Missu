@@ -29,7 +29,7 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 
 ### Music
 
-- `uwu now playing` or `/music now-playing` opens a shared player showing the current track, playback progress and controls. Player controls are available to members in the same voice channel as Missu.
+- `uwu now playing` or `/music now-playing` opens a shared player showing the current track, playback progress and controls. Members in the same voice channel can seek, pause/resume, restart, skip, like/dislike the current song, or add it to their own favlist.
 
 - Play music from supported URLs and search queries using `yt-dlp`.
 - Manage playback queues independently for each Discord server.
