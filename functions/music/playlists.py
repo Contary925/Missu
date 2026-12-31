@@ -159,7 +159,10 @@ async def play_playlist(client, message, args, pushing=False, pinning=False, shu
             "webpage_url": song_url 
         })
     process_message = None
-    if not Guild(message.guild.id).get_voice_silent():
+    if (
+        not Guild(message.guild.id).get_voice_silent()
+        or getattr(message, "is_interaction", False)
+    ):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
@@ -197,7 +200,11 @@ async def play_multiple_playlists(client, message, args, pushing=False, pinning=
                 "title": playlist[song_url],
                 "webpage_url": song_url 
             })
-    if not Guild(message.guild.id).get_voice_silent():
+    process_message = None
+    if (
+        not Guild(message.guild.id).get_voice_silent()
+        or getattr(message, "is_interaction", False)
+    ):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
     
