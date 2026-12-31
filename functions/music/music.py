@@ -432,51 +432,65 @@ async def restart(client, message, content):
     queue.repeat_current()
     voice_client.stop()
     
+class FavlistPaginationView(discord.ui.View):
+    def __init__(self, user, owner_id, total_pages):
+        super().__init__(timeout=60)
+        self.user = user
+        self.owner_id = owner_id
+        self.total_pages = total_pages
+        self.current_page = 0
+        self.message = None
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this pagination.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="⬅️", style=discord.ButtonStyle.secondary)
+    async def previous_page(self, interaction, button):
+        self.current_page = (self.current_page - 1) % self.total_pages
+        await interaction.response.edit_message(
+            content=self.user.show_favlist(self.current_page),
+            view=self,
+        )
+
+    @discord.ui.button(label="➡️", style=discord.ButtonStyle.secondary)
+    async def next_page(self, interaction, button):
+        self.current_page = (self.current_page + 1) % self.total_pages
+        await interaction.response.edit_message(
+            content=self.user.show_favlist(self.current_page),
+            view=self,
+        )
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
+
 async def favlist(client, message, content):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     match content:
         case '':
             user = User(message.author.id)
-            page = 0
             total_pages = (len(user.favlist) + 19) // 20
-            text = user.show_favlist(page)
-            sent_message = await message.channel.send(text)
             if total_pages <= 1:
-                return
-            await sent_message.add_reaction('⬅️')
-            await sent_message.add_reaction('➡️')
-            def check(reaction, reactor):
-                return (
-                    reactor.id == message.author.id
-                    and reaction.message.id == sent_message.id
-                    and str(reaction.emoji) in ('⬅️', '➡️')
-                )
-            while True:
-                try:
-                    reaction, reactor = await client.wait_for(
-                        'reaction_add',
-                        timeout=60.0,
-                        check=check
-                    )
-                except asyncio.TimeoutError:
-                    break
-                if str(reaction.emoji) == '➡️':
-                    if page < total_pages - 1:
-                        page += 1
-                        await sent_message.edit(
-                            content=user.show_favlist(page)
-                        )
-                elif str(reaction.emoji) == '⬅️':
-                    if page > 0:
-                        page -= 1
-                        await sent_message.edit(
-                            content=user.show_favlist(page)
-                        )
-                await sent_message.remove_reaction(
-                    reaction.emoji,
-                    reactor
-                )
+                return await message.channel.send(user.show_favlist(0))
+            pagination = FavlistPaginationView(user, message.author.id, total_pages)
+            sent_message = await message.channel.send(
+                user.show_favlist(0),
+                view=pagination,
+            )
+            pagination.message = sent_message
         case 'clear':
             user = User(message.author.id)
             user.clear_favlist()
@@ -790,45 +804,15 @@ async def view_users_favlist(client, message, mention):
     else:
         if other.favlist == {}:
             return await message.channel.send("This user's favlist is empty!")
-        page = 0
         total_pages = (len(other.favlist) + 19) // 20
-        text = other.show_favlist(page)
-        sent_message = await message.channel.send(text)
         if total_pages <= 1:
-            return
-        await sent_message.add_reaction('⬅️')
-        await sent_message.add_reaction('➡️')
-        def check(reaction, reactor):
-            return (
-                 reactor.id == message.author.id
-                 and reaction.message.id == sent_message.id
-                and str(reaction.emoji) in ('⬅️', '➡️')
-            )
-        while True:
-            try:
-                reaction, reactor = await client.wait_for(
-                    'reaction_add',
-                    timeout=60.0,
-                    check=check
-                )
-            except asyncio.TimeoutError:
-                break
-            if str(reaction.emoji) == '➡️':
-                if page < total_pages - 1:
-                    page += 1
-                    await sent_message.edit(
-                        content=other.show_favlist(page)
-                    )
-            elif str(reaction.emoji) == '⬅️':
-                if page > 0:
-                    page -= 1
-                    await sent_message.edit(
-                        content=other.show_favlist(page)
-                    )
-            await sent_message.remove_reaction(
-                reaction.emoji,
-                reactor
-            )
+            return await message.channel.send(other.show_favlist(0))
+        pagination = FavlistPaginationView(other, message.author.id, total_pages)
+        sent_message = await message.channel.send(
+            other.show_favlist(0),
+            view=pagination,
+        )
+        pagination.message = sent_message
 
 async def pin(client, message, content):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
