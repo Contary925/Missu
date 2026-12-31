@@ -67,21 +67,37 @@ def _make_callback(definition):
     return callback
 
 
-def _make_autocomplete():
-    """Create a Discord-compatible autocomplete callback for play sources."""
+def _make_autocomplete(definition, option):
+    """Create command-specific autocomplete suggestions."""
     async def autocomplete(interaction, current):
-        suggestions = (
-            ("random", "Play random songs"),
-            ("recommendations", "Play recommendations"),
-            ("favlist", "Play your favourite songs"),
-            ("everything", "Play all saved songs"),
-        )
         current_folded = current.casefold()
-        return [
-            app_commands.Choice(name=f"{value} — {label}", value=value)
-            for value, label in suggestions
-            if current_folded in value.casefold()
-        ][:25]
+
+        if definition.name == "play" and option.name == "query":
+            suggestions = (
+                ("random", "Play random songs"),
+                ("recommendations", "Play recommendations"),
+                ("favlist", "Play your favourite songs"),
+                ("everything", "Play all saved songs"),
+            )
+            return [
+                app_commands.Choice(name=f"{value} — {label}", value=value)
+                for value, label in suggestions
+                if current_folded in value.casefold()
+            ][:25]
+
+        if definition.name == "favlist" and option.name == "query":
+            # np is meaningful only for the Add song action.
+            if getattr(interaction.namespace, "action", None) != "add":
+                return []
+            if "np".startswith(current_folded):
+                return [
+                    app_commands.Choice(
+                        name="np — Add currently playing song",
+                        value="np",
+                    )
+                ]
+
+        return []
 
     return autocomplete
 
@@ -109,7 +125,9 @@ def _make_command(definition):
 
     for option in options:
         if option.autocomplete:
-            command.autocomplete(option.name)(_make_autocomplete())
+            command.autocomplete(option.name)(
+                _make_autocomplete(definition, option)
+            )
 
 
     if definition.required_permissions:
