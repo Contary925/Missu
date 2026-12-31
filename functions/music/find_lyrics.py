@@ -81,7 +81,7 @@ def build_lyrics_embeds(songs):
             title=f"{index}. {song['title']}",
             url=song["url"],
             description=(
-                f"**Artist:** {song['primary_artist']['name']}\\n"
+                f"**Artist:** {song['primary_artist']['name']}\n"
                 f"[Read lyrics on Genius]({song['url']})"
             ),
             color=0xE8D1EA,
@@ -123,6 +123,15 @@ class LyricsSearchView(discord.ui.View):
         )
         view.message_object = interaction.message
 
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if getattr(self, "message_object", None):
+            try:
+                await self.message_object.edit(view=self)
+            except discord.HTTPException:
+                pass
+
 
 class LyricsSelectionView(discord.ui.View):
     def __init__(self, message, songs):
@@ -149,6 +158,15 @@ class LyricsSelectionView(discord.ui.View):
 
             button.callback = select_song
             self.add_item(button)
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if getattr(self, "message_object", None):
+            try:
+                await self.message_object.edit(view=self)
+            except discord.HTTPException:
+                pass
 
 async def get_lyrics(url: str) -> str | None:
     headers = {
