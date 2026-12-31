@@ -30,6 +30,7 @@ from functions.full_command_alias import full_command_alias
 from functions.emojis.emojis import emoji
 from PoS.pos import pos
 from functions.commands import CommandRegistry
+from functions.commands.definitions import COMMAND_METADATA
 
 
 # Registry keys and aliases use normalized, space-separated command phrases.
@@ -232,7 +233,11 @@ function_alias: dict[str, str] = {
 
 
 # Keep the legacy alias mapping while making the registry its resolver.
-COMMAND_REGISTRY = CommandRegistry.from_mapping(function_map, function_alias)
+COMMAND_REGISTRY = CommandRegistry.from_mapping(
+    function_map,
+    function_alias,
+    COMMAND_METADATA,
+)
 
 
 def _normalize_command(value: str) -> str:
