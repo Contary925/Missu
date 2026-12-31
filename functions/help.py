@@ -240,7 +240,9 @@ The owner must enable visibility. Personal aliases can replace user mentions. Co
 
 **Default playlist**
 - `playlist default set [name]` — choose your default playlist.
-- `playlist default [command]` — use it without specifying its name.
+- Slash: `/playlist` → action **Set default**, then choose a playlist.
+- Other playlist actions autocomplete saved playlists; type `default` to select your default playlist.
+- `playlist default [command]` — use it without specifying the name (prefix shortcut).
 - Alias: `pld`.
 
 Examples: `playlist default add [source]`, `playlist default show`, `playlist default play`.
