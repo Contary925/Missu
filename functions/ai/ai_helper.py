@@ -7,10 +7,19 @@ WHITELIST = [
     # supported commands, installation, configuration and user-facing behavior.
     "README.md",
 
+    # Slash command definitions, including command paths, options,
+    # choices and user-facing descriptions. Consult this for exact
+    # Slash command names and how users invoke them.
+    "functions/commands/definitions.py",
+
     # Central command registry and dispatcher.
     # Use this file to resolve command names, aliases, argument routing,
     # and identify which handler implements a particular command.
     "functions/call_function.py",
+
+    # AI mode routing and behavior, including Normal AI, Deep AI,
+    # the dedicated AI Help entry point and dialogue-management actions.
+    "functions/ai/ai_mode.py",
 
     # English user help.
     # Contains command descriptions, syntax, examples and explanations
