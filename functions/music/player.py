@@ -267,3 +267,46 @@ class PlayerView(discord.ui.View):
         manual_skips.add(self.guild_id)
         voice_client.stop()
         await interaction.response.send_message("Skipped.", ephemeral=True)
+
+    @discord.ui.button(label="Like", emoji="👍", style=discord.ButtonStyle.secondary, row=2)
+    async def like_track(self, interaction: discord.Interaction, button: discord.ui.Button):
+        from classes.user import User
+
+        song_url = music_module.music_queues[self.guild_id].current_song["webpage_url"]
+        User(interaction.user.id).add_song_rating(song_url, 20)
+        await interaction.response.send_message(
+            "👍 Added a positive rating to this song.",
+            ephemeral=True,
+        )
+
+    @discord.ui.button(label="Dislike", emoji="👎", style=discord.ButtonStyle.secondary, row=2)
+    async def dislike_track(self, interaction: discord.Interaction, button: discord.ui.Button):
+        from classes.user import User
+
+        song_url = music_module.music_queues[self.guild_id].current_song["webpage_url"]
+        User(interaction.user.id).add_song_rating(song_url, -100)
+        await interaction.response.send_message(
+            "👎 Added a negative rating to this song.",
+            ephemeral=True,
+        )
+
+    @discord.ui.button(label="Favlist", emoji="💗", style=discord.ButtonStyle.secondary, row=2)
+    async def add_to_favlist(self, interaction: discord.Interaction, button: discord.ui.Button):
+        from classes.user import User
+
+        song = music_module.music_queues[self.guild_id].current_song
+        result = User(interaction.user.id).add_to_favlist(
+            {
+                "url": song["webpage_url"],
+                "title": song.get("title", "Unknown title"),
+            }
+        )
+        if result == 0:
+            return await interaction.response.send_message(
+                "💗 This song is already in your favlist.",
+                ephemeral=True,
+            )
+        await interaction.response.send_message(
+            "💗 Added the current song to your favlist.",
+            ephemeral=True,
+        )
