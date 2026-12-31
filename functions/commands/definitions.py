@@ -97,7 +97,7 @@ COMMAND_METADATA = {
         "guild_only": True,
         "slash_path": ("music", "queue"),
         "options": (
-            CommandOption(name="remove", description="Queue position to remove.", option_type="integer", min_value=2),
+            CommandOption(name="remove", description="Queue position or last.", option_type="string"),
         ),
     },
     "now playing": {
@@ -343,7 +343,7 @@ COMMAND_METADATA = {
         "guild_only": True,
         "slash_path": ("music", "play-number"),
         "options": (
-            CommandOption(name="index", description="Queue position.", option_type="integer", min_value=1, required=True),
+            CommandOption(name="index", description="Queue position or last.", option_type="string", required=True),
         ),
     },
     "favlist": {
