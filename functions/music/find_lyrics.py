@@ -70,10 +70,9 @@ async def find_lyrics(client, message, content):
         ),
         color =0xE8D1EA,
     )
-    await message.channel.send(
-        embed=embed,
-        view=LyricsSearchView(message, song, hits),
-    )
+    view = LyricsSearchView(message, song, hits)
+    view_message = await message.channel.send(embed=embed, view=view)
+    view.message_object = view_message
 
 
 def build_lyrics_embeds(songs):
@@ -122,6 +121,7 @@ class LyricsSearchView(discord.ui.View):
             embeds=build_lyrics_embeds(songs),
             view=view,
         )
+        view.message_object = interaction.message
 
 
 class LyricsSelectionView(discord.ui.View):
