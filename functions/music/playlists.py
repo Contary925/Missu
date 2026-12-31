@@ -249,9 +249,9 @@ async def show_playlist(client, message, args, pushing=False, pinning=False):
     for page in range(total_pages):
         start = page * 20
         end = start + 20
-        text = f"Showing {user.name}\\'s playlist **{args.strip()}**\\n"
+        text = f"Showing {user.name}'s playlist **{args.strip()}**\n"
         for index, title in enumerate(songs[start:end], start=start + 1):
-            text += f"{index}. {title}\\n"
+            text += f"{index}. {title}\n"
         pages.append(text)
     if total_pages == 1:
         return await message.channel.send(pages[0])
@@ -329,9 +329,9 @@ async def view_users_playlists(client, message, args, pushing=False, pinning=Fal
             for page in range(total_pages):
                 start = page * 20
                 end = start + 20
-                text = f"Showing {other.name}\\'s playlist **{pl_name.strip()}**\\n"
+                text = f"Showing {other.name}'s playlist **{pl_name.strip()}**\n"
                 for index, title in enumerate(songs[start:end], start=start + 1):
-                    text += f"{index}. {title}\\n"
+                    text += f"{index}. {title}\n"
                 pages.append(text)
             if total_pages == 1:
                 return await message.channel.send(pages[0])
