@@ -62,8 +62,8 @@ ai_settings_deep = {
                 {
                     "type": "openrouter:web_search",
                     "parameters": {
-                        #"engine": "parallel",
-                        "engine": "perplexity",
+                        "engine": "parallel",
+                        #engine": "perplexity",
                         "mode": "fast",
                         "max_results": 5,
                         "max_total_results": 10,
