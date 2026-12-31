@@ -131,3 +131,54 @@ class ExecutionContext:
 
     async def followup(self, content: str | None = None, **kwargs: Any) -> Any:
         return await self.response.followup(content, **kwargs)
+
+class InteractionChannelProxy:
+    """Channel facade that routes legacy send() calls through an interaction."""
+
+    def __init__(self, interaction: Any, response: InteractionResponseAdapter) -> None:
+        self._interaction = interaction
+        self._response = response
+
+    async def send(self, content: str | None = None, **kwargs: Any) -> Any:
+        return await self._response.send(content, **kwargs)
+
+    def __getattr__(self, name: str) -> Any:
+        channel = self._interaction.channel
+        return getattr(channel, name)
+
+
+class LegacyInteractionMessage:
+    """Expose the message attributes expected by existing command handlers.
+
+    The interaction itself cannot be deleted or reacted to like a user message.
+    Response sends are routed through the interaction response adapter.
+    """
+
+    def __init__(
+        self,
+        interaction: Any,
+        content: str = "",
+        response: InteractionResponseAdapter | None = None,
+    ) -> None:
+        self._interaction = interaction
+        self._response = response or InteractionResponseAdapter(interaction)
+        self.author = interaction.user
+        self.guild = interaction.guild
+        self.channel = InteractionChannelProxy(interaction, self._response)
+        self.content = content
+        self.attachments = tuple(getattr(interaction, "attachments", ()))
+        self.created_at = interaction.created_at
+        self.id = interaction.id
+
+    async def delete(self) -> None:
+        # Slash invocations are not Discord messages and cannot be deleted.
+        return None
+
+    async def add_reaction(self, emoji: str) -> None:
+        raise NotImplementedError(
+            "Reactions on Slash invocations must be replaced with Discord Views."
+        )
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._interaction, name)
+
