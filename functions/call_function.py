@@ -29,7 +29,7 @@ from functions.gamba import choose
 from functions.full_command_alias import full_command_alias
 from functions.emojis.emojis import emoji
 from PoS.pos import pos
-from functions.commands import CommandRegistry
+from functions.commands import CommandRegistry, LegacyInteractionMessage
 from functions.commands.definitions import COMMAND_METADATA
 
 
@@ -305,6 +305,26 @@ async def dispatch_command(client, message, command, content=""):
 
     await func(**accepted_args)
     return 1
+
+
+async def dispatch_interaction(interaction, command, content="", client=None):
+    """Invoke an existing handler through a Slash interaction facade.
+
+    The handler receives the same legacy arguments as it does for prefix
+    commands. Command-specific option-to-content conversion belongs to the
+    Slash adapter and is deliberately kept outside the business handlers.
+    """
+    definition = COMMAND_REGISTRY.get(command)
+    if definition is None:
+        return 0
+
+    message = LegacyInteractionMessage(interaction, content=content)
+    return await dispatch_command(
+        client or interaction.client,
+        message,
+        command,
+        content,
+    )
 
 
 async def call_function(client, message, content):
