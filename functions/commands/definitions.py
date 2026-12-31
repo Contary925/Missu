@@ -110,6 +110,7 @@ COMMAND_METADATA = {
         "description": "Get the current track link or search for a song link.",
         "slash_enabled": True,
         "guild_only": True,
+        "defer": True,
         "slash_path": ("music", "link"),
         "options": (
             CommandOption(name="query", description="Song or URL to search for; omit for the current track."),
@@ -130,6 +131,7 @@ COMMAND_METADATA = {
         "slash_enabled": True,
         "guild_only": True,
         "required_permissions": ("manage_guild",),
+        "defer": True,
         "slash_path": ("settings", "volume"),
         "options": (
             CommandOption(
@@ -341,6 +343,7 @@ COMMAND_METADATA = {
         "description": "Play a song from the queue by its position.",
         "slash_enabled": True,
         "guild_only": True,
+        "defer": True,
         "slash_path": ("music", "play-number"),
         "options": (
             CommandOption(name="index", description="Queue position or last.", option_type="string", required=True),
@@ -350,6 +353,7 @@ COMMAND_METADATA = {
         "description": "View and manage your favourite songs.",
         "slash_enabled": True,
         "guild_only": True,
+        "defer": True,
         "slash_path": ("music", "favlist"),
         "options": (
             CommandOption(name="action", description="Action to perform.", choices=(
@@ -408,6 +412,7 @@ COMMAND_METADATA = {
         "description": "Replay the currently playing song.",
         "slash_enabled": True,
         "guild_only": True,
+        "defer": True,
         "slash_path": ("music", "restart"),
     },
     "like": {
