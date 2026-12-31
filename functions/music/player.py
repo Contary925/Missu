@@ -268,6 +268,39 @@ class PlayerView(discord.ui.View):
         voice_client.stop()
         await interaction.response.send_message("Skipped.", ephemeral=True)
 
+    @discord.ui.button(label="Queue", style=discord.ButtonStyle.primary, row=1)
+    async def show_queue(self, interaction: discord.Interaction, button: discord.ui.Button):
+        queue = music_module.music_queues.get(self.guild_id)
+        voice_client = interaction.guild.voice_client
+        if queue is None or voice_client is None or not (
+            voice_client.is_playing() or voice_client.is_paused()
+        ):
+            return await interaction.response.send_message(
+                "Playback is not active.",
+                ephemeral=True
+            )
+        total_songs = len(queue.songs) + (
+            1 if queue.current_song is not None else 0
+        )
+        total_pages = (total_songs + 19) // 20
+        if total_pages <= 1:
+            return await interaction.response.send_message(
+                queue.show(0),
+                ephemeral=True
+            )
+        pagination = music_module.QueuePaginationView(
+            queue,
+            interaction.user.id,
+            total_pages
+        )
+        await interaction.response.send_message(
+            queue.show(0),
+            view=pagination,
+            ephemeral=True
+        )
+        pagination.message = await interaction.original_response()
+        
+
     @discord.ui.button(label="Like", emoji="👍", style=discord.ButtonStyle.secondary, row=2)
     async def like_track(self, interaction: discord.Interaction, button: discord.ui.Button):
         from classes.user import User
