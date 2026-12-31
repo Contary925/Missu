@@ -313,6 +313,7 @@ COMMAND_METADATA = {
         "slash_path": ("music", "push"),
         "options": (
             CommandOption(name="target", description="Queue position, 'last', or a song search.", required=True),
+            CommandOption(name="shuffle", description="Shuffle songs when adding a search result.", option_type="boolean"),
         ),
     },
     "playnum": {
@@ -370,6 +371,7 @@ COMMAND_METADATA = {
         "slash_path": ("music", "pin"),
         "options": (
             CommandOption(name="target", description="Queue position, 'last', or a song search.", required=True),
+            CommandOption(name="shuffle", description="Shuffle songs when adding a search result.", option_type="boolean"),
         ),
     },
     "unpin": {
