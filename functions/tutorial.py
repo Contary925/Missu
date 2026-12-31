@@ -299,7 +299,7 @@ EXERCISES = {
 
 def _normalise_command(value: str) -> str:
     value = value.strip().casefold()
-    value = re.sub(r"\\s+", " ", value)
+    value = re.sub(r"\s+", " ", value)
     return value.rstrip()
 
 
@@ -341,7 +341,7 @@ def validate_exercise(kind: str, value: str) -> bool:
             or re.fullmatch(r"/ai chat action:ask query:.{2,}", value)
         )
     if kind == "pos":
-        return value in {"uwu pos", "/pos"}
+        return value in {"uwu pos", "/pos action:play"}
     return False
 
 
