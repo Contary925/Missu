@@ -324,6 +324,9 @@ def build_legacy_content(command, options):
         value = options.get("value")
         return "" if value is None else str(value)
 
+    if command in {"link", "lyrics"}:
+        return str(options.get("query") or "").strip()
+
     if command == "ping":
         target = str(options.get("target") or "").strip()
         success_message = str(options.get("success_message") or "").strip()
