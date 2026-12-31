@@ -14,7 +14,7 @@ class CommandDefinition:
     slash_enabled: bool = False
     guild_only: bool = False
     default_permissions: int | None = None
-    access_level: str | None = None
+    required_permissions: tuple[str, ...] = field(default_factory=tuple)
 
 
 class CommandRegistry:
