@@ -6,6 +6,7 @@ silently converted to this API by importing the module.
 """
 
 from dataclasses import dataclass
+from collections.abc import Mapping
 from typing import Any
 
 
@@ -81,9 +82,12 @@ class ExecutionContext:
     response: MessageResponseAdapter | InteractionResponseAdapter
     source: str
     raw: Any
+    options: Mapping[str, Any]
 
     @classmethod
-    def from_message(cls, client: Any, message: Any) -> "ExecutionContext":
+    def from_message(
+        cls, client: Any, message: Any, options: Mapping[str, Any] | None = None
+    ) -> "ExecutionContext":
         return cls(
             client=client,
             author=message.author,
@@ -93,10 +97,13 @@ class ExecutionContext:
             response=MessageResponseAdapter(message),
             source="prefix",
             raw=message,
+            options=options or {},
         )
 
     @classmethod
-    def from_interaction(cls, interaction: Any) -> "ExecutionContext":
+    def from_interaction(
+        cls, interaction: Any, options: Mapping[str, Any] | None = None
+    ) -> "ExecutionContext":
         return cls(
             client=interaction.client,
             author=interaction.user,
@@ -109,6 +116,7 @@ class ExecutionContext:
             response=InteractionResponseAdapter(interaction),
             source="slash",
             raw=interaction,
+            options=options or {},
         )
 
     @property
