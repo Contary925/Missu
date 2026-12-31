@@ -181,10 +181,10 @@ Long AI responses are automatically split into multiple Discord messages.
 
 ### Path of Steel
 
-- An integrated text-based RPG.
+- An integrated text-based RPG, available through `uwu pos` or `/pos`.
 - Turn-based combat, character progression, enemies, skills, quests, equipment, crafting, and merchants.
 - Data-driven game mechanics.
-- Interactive Discord interfaces for creating and editing game entities, items, skills, drops, quests, and NPC data.
+- Interactive Discord interfaces for creating and editing game entities, items, skills, drops, quests, and NPC data. The game-data editor is available through `uwu pos add` or `/pos` with the **Add game data** action (bot owner only).
 
 ### Runtime management
 
