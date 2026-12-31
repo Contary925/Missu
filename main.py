@@ -22,12 +22,18 @@ store = prepare_private_store(
 
 from functions.on_msg import on_msg
 from functions.music.watchdog import start_voice_watchdog
+from functions.commands.slash import build_command_tree
 
 attach_private_store(client, store, interval=60)
+
+slash_tree = build_command_tree(client)
+slash_commands_synced = False
 
 
 @client.event
 async def on_ready():
+    global slash_commands_synced
+
     start_autosave()
 
     await client.change_presence(
@@ -37,6 +43,14 @@ async def on_ready():
     start_voice_watchdog(client)
 
     print(f"Logged in as {client.user}")
+
+    if not slash_commands_synced:
+        try:
+            synced = await slash_tree.sync()
+            slash_commands_synced = True
+            print(f"Globally synced {len(synced)} Slash commands.")
+        except Exception as e:
+            print(f"Failed to sync global Slash commands: {e}")
 
     if os.environ.pop("REBOOT_NOTICE", None) != "1":
         return
