@@ -169,6 +169,7 @@ class LegacyInteractionMessage:
         self.attachments = tuple(getattr(interaction, "attachments", ()))
         self.created_at = interaction.created_at
         self.id = interaction.id
+        self.is_interaction = True
 
     async def delete(self) -> None:
         # Slash invocations are not Discord messages and cannot be deleted.
