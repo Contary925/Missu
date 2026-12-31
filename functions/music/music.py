@@ -558,8 +558,6 @@ async def play_favlist(message, shuffle=False, pushing=False, pinning=False):
             await message.delete()
         except Exception:
             pass
-    if " -s " in message.content or message.content.endswith(" -s"):
-        shuffle=True
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
