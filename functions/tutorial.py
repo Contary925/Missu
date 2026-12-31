@@ -240,59 +240,58 @@ TUTORIALS = {
 
 EXERCISES = {
     "song": (
-        "Write a complete command to play a song",
+        "Play a song",
         "Full command",
-        "Use either `uwu play <song name or URL>` or the Slash form "
-        "`/play query:<song name or URL>`. Include the command and its query argument.",
+        "Write a complete command to play a song of your choice.",
+        "Use either `uwu play <song name or URL>` or `/play query:<song name or URL>`. Include the command and its query argument.",
     ),
     "queue": (
-        "Write a command to display the current queue",
+        "Show the queue",
         "Full command",
+        "Write a command that displays the current music queue.",
         "Use `uwu queue` or `/queue`. The queue command takes no arguments.",
     ),
     "playlist": (
-        "Write a command to create a playlist named Road Trip",
+        "Create a playlist",
         "Full command",
-        "Prefix syntax: `uwu playlist create Road Trip`. "
-        "Slash syntax: `/playlist action:create name:Road Trip`.",
+        "Write a command to create a playlist named **Road Trip**.",
+        "Prefix: `uwu playlist create Road Trip`. Slash: `/playlist action:create name:Road Trip`.",
     ),
     "np": (
-        "Write a command to add the currently playing song to a playlist named Road Trip",
+        "Add the current song",
         "Full command",
-        "Prefix syntax: `uwu playlist add Road Trip np`. "
-        "Slash syntax: `/playlist action:add name:Road Trip value:np`. "
-        "The playlist name and the `np` value are both required.",
+        "Write a command to add the currently playing song to the playlist **Road Trip**.",
+        "Prefix: `uwu playlist add Road Trip np`. Slash: `/playlist action:add name:Road Trip value:np`. Both the playlist name and `np` are required.",
     ),
     "default": (
-        "Write a command to set Road Trip as your default playlist",
+        "Set a default playlist",
         "Full command",
-        "Prefix syntax: `uwu playlist default set Road Trip`. "
-        "Slash syntax: `/playlist action:set-default name:Road Trip`.",
+        "Write a command to set **Road Trip** as your default playlist.",
+        "Prefix: `uwu playlist default set Road Trip`. Slash: `/playlist action:set-default name:Road Trip`.",
     ),
     "recommendations": (
-        "Write a command to play recommendations",
+        "Play recommendations",
         "Full command",
-        "Use `uwu play recommendations` or `/play query:recommendations`. "
-        "The source keyword belongs in the play query.",
+        "Write a command to start music recommendations.",
+        "Use `uwu play recommendations` or `/play query:recommendations`. The source keyword belongs in the play query.",
     ),
     "rating": (
-        "Write the command to positively rate the current song",
+        "Like the current song",
         "Full command",
-        "Use `uwu like` or `/music like`. The command has no song-name argument; "
-        "it rates the currently playing track.",
+        "Write a command to positively rate the currently playing song.",
+        "Use `uwu like` or `/music like`. This command rates the current track and takes no song-name argument.",
     ),
     "ai": (
-        "Write a command to ask Missu AI: What is a Python decorator?",
+        "Ask Missu AI",
         "Full command",
-        "Prefix syntax: `uwu ai What is a Python decorator?`. "
-        "Slash syntax: `/ai chat action:ask query:What is a Python decorator?`. "
-        "The Slash command needs action `ask` and the prompt in `query`.",
+        "Write a command asking Missu AI: **What is a Python decorator?**",
+        "Prefix: `uwu ai What is a Python decorator?`. Slash: `/ai chat action:ask query:What is a Python decorator?`. Include action `ask` and put the prompt in `query`.",
     ),
     "pos": (
-        "Write the command to open Path of Steel",
+        "Open Path of Steel",
         "Full command",
-        "Use `uwu pos` or `/pos action:play`. The Slash command requires "
-        "the Start or continue game action (`play`).",
+        "Write a command to start or continue Path of Steel.",
+        "Use `uwu pos` or `/pos action:play`. The Slash command requires the Start or continue game action (`play`).",
     ),
 }
 
@@ -347,7 +346,7 @@ def validate_exercise(kind: str, value: str) -> bool:
 
 class ExerciseModal(discord.ui.Modal):
     def __init__(self, view: "TutorialView", kind: str):
-        title, placeholder, _ = EXERCISES[kind]
+        title, placeholder, _, _ = EXERCISES[kind]
         super().__init__(title=title[:45], timeout=180)
         self.tutorial_view = view
         self.kind = kind
@@ -369,7 +368,7 @@ class ExerciseModal(discord.ui.Modal):
                 view=self.tutorial_view,
             )
         else:
-            _, _, hint = EXERCISES[self.kind]
+            _, _, _, hint = EXERCISES[self.kind]
             await interaction.response.send_message(
                 f"Not quite. {hint} You can try again or skip this step.",
                 ephemeral=True,
@@ -507,10 +506,10 @@ class TutorialView(discord.ui.View):
             color=discord.Color.blurple(),
         )
         if exercise:
-            exercise_title, placeholder, _ = EXERCISES[exercise]
+            exercise_title, placeholder, exercise_prompt, _ = EXERCISES[exercise]
             embed.add_field(
                 name="Optional exercise",
-                value=f"{exercise_title}. Press **Try it** to enter your answer, or **Skip** to continue.",
+                value=f"**Task:** {exercise_prompt}\\nPress **Try it** to enter your answer, or **Skip** to continue.",
                 inline=False,
             )
         embed.set_footer(
