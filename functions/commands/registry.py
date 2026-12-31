@@ -91,5 +91,9 @@ class CommandRegistry:
         for name, handler in commands.items():
             registry.register(CommandDefinition(name=name, handler=handler))
         for alias, target in (aliases or {}).items():
+            if cls.normalize(alias) == cls.normalize(target):
+                if registry.get(target) is None:
+                    raise ValueError(f"Alias target is not registered: {cls.normalize(target)}")
+                continue
             registry.register_alias(alias, target)
         return registry
