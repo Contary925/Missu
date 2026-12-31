@@ -347,6 +347,33 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     if content is None:
         content = build_legacy_content(command, options)
 
+    if definition.guild_only and interaction.guild is None:
+        await interaction.response.send_message(
+            "Command only available in servers!",
+            ephemeral=True,
+        )
+        return 0
+
+    if definition.required_permissions:
+        permissions = interaction.user.guild_permissions
+        missing_permissions = [
+            permission
+            for permission in definition.required_permissions
+            if not getattr(permissions, permission, False)
+        ]
+        if missing_permissions:
+            if "manage_guild" in missing_permissions:
+                error_message = (
+                    "You need the Manage Server permission to change server settings."
+                )
+            else:
+                error_message = "You don't have permission to use this command."
+            await interaction.response.send_message(
+                error_message,
+                ephemeral=True,
+            )
+            return 0
+
     if definition.defer:
         await interaction.response.defer(thinking=True)
 
