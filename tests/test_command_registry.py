@@ -36,6 +36,33 @@ class CommandRegistryTests(unittest.TestCase):
     def test_missing_command_returns_none(self):
         self.assertIsNone(CommandRegistry().get("missing"))
 
+    def test_alias_resolves_to_canonical_command(self):
+        registry = CommandRegistry.from_mapping(
+            {"playlist default": sample_handler},
+            {"pld": "playlist default"},
+        )
+
+        self.assertEqual(registry.resolve_name("PLD"), "playlist default")
+        self.assertIs(registry.resolve("pld").handler, sample_handler)
+        self.assertIsNone(registry.get("pld"))
+
+    def test_alias_target_must_exist(self):
+        registry = CommandRegistry()
+
+        with self.assertRaises(ValueError):
+            registry.register_alias("pld", "playlist default")
+
+    def test_alias_cannot_shadow_command_or_alias(self):
+        registry = CommandRegistry.from_mapping(
+            {"ping": sample_handler, "skip": sample_handler},
+            {"next": "skip"},
+        )
+
+        with self.assertRaises(ValueError):
+            registry.register_alias("ping", "skip")
+        with self.assertRaises(ValueError):
+            registry.register_alias("next", "ping")
+
 
 if __name__ == "__main__":
     unittest.main()
