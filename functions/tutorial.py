@@ -239,38 +239,108 @@ TUTORIALS = {
 
 
 EXERCISES = {
-    "song": ("Enter a song name or URL", "Song name or URL", "Try entering a non-empty song name or URL."),
-    "queue": ("Name a queue command", "For example: queue", "Try one of: queue, push, shuffle, pin."),
-    "playlist": ("Enter a playlist name", "Playlist name", "Enter a playlist name with at least 2 characters."),
-    "np": ("Enter the shortcut for the currently playing song", "Shortcut", "The shortcut is np."),
-    "default": ("What can you type to select your default playlist?", "Shortcut", "The shortcut is default."),
-    "recommendations": ("Enter the source keyword for recommendations", "Source keyword", "The source keyword is recommendations."),
-    "rating": ("Which command rates a song positively?", "Command", "Use like for a positive rating, or dislike for a negative one."),
-    "ai": ("Name the command for general AI chat", "Command", "Use ai for general AI chat."),
-    "pos": ("Which command starts Path of Steel?", "Command", "Use pos to start Path of Steel."),
+    "song": (
+        "Write a complete command to play a song",
+        "Full command",
+        "Use either `uwu play <song name or URL>` or the Slash form "
+        "`/play query:<song name or URL>`. Include the command and its query argument.",
+    ),
+    "queue": (
+        "Write a command to display the current queue",
+        "Full command",
+        "Use `uwu queue` or `/queue`. The queue command takes no arguments.",
+    ),
+    "playlist": (
+        "Write a command to create a playlist named Road Trip",
+        "Full command",
+        "Prefix syntax: `uwu playlist create Road Trip`. "
+        "Slash syntax: `/playlist action:create name:Road Trip`.",
+    ),
+    "np": (
+        "Write a command to add the currently playing song to a playlist named Road Trip",
+        "Full command",
+        "Prefix syntax: `uwu playlist add Road Trip np`. "
+        "Slash syntax: `/playlist action:add name:Road Trip value:np`. "
+        "The playlist name and the `np` value are both required.",
+    ),
+    "default": (
+        "Write a command to set Road Trip as your default playlist",
+        "Full command",
+        "Prefix syntax: `uwu playlist default set Road Trip`. "
+        "Slash syntax: `/playlist action:set-default name:Road Trip`.",
+    ),
+    "recommendations": (
+        "Write a command to play recommendations",
+        "Full command",
+        "Use `uwu play recommendations` or `/play query:recommendations`. "
+        "The source keyword belongs in the play query.",
+    ),
+    "rating": (
+        "Write the command to positively rate the current song",
+        "Full command",
+        "Use `uwu like` or `/music like`. The command has no song-name argument; "
+        "it rates the currently playing track.",
+    ),
+    "ai": (
+        "Write a command to ask Missu AI: What is a Python decorator?",
+        "Full command",
+        "Prefix syntax: `uwu ai What is a Python decorator?`. "
+        "Slash syntax: `/ai chat prompt:What is a Python decorator?`. "
+        "Include the prompt after the command.",
+    ),
+    "pos": (
+        "Write the command to open Path of Steel",
+        "Full command",
+        "Use `uwu pos` or `/pos`. The command takes no text argument.",
+    ),
 }
 
 
-def validate_exercise(kind: str, value: str) -> bool:
+def _normalise_command(value: str) -> str:
     value = value.strip().casefold()
+    value = re.sub(r"\\s+", " ", value)
+    return value.rstrip()
+
+
+def validate_exercise(kind: str, value: str) -> bool:
+    value = _normalise_command(value)
+
     if kind == "song":
-        return len(value) >= 2
+        return bool(
+            re.fullmatch(r"uwu play .{2,}", value)
+            or re.fullmatch(r"/play query:.{2,}", value)
+        )
     if kind == "queue":
-        return value.split(maxsplit=1)[0] in {"queue", "push", "shuffle", "pin"} if value else False
+        return value in {"uwu queue", "/queue"}
     if kind == "playlist":
-        return len(value) >= 2
+        return bool(
+            re.fullmatch(r"uwu playlist create .{2,}", value)
+            or re.fullmatch(r"/playlist action:create name:.{2,}", value)
+        )
     if kind == "np":
-        return value == "np"
+        return bool(
+            re.fullmatch(r"uwu playlist add .+ np", value)
+            or re.fullmatch(r"/playlist action:add name:.+ value:np", value)
+        )
     if kind == "default":
-        return value == "default"
+        return bool(
+            re.fullmatch(r"uwu playlist default set .{2,}", value)
+            or re.fullmatch(r"/playlist action:set-default name:.{2,}", value)
+        )
     if kind == "recommendations":
-        return value == "recommendations"
+        return value in {
+            "uwu play recommendations",
+            "/play query:recommendations",
+        }
     if kind == "rating":
-        return value in {"like", "uwu like", "/music like"}
+        return value in {"uwu like", "/music like"}
     if kind == "ai":
-        return value in {"ai", "uwu ai", "/ai chat"}
+        return bool(
+            re.fullmatch(r"uwu ai .{2,}", value)
+            or re.fullmatch(r"/ai chat prompt:.{2,}", value)
+        )
     if kind == "pos":
-        return value in {"pos", "uwu pos", "/pos"}
+        return value in {"uwu pos", "/pos"}
     return False
 
 
