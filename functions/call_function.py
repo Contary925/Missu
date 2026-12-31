@@ -29,6 +29,7 @@ from functions.gamba import choose
 from functions.full_command_alias import full_command_alias
 from functions.emojis.emojis import emoji
 from PoS.pos import pos
+from functions.commands import CommandRegistry
 
 
 # Registry keys and aliases use normalized, space-separated command phrases.
@@ -168,6 +169,10 @@ function_map: dict[str, Callable] = {
 }
 
 
+# Metadata registry is initialized from the legacy map to preserve its API.
+COMMAND_REGISTRY = CommandRegistry.from_mapping(function_map)
+
+
 function_alias: dict[str, str] = {
     # Interaction aliases
     "хаг": "hug",
@@ -278,9 +283,10 @@ def resolve_command(content: str) -> tuple[str | None, str]:
 
 async def dispatch_command(client, message, command, content=""):
     """Invoke a command that has already been resolved."""
-    func = function_map.get(command)
-    if func is None:
+    definition = COMMAND_REGISTRY.get(command)
+    if definition is None:
         return 0
+    func = definition.handler
 
     args = {
         "client": client,
