@@ -9,7 +9,8 @@ async def ping(message, content):
             await message.channel.send(check_site(content))
         else:
             url, success_msg = content.split(" ", maxsplit=1)
-            await message.add_reaction("👍")
+            if not getattr(message, "is_interaction", False):
+                await message.add_reaction("👍")
             await monitor_website(
                 channel=message.channel,
                 url=url,
