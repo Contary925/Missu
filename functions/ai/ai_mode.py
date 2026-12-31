@@ -406,59 +406,38 @@ class HistoryView(discord.ui.View):
         self.history_status = history_status
         # Start with the newest page.
         self.current_page = len(pages) - 1
-        self.update_buttons()
-    def update_buttons(self):
-        self.first_page.disabled = self.current_page == 0
-        self.previous_page.disabled = self.current_page == 0
-        self.next_page.disabled = (
-            self.current_page >= len(self.pages) - 1
-        )
+
     def get_content(self):
         estimated = self.history_status["estimated_tokens"]
         limit = self.history_status["limit"]
         percentage = estimated / limit * 100 if limit else 0
 
         return (
-            f"**Dialogue history: {self.dialogue_name}**\n"
-            f"Page {self.current_page + 1} / {len(self.pages)}\n"
+            f"**Dialogue history: {self.dialogue_name}**\\n"
+            f"Page {self.current_page + 1} / {len(self.pages)}\\n"
             f"History size: **{estimated:,} / {limit:,} tokens** "
-            f"({percentage:.1f}%)\n"
-            f"{'─' * 30}\n"
+            f"({percentage:.1f}%)\\n"
+            f"{'─' * 30}\\n"
             f"{self.pages[self.current_page]}"
         )
-    @discord.ui.button(
-        label="⏮️",
-        style=discord.ButtonStyle.secondary,
-    )
-    async def first_page(self, interaction, button):
-        self.current_page = 0
-        self.update_buttons()
-        await interaction.response.edit_message(
-            content=self.get_content(),
-            view=self,
-        )
+
     @discord.ui.button(
         label="◀️",
         style=discord.ButtonStyle.primary,
     )
     async def previous_page(self, interaction, button):
-        if self.current_page > 0:
-            self.current_page -= 1
-
-        self.update_buttons()
+        self.current_page = (self.current_page - 1) % len(self.pages)
         await interaction.response.edit_message(
             content=self.get_content(),
             view=self,
         )
+
     @discord.ui.button(
         label="▶️",
         style=discord.ButtonStyle.primary,
     )
     async def next_page(self, interaction, button):
-        if self.current_page < len(self.pages) - 1:
-            self.current_page += 1
-
-        self.update_buttons()
+        self.current_page = (self.current_page + 1) % len(self.pages)
         await interaction.response.edit_message(
             content=self.get_content(),
             view=self,
