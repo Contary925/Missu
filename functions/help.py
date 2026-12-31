@@ -393,9 +393,10 @@ async def help_pos(message):
 
 Play an interactive RPG directly in Discord.
 
-**Start the game:**
+**Start or continue the game:**
 
-`uwu pos`
+- Prefix: `uwu pos`
+- Slash: `/pos` (action: **Start or continue game**)
 
 Missu will check whether you already have a character save:
 - If a save exists, you can continue playing with that character.
@@ -420,9 +421,10 @@ The game uses interactive Discord buttons and menus.
 
 **Game data management (bot owner only):**
 
-`uwu pos add`
+- Prefix: `uwu pos add`
+- Slash: `/pos` (action: **Add game data**)
 
-Opens the entity and game-content creation interface. This command is restricted to the bot owner.
+Opens the entity and game-content creation interface. This action is restricted to the bot owner.
 
 Path of Steel is an integrated RPG module of Missu. Your character save is stored separately from ordinary AI conversations and music collections."""
     await message.channel.send(text)
