@@ -348,6 +348,15 @@ def build_legacy_content(command, options):
             return f"delete {name}".strip()
         return "view"
 
+    if command == "gif add":
+        return f"{options.get('type', '')} {options.get('url', '')}".strip()
+
+    if command == "gif remove":
+        return f"{options.get('type', '')} {options.get('index', '')}".strip()
+
+    if command == "gif list":
+        return str(options.get("type") or "").strip()
+
     if command == "perms set":
         user = options.get("user")
         user_id = getattr(user, "id", user)
