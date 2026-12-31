@@ -18,6 +18,7 @@ from functions.music.music import (
     favlist, repeat, play_favlist, now_playing, pin, unpin, restart,
     like, dislike,
 )
+from classes.guild import Guild
 from functions.music.server_voice_settings import toggle_voice_silent, change_voice_volume
 from functions.press_F import press_F
 from functions.music.playlists import playlist, playlist_default
@@ -548,9 +549,23 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
             )
             return 0
 
-    # A Slash interaction must be acknowledged even when silent music mode
-    # intentionally suppresses the command's normal channel confirmation.
-    await interaction.response.defer(thinking=True, ephemeral=True)
+    music_commands = {
+        "play", "stop", "skip", "queue", "shuffle", "pause", "resume",
+        "push", "playnum", "favlist", "repeat", "play favlist",
+        "now playing", "pin", "unpin", "restart", "like", "dislike",
+        "playlist", "playlist default", "link", "lyrics",
+    }
+    silent_music = (
+        command in music_commands
+        and interaction.guild is not None
+        and Guild(interaction.guild.id).get_voice_silent()
+    )
+
+    if definition.defer or silent_music:
+        await interaction.response.defer(
+            thinking=True,
+            ephemeral=silent_music,
+        )
 
     message_content = f"{command} {content}".strip()
     attachment = (options or {}).get("image")
@@ -567,21 +582,30 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
         if name in handler_parameters
     }
 
-    try:
-        return await dispatch_command(
-            client or interaction.client,
-            message,
-            command,
-            content,
-            handler_options=handler_options,
-        )
-    finally:
-        # The ephemeral deferred response is only an acknowledgement. Remove it
-        # after the handler finishes; any actual handler followups remain intact.
+    if silent_music:
         try:
-            await interaction.delete_original_response()
-        except Exception:
-            pass
+            return await dispatch_command(
+                client or interaction.client,
+                message,
+                command,
+                content,
+                handler_options=handler_options,
+            )
+        finally:
+            # Silent mode applies only to music commands. Remove their private
+            # interaction acknowledgement after the handler has completed.
+            try:
+                await interaction.delete_original_response()
+            except Exception:
+                pass
+
+    return await dispatch_command(
+        client or interaction.client,
+        message,
+        command,
+        content,
+        handler_options=handler_options,
+    )
 
 
 async def call_function(client, message, content):
