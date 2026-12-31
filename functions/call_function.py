@@ -330,6 +330,26 @@ def build_legacy_content(command, options):
         success_message = str(options.get("success_message") or "").strip()
         return f"{target} {success_message}".strip()
 
+    if command in {"push", "pin"}:
+        return str(options.get("target") or "").strip()
+
+    if command == "playnum":
+        return str(options.get("index") or "").strip()
+
+    if command == "favlist":
+        action = str(options.get("action") or "view")
+        return "" if action == "view" else action
+
+    if command == "repeat":
+        count = options.get("count")
+        return "" if count is None else str(count)
+
+    if command == "play favlist":
+        return "-s" if options.get("shuffle") else ""
+
+    if command == "unpin":
+        return str(options.get("index") or "").strip()
+
     if command == "queue":
         index = options.get("remove")
         return "" if index is None else f"remove {index}"
