@@ -347,6 +347,9 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     if content is None:
         content = build_legacy_content(command, options)
 
+    if definition.defer:
+        await interaction.response.defer(thinking=True)
+
     message = LegacyInteractionMessage(interaction, content=content)
     return await dispatch_command(
         client or interaction.client,
