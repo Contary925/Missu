@@ -330,6 +330,44 @@ def build_legacy_content(command, options):
         success_message = str(options.get("success_message") or "").strip()
         return f"{target} {success_message}".strip()
 
+    if command == "queue":
+        index = options.get("remove")
+        return "" if index is None else f"remove {index}"
+
+    if command in {"push", "pin"}:
+        return str(options.get("target") or "").strip()
+
+    if command == "playnum":
+        return str(options.get("index") or "").strip()
+
+    if command == "favlist":
+        action = str(options.get("action") or "view")
+        return "" if action == "view" else action
+
+    if command == "repeat":
+        count = options.get("count")
+        return "" if count is None else str(count)
+
+    if command == "play favlist":
+        return " -s" if options.get("shuffle") else ""
+
+    if command == "unpin":
+        return str(options.get("index") or "").strip()
+
+    if command == "choose":
+        action = str(options.get("action") or "").strip()
+        list_name = str(options.get("list_name") or "").strip()
+        items = str(options.get("items") or "").strip()
+        if action == "create":
+            return f"create {list_name} = {items}".strip()
+        if action == "add":
+            return f"add {list_name} {items}".strip()
+        if action == "remove":
+            return f"remove {list_name} {items}".strip()
+        if action == "show":
+            return "show"
+        return items
+
     if command == "alias add":
         names = str(options.get("names") or "").strip()
         value = str(options.get("value") or "").strip()
