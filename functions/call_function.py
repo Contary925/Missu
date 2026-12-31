@@ -381,6 +381,11 @@ def build_legacy_content(command, options):
     if command == "unpin":
         return str(options.get("index") or "").strip()
 
+    if command in {"hug", "kiss", "bite", "pat", "spank", "bonk"}:
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        return f"<@{user_id}>" if user_id is not None else ""
+
     if command == "playlist":
         action = str(options.get("action") or "").strip()
         name = str(options.get("name") or "").strip()
