@@ -485,7 +485,7 @@ COMMAND_METADATA = {
             CommandOption(name="value", description="Song search/URL, song index, or visibility on/off."),
             CommandOption(name="user", description="User for browse or copy actions.", option_type="user"),
             CommandOption(name="new_name", description="Name for the copied playlist."),
-            CommandOption(name="shuffle", description="Shuffle songs when playing."),
+            CommandOption(name="shuffle", option_type="boolean", description="Shuffle songs when playing."),
         ),
     },
     "playlist default": {
@@ -496,7 +496,7 @@ COMMAND_METADATA = {
         "slash_path": ("music", "playlist-default"),
         "options": (
             CommandOption(name="set_name", description="New default playlist name; omit to play the current default."),
-            CommandOption(name="shuffle", description="Shuffle the default playlist."),
+            CommandOption(name="shuffle", option_type="boolean", description="Shuffle the default playlist."),
         ),
     },
     "choose": {
