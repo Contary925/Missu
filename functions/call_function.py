@@ -414,6 +414,8 @@ def build_legacy_content(command, options):
         user = options.get("user")
         user_id = getattr(user, "id", user)
         new_name = str(options.get("new_name") or "").strip()
+        if action == "set-default":
+            return f"set default {name}".strip()
         if action in {"create", "delete", "show"}:
             return f"{action} {name}".strip()
         if action in {"add", "remove"}:
