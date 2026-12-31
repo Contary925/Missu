@@ -29,6 +29,7 @@ COMMAND_METADATA = {
         "description": "Play a song or start a music source.",
         "defer": True,
         "guild_only": True,
+        "slash_enabled": True,
         "slash_path": ("music", "play"),
         "options": (
             CommandOption(
@@ -57,31 +58,40 @@ COMMAND_METADATA = {
     },
     "skip": {
         "description": "Skip the currently playing track.",
+        "slash_enabled": True,
         "guild_only": True,
         "slash_path": ("music", "skip"),
     },
     "stop": {
         "description": "Stop playback and clear the active music session.",
+        "slash_enabled": True,
         "guild_only": True,
         "slash_path": ("music", "stop"),
     },
     "pause": {
         "description": "Pause the current track.",
+        "slash_enabled": True,
         "guild_only": True,
         "slash_path": ("music", "pause"),
     },
     "resume": {
         "description": "Resume paused playback.",
+        "slash_enabled": True,
         "guild_only": True,
         "slash_path": ("music", "resume"),
     },
     "queue": {
         "description": "Show the current music queue.",
+        "slash_enabled": True,
         "guild_only": True,
         "slash_path": ("music", "queue"),
+        "options": (
+            CommandOption(name="remove", description="Queue position to remove.", option_type="integer", min_value=2),
+        ),
     },
     "now playing": {
         "description": "Show information about the current track.",
+        "slash_enabled": True,
         "guild_only": True,
         "slash_path": ("music", "now-playing"),
     },
@@ -278,6 +288,21 @@ COMMAND_METADATA = {
         "description": "Show global automatic replies.",
         "slash_enabled": True,
         "slash_path": ("reply", "list-all"),
+    },
+    "choose": {
+        "description": "Choose randomly from items or manage your choice lists.",
+        "slash_enabled": True,
+        "slash_path": ("choose",),
+        "options": (
+            CommandOption(name="action", description="List action; omit to choose from items.", choices=(
+                CommandChoice("Create list", "create"),
+                CommandChoice("Add items", "add"),
+                CommandChoice("Remove items", "remove"),
+                CommandChoice("Show lists", "show"),
+            )),
+            CommandOption(name="list_name", description="Name of the list."),
+            CommandOption(name="items", description="Comma-separated items or choices."),
+        ),
     },
     "silent": {
         "description": "Toggle silent music playback mode.",
