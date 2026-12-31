@@ -1,6 +1,6 @@
 import unittest
 
-from functions.commands import CommandDefinition, CommandRegistry
+from functions.commands import CommandChoice, CommandDefinition, CommandOption, CommandRegistry
 
 
 async def sample_handler():
@@ -99,6 +99,43 @@ class CommandRegistryTests(unittest.TestCase):
             registry.get("volume").required_permissions,
             ("manage_guild",),
         )
+
+    def test_command_options_are_attached_to_definition(self):
+        option = CommandOption(
+            name="query",
+            description="Song name or URL",
+            option_type="string",
+            required=True,
+        )
+        registry = CommandRegistry.from_mapping(
+            {"play": sample_handler},
+            metadata={"play": {"options": (option,)}},
+        )
+
+        self.assertEqual(registry.get("play").options, (option,))
+
+    def test_command_option_rejects_invalid_choice_configuration(self):
+        with self.assertRaises(ValueError):
+            CommandOption(
+                name="mode",
+                description="Playback mode",
+                choices=(CommandChoice("Normal", "normal"),),
+                autocomplete=True,
+            )
+
+    def test_required_options_must_precede_optional_options(self):
+        with self.assertRaises(ValueError):
+            CommandRegistry.from_mapping(
+                {"play": sample_handler},
+                metadata={
+                    "play": {
+                        "options": (
+                            CommandOption("query", "Song query", required=False),
+                            CommandOption("source", "Source type", required=True),
+                        )
+                    }
+                },
+            )
 
     def test_identity_alias_is_ignored(self):
         registry = CommandRegistry.from_mapping(
