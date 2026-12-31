@@ -41,6 +41,21 @@ COMMAND_METADATA = {
                 autocomplete=True,
             ),
             CommandOption(
+                name="shuffle",
+                description="Shuffle the selected songs.",
+                option_type="boolean",
+            ),
+            CommandOption(
+                name="pushing",
+                description="Add selected songs to the queue for play-next.",
+                option_type="boolean",
+            ),
+            CommandOption(
+                name="pinning",
+                description="Pin selected songs in the queue.",
+                option_type="boolean",
+            ),
+            CommandOption(
                 name="select",
                 description="Show multiple search results to choose from.",
                 option_type="boolean",
