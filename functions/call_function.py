@@ -109,6 +109,7 @@ function_map: dict[str, Callable] = {
 
     # AI and lyrics
     "ai": ai_mode,
+    "ai help": ai_mode,
     "deepseek": ai_deep,
     "lyrics": find_lyrics,
 
@@ -333,6 +334,10 @@ def build_legacy_content(command, options):
         action = str(options.get("action") or "ask").strip()
         query = str(options.get("query") or "").strip()
         return f"{action} {query}".strip()
+
+    if command == "ai help":
+        query = str(options.get("query") or "").strip()
+        return f"help {query}".strip()
 
     if command == "deepseek":
         return str(options.get("query") or "").strip()
