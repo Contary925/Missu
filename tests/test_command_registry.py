@@ -46,6 +46,26 @@ class CommandRegistryTests(unittest.TestCase):
         self.assertIs(registry.resolve("pld").handler, sample_handler)
         self.assertIsNone(registry.get("pld"))
 
+    def test_definition_aliases_are_registered(self):
+        registry = CommandRegistry()
+        definition = CommandDefinition(
+            name="skip",
+            handler=sample_handler,
+            aliases=("next", "  NEXT "),
+        )
+
+        with self.assertRaises(ValueError):
+            registry.register(definition)
+
+        self.assertIsNone(registry.get("skip"))
+
+        registry.register(CommandDefinition(
+            name="skip",
+            handler=sample_handler,
+            aliases=("next",),
+        ))
+        self.assertEqual(registry.resolve_name("next"), "skip")
+
     def test_alias_target_must_exist(self):
         registry = CommandRegistry()
 
