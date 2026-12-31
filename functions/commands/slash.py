@@ -6,6 +6,8 @@ import keyword
 import discord
 from discord import app_commands
 
+from classes.user import User
+
 from functions.call_function import COMMAND_REGISTRY, dispatch_interaction
 
 
@@ -96,6 +98,33 @@ def _make_autocomplete(definition, option):
                         value="np",
                     )
                 ]
+
+        if definition.name == "playlist" and option.name == "name":
+            action = getattr(interaction.namespace, "action", None)
+            if action in {"delete", "add", "remove", "play", "push", "pin", "show"}:
+                user = User(interaction.user.id)
+                default_name = user.default_playlist
+                if (
+                    default_name
+                    and default_name in user.playlists
+                    and "default".startswith(current_folded)
+                ):
+                    return [
+                        app_commands.Choice(
+                            name=f"default — {default_name}"[:100],
+                            value=default_name[:100],
+                        )
+                    ]
+
+        if definition.name == "playlist" and option.name == "value":
+            if getattr(interaction.namespace, "action", None) == "add":
+                if "np".startswith(current_folded):
+                    return [
+                        app_commands.Choice(
+                            name="np — Add currently playing song",
+                            value="np",
+                        )
+                    ]
 
         return []
 
