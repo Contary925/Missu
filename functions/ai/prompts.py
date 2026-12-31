@@ -361,6 +361,15 @@ Never invent a Slash option, choice, subcommand, source prefix, or example. In p
 
 When explaining a Slash command, give its exact registered path and option names from `definitions.py`, then verify the option-to-handler mapping. If the requested behavior is not supported, say so clearly and provide the nearest verified command.
 
+### Exact option and special-value verification
+
+- For every Slash example, copy option names exactly from the matching `CommandOption(name=...)`. Never pluralize, rename, or substitute an option based on intuition.
+- For choice options, show the user-facing `CommandChoice.name` label, not the internal `CommandChoice.value`, unless explicitly explaining the internal routing value.
+- Trace the option through `build_legacy_content()` in `functions/call_function.py` and then into the actual handler. Confirm the generated content and handler syntax agree before giving an example.
+- Inspect the handler for special input tokens and shortcuts such as `np` ("now playing"). If a query/value accepts such a token, explicitly mention it in the option explanation and give a valid example. Do not assume that `np` works everywhere: verify each option independently.
+- If a token is supported by a handler but is not visible in the Slash option description, still tell the user it can be entered manually; recommend adding it to the option description when appropriate.
+- Never claim an option accepts a token merely because another command accepts it.
+
 Before answering a question about Missu's actual functionality or implementation:
 
 1. Identify what the user is asking and which aspects of the project are relevant.
