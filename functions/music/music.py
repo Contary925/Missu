@@ -570,7 +570,10 @@ async def play_favlist(message, shuffle=False, pushing=False, pinning=False, con
     if favlist == {}:
         return await message.channel.send('❌ Your favlist is empty!')
     process_message = None
-    if not Guild(message.guild.id).get_voice_silent():
+    if (
+        not Guild(message.guild.id).get_voice_silent()
+        or getattr(message, "is_interaction", False)
+    ):
         process_message = await message.channel.send('Processing songs in background...')
     songs = []
     for song_url in favlist:
@@ -919,7 +922,7 @@ async def play_recommendations(message, pushing, pinning, shuffle, query=""):
     if len(recommendations) == 0:
         return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
     process_message = None
-    if not silent:
+    if not silent or getattr(message, "is_interaction", False):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
 
@@ -933,7 +936,7 @@ async def play_random_songs(message, pushing=False, pinning=False, shuffle=False
     if len(songs) == 0:
         return await message.channel.send("❌ Unable to select songs.")
     process_message = None
-    if not silent:
+    if not silent or getattr(message, "is_interaction", False):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
@@ -987,7 +990,19 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
         else:
             await message.channel.send(f"✅ Added **{counter} songs** to the queue.")
     if process_message:
-        await process_message.delete()
+        if (
+            Guild(message.guild.id).get_voice_silent()
+            and getattr(message, "is_interaction", False)
+        ):
+            if counter == 1:
+                final_status = (
+                    f"✅ Added **{added_songs[0]['title'].replace('*', '\\*')}** to the queue."
+                )
+            else:
+                final_status = f"✅ Added **{counter} songs** to the queue."
+            await process_message.edit(content=final_status)
+        else:
+            await process_message.delete()
     if voice_client.is_playing():
             return
     next_song = queue.next()
