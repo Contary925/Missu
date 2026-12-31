@@ -82,6 +82,14 @@ class CommandRegistryTests(unittest.TestCase):
         self.assertTrue(definition.guild_only)
         self.assertFalse(definition.slash_enabled)
 
+    def test_defer_policy_is_attached_to_command_definition(self):
+        registry = CommandRegistry.from_mapping(
+            {"play": sample_handler},
+            metadata={"play": {"defer": True}},
+        )
+
+        self.assertTrue(registry.get("play").defer)
+
     def test_metadata_for_unknown_command_is_rejected(self):
         with self.assertRaises(ValueError):
             CommandRegistry.from_mapping(
