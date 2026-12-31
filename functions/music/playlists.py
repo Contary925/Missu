@@ -4,6 +4,7 @@ from classes.queue import Queue
 from classes.guild import Guild
 from functions.music.music import add_and_play
 import asyncio
+import discord
 from functions.music.music import music_queues #warning: this is a global variable!
 #it is, however, only being accessed and changed through guild_id keys.
 #be careful when mutating it!
@@ -194,6 +195,43 @@ async def play_multiple_playlists(client, message, args, pushing=False, pinning=
     
 
 
+class PlaylistPaginationView(discord.ui.View):
+    def __init__(self, pages, owner_id):
+        super().__init__(timeout=60)
+        self.pages = pages
+        self.owner_id = owner_id
+        self.current_page = 0
+        self.message = None
+
+    async def interaction_check(self, interaction):
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "Only the command author can control this pagination.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="⬅️", style=discord.ButtonStyle.secondary)
+    async def previous_page(self, interaction, button):
+        self.current_page = (self.current_page - 1) % len(self.pages)
+        await interaction.response.edit_message(content=self.pages[self.current_page], view=self)
+
+    @discord.ui.button(label="➡️", style=discord.ButtonStyle.secondary)
+    async def next_page(self, interaction, button):
+        self.current_page = (self.current_page + 1) % len(self.pages)
+        await interaction.response.edit_message(content=self.pages[self.current_page], view=self)
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
+
 async def show_playlist(client, message, args, pushing=False, pinning=False):
     user = User(message.author.id, message.author.display_name)
     if args not in user.playlists:
@@ -207,51 +245,19 @@ async def show_playlist(client, message, args, pushing=False, pinning=False):
         )
     songs = list(playlist.values())
     total_pages = (len(songs) + 19) // 20
-    page = 0
-    def get_page(page):
+    pages = []
+    for page in range(total_pages):
         start = page * 20
         end = start + 20
-        text = f"Showing {user.name}\'s playlist **{args.strip()}**\n"
-        for index, title in enumerate(
-            songs[start:end],
-            start=start + 1
-        ):
-            text += f'{index}. {title}\n'
-        return text
-    sent_message = await message.channel.send(get_page(page))
-    if total_pages <= 1:
-        return
-    await sent_message.add_reaction('⬅️')
-    await sent_message.add_reaction('➡️')
-    def check(reaction, reactor):
-        return (
-            reactor.id == message.author.id
-            and reaction.message.id == sent_message.id
-            and str(reaction.emoji) in ('⬅️', '➡️')
-        )
-    while True:
-        try:
-            reaction, reactor = await client.wait_for(
-                'reaction_add',
-                timeout=60.0,
-                check=check
-            )
-        except asyncio.TimeoutError:
-            break
-        if str(reaction.emoji) == '➡️':
-            page = (page + 1) % total_pages
-            await sent_message.edit(
-                content=get_page(page)
-            )
-        elif str(reaction.emoji) == '⬅️':
-            page = (page - 1) % total_pages
-            await sent_message.edit(
-                content=get_page(page)
-            )
-        await sent_message.remove_reaction(
-            reaction.emoji,
-            reactor
-        )
+        text = f"Showing {user.name}\\'s playlist **{args.strip()}**\\n"
+        for index, title in enumerate(songs[start:end], start=start + 1):
+            text += f"{index}. {title}\\n"
+        pages.append(text)
+    if total_pages == 1:
+        return await message.channel.send(pages[0])
+    pagination = PlaylistPaginationView(pages, message.author.id)
+    sent_message = await message.channel.send(pages[0], view=pagination)
+    pagination.message = sent_message
 
 async def show_playlists(client, message, args, pushing=False, pinning=False):
     user = User(message.author.id)
@@ -319,51 +325,19 @@ async def view_users_playlists(client, message, args, pushing=False, pinning=Fal
                 )
             songs = list(playlist.values())
             total_pages = (len(songs) + 19) // 20
-            page = 0
-            def get_page(page):
+            pages = []
+            for page in range(total_pages):
                 start = page * 20
                 end = start + 20
-                text = f"Showing {other.name}\'s playlist **{pl_name.strip()}**\n"
-                for index, title in enumerate(
-                    songs[start:end],
-                    start=start + 1
-                ):
-                    text += f'{index}. {title}\n'
-                return text
-            sent_message = await message.channel.send(get_page(page))
-            if total_pages <= 1:
-                return
-            await sent_message.add_reaction('⬅️')
-            await sent_message.add_reaction('➡️')
-            def check(reaction, reactor):
-                return (
-                    reactor.id == message.author.id
-                    and reaction.message.id == sent_message.id
-                    and str(reaction.emoji) in ('⬅️', '➡️')
-                )
-            while True:
-                try:
-                    reaction, reactor = await client.wait_for(
-                        'reaction_add',
-                        timeout=60.0,
-                        check=check
-                    )
-                except asyncio.TimeoutError:
-                    break
-                if str(reaction.emoji) == '➡️':
-                    page = (page + 1) % total_pages
-                    await sent_message.edit(
-                        content=get_page(page)
-                    )
-                elif str(reaction.emoji) == '⬅️':
-                    page = (page - 1) % total_pages
-                    await sent_message.edit(
-                        content=get_page(page)
-                    )
-                await sent_message.remove_reaction(
-                    reaction.emoji,
-                    reactor
-                )
+                text = f"Showing {other.name}\\'s playlist **{pl_name.strip()}**\\n"
+                for index, title in enumerate(songs[start:end], start=start + 1):
+                    text += f"{index}. {title}\\n"
+                pages.append(text)
+            if total_pages == 1:
+                return await message.channel.send(pages[0])
+            pagination = PlaylistPaginationView(pages, message.author.id)
+            sent_message = await message.channel.send(pages[0], view=pagination)
+            pagination.message = sent_message
 
 async def copy_users_playlist(client, message, args, pushing=False, pinning=False):
     self = User(message.author.id)
