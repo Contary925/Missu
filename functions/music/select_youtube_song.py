@@ -85,8 +85,8 @@ async def select_youtube_song(client, message, query, select_limit=5):
     selection = SongSelectionView(candidates, message.author.id)
     results_message = await process_message.edit(
         content=(
-            "**Select a song using the buttons below:**\\n\\n"
-            + "\\n".join(lines)
+            "**Select a song using the buttons below:**\n\n"
+            + "\n".join(lines)
         ),
         view=selection,
     )
