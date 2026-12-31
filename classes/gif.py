@@ -64,9 +64,9 @@ class Gif:
         if not self.type in self.gifs or not self.gifs[self.type]:
             return await self.message.channel.send("No gifs of this type yet!")
         gifs_list = self.gifs[self.type]
-        content = f"Gifs of the {self.type} type:\\n"
+        content = f"Gifs of the {self.type} type:\n"
         for i in range(0, min(len(gifs_list), 20)):
-            content += f"{i+1}. {gifs_list[i]}\\n"
+            content += f"{i+1}. {gifs_list[i]}\n"
             if i == 19:
                 content += "Cannot list even more..."
         if len(gifs_list) == 1:
