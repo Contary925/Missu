@@ -327,6 +327,17 @@ def build_legacy_content(command, options):
     if command in {"link", "lyrics"}:
         return str(options.get("query") or "").strip()
 
+    if command == "ai":
+        action = str(options.get("action") or "ask").strip()
+        query = str(options.get("query") or "").strip()
+        return f"{action} {query}".strip()
+
+    if command == "deepseek":
+        return str(options.get("query") or "").strip()
+
+    if command == "f":
+        return str(options.get("subject") or "").strip()
+
     if command == "ping":
         target = str(options.get("target") or "").strip()
         success_message = str(options.get("success_message") or "").strip()
