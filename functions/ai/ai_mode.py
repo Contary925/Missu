@@ -52,7 +52,7 @@ ai_settings_normal = {
 
 ai_settings_deep = {
     "task": prem_openrouter_client.chat.completions.create,
-    "model": "openai/gpt-oss-120b",
+    "model": "deepseek/deepseek-v4.1-flash-1214",
     "extra_body": {
         "tools": [
                 {
@@ -62,8 +62,8 @@ ai_settings_deep = {
                         #"engine": "perplexity",
                         "mode": "fast",
                         "max_results": 10,
-                        "max_total_results": 30,
-                        "max_uses": 3,
+                        "max_total_results": 20,
+                        "max_uses": 2,
                     },
                 }
             ],
