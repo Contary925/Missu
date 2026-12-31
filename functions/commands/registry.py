@@ -35,9 +35,18 @@ class CommandRegistry:
         if name in self._commands or name in self._aliases:
             raise ValueError(f"Command already registered: {name}")
 
+        normalized_aliases = [self.normalize(alias) for alias in definition.aliases]
+        if any(not alias for alias in normalized_aliases):
+            raise ValueError("Command alias cannot be empty")
+        if len(set(normalized_aliases)) != len(normalized_aliases):
+            raise ValueError(f"Duplicate aliases for command: {name}")
+        for alias in normalized_aliases:
+            if alias in self._commands or alias in self._aliases or alias == name:
+                raise ValueError(f"Command alias already registered: {alias}")
+
         self._commands[name] = definition
-        for alias in definition.aliases:
-            self.register_alias(alias, name)
+        for alias in normalized_aliases:
+            self._aliases[alias] = name
 
     def register_alias(self, alias: str, target: str) -> None:
         alias_name = self.normalize(alias)
