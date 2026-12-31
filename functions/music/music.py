@@ -358,7 +358,7 @@ async def shuffle(client, message):
     if not Guild(message.guild.id).get_voice_silent():
         return await message.channel.send("✅ Shuffled successfully!")
 
-async def push(client, message, content, auto=False):
+async def push(client, message, content, auto=False, shuffle=False):
     if (not auto) and Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     if content.isdigit():
@@ -370,7 +370,7 @@ async def push(client, message, content, auto=False):
             case _:
                 if auto:
                     return False
-                await play(client, message, content, pushing=True)
+                await play(client, message, content, pushing=True, shuffle=shuffle)
                 return True
     queue, _, ok = await middlewareQueueAction(message)
     if not ok:
@@ -812,7 +812,7 @@ async def view_users_favlist(client, message, mention):
         )
         pagination.message = sent_message
 
-async def pin(client, message, content):
+async def pin(client, message, content, shuffle=False):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
     if content.isdigit():
@@ -822,7 +822,7 @@ async def pin(client, message, content):
             case 'last':
                 index = 'last'
             case _:
-                return await play(client, message, content, pushing=True, pinning=True)
+                return await play(client, message, content, pushing=True, pinning=True, shuffle=shuffle)
     queue, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
