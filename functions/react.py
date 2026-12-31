@@ -92,6 +92,23 @@ async def react_listall(message, content):
 
 
 async def check_reaction(message, reaction):
+    if getattr(message, "is_interaction", False):
+        probe_message = None
+        try:
+            probe_message = await message.channel.send(
+                "Validating reaction..."
+            )
+            await probe_message.add_reaction(reaction)
+            return 1
+        except Exception:
+            return 0
+        finally:
+            if probe_message is not None:
+                try:
+                    await probe_message.delete()
+                except Exception:
+                    pass
+
     try:
         await message.add_reaction(reaction)
         return 1
