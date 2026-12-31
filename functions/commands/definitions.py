@@ -26,6 +26,26 @@ COMMAND_METADATA = {
             ),
         ),
     },
+    "tutorial": {
+        "description": "Start an interactive tutorial for a Missu feature.",
+        "slash_enabled": True,
+        "slash_path": ("tutorial",),
+        "options": (
+            CommandOption(
+                name="section",
+                description="Tutorial section to open.",
+                required=True,
+                choices=(
+                    CommandChoice("Music", "music"),
+                    CommandChoice("Playlists", "playlists"),
+                    CommandChoice("Favourite songs", "favlist"),
+                    CommandChoice("Recommendations", "recommendations"),
+                    CommandChoice("AI features", "ai"),
+                    CommandChoice("Path of Steel", "pos"),
+                ),
+            ),
+        ),
+    },
     "play": {
         "description": "Play a song or start a music source.",
         "defer": True,
