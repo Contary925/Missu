@@ -149,7 +149,7 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(handler.calls, [])
 
     async def test_dispatch_rejects_missing_permissions(self):
-        handler = AsyncMock()
+        handler = Handler()
         definition = CommandDefinition(
             name="admin", handler=handler, required_permissions=("manage_guild",)
         )
@@ -166,11 +166,11 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
                 {"ephemeral": True},
             )],
         )
-        handler.assert_not_awaited()
+        self.assertEqual(handler.calls, [])
 
     async def test_dispatch_exposes_attachment_through_message_interface(self):
         attachment = SimpleNamespace(filename="image.png", content_type="image/png")
-        handler = AsyncMock()
+        handler = Handler()
         definition = CommandDefinition(name="ai", handler=handler)
         interaction = FakeInteraction(attachment=attachment)
 
@@ -194,7 +194,7 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(RuntimeError, "handler failed"):
                 await call_function.dispatch_interaction(interaction, "broken")
 
-        handler.assert_awaited_once()
+        self.assertEqual(len(handler.calls), 1)
 
 
 if __name__ == "__main__":
