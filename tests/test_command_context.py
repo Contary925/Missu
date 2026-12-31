@@ -1,6 +1,6 @@
 import unittest
 
-from functions.commands.context import ExecutionContext
+from functions.commands.context import ExecutionContext, LegacyInteractionMessage
 
 
 class FakeMessage:
@@ -47,6 +47,8 @@ class FakeInteraction:
     def __init__(self):
         self.client = object()
         self.user = object()
+        self.created_at = object()
+        self.id = 123
         self.guild = object()
         self.channel = FakeChannel()
         self.attachments = []
@@ -142,6 +144,31 @@ class CommandContextTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(interaction.edits, [("updated", {})])
         self.assertTrue(interaction.deleted)
+
+
+    async def test_legacy_interaction_message_preserves_handler_interface(self):
+        interaction = FakeInteraction()
+        message = LegacyInteractionMessage(interaction, content="play test song")
+
+        self.assertIs(message.author, interaction.user)
+        self.assertIs(message.guild, interaction.guild)
+        self.assertEqual(message.content, "play test song")
+        self.assertEqual(message.id, interaction.id)
+        self.assertIs(message.created_at, interaction.created_at)
+
+        result = await message.channel.send("queued", ephemeral=True)
+
+        self.assertIs(result, interaction.original)
+        self.assertEqual(
+            interaction.response.sent,
+            [("queued", {"ephemeral": True})],
+        )
+
+    async def test_legacy_interaction_message_rejects_reactions_explicitly(self):
+        message = LegacyInteractionMessage(FakeInteraction())
+
+        with self.assertRaises(NotImplementedError):
+            await message.add_reaction("👍")
 
 
 if __name__ == "__main__":
