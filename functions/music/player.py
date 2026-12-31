@@ -94,24 +94,35 @@ async def _player_update_loop(guild_id: int) -> None:
             guild = message.guild if message is not None else None
             voice_client = guild.voice_client if guild is not None else None
             queue = music_module.music_queues.get(guild_id)
-            if message is None or queue is None or queue.current_song is None:
-                if message is not None:
-                    try:
-                        await message.edit(
-                            content="Playback has ended.",
-                            embed=None,
-                            view=None,
-                        )
-                    except discord.HTTPException:
-                        pass
+            if message is None:
+                PLAYER_MESSAGES.pop(guild_id, None)
+                PLAYER_VIEWS.pop(guild_id, None)
+                return
+
+            # Queue state can briefly be empty while playback is being
+            # advanced/replaced. The voice client is the source of truth:
+            # never retire the player while audio is still playing.
+            voice_active = voice_client is not None and (
+                voice_client.is_playing() or voice_client.is_paused()
+            )
+            current_song = queue.current_song if queue is not None else None
+            if current_song is None:
+                if voice_active:
+                    continue
+                try:
+                    await message.edit(
+                        content="Playback has ended.",
+                        embed=None,
+                        view=None,
+                    )
+                except discord.HTTPException:
+                    pass
                 PLAYER_MESSAGES.pop(guild_id, None)
                 PLAYER_VIEWS.pop(guild_id, None)
                 return
 
             try:
-                if voice_client is None or not (
-                    voice_client.is_playing() or voice_client.is_paused()
-                ):
+                if not voice_active:
                     await message.edit(
                         content="Playback is reconnecting...",
                         embed=build_player_embed(guild_id, queue.current_song, voice_client),
