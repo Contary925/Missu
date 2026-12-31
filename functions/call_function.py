@@ -551,7 +551,13 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
         await interaction.response.defer(thinking=True)
 
     message_content = f"{command} {content}".strip()
-    message = LegacyInteractionMessage(interaction, content=message_content)
+    attachment = (options or {}).get("image")
+    attachments = (attachment,) if attachment is not None else ()
+    message = LegacyInteractionMessage(
+        interaction,
+        content=message_content,
+        attachments=attachments,
+    )
     handler_parameters = inspect.signature(definition.handler).parameters
     handler_options = {
         name: value
