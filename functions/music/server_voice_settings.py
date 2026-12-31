@@ -1,14 +1,12 @@
 from classes.guild import Guild
-from classes.user import User
 from functions.music.music import middlewareQueueAction
 
 async def toggle_voice_silent(client, message, content):
     if not message.guild:
         return await message.channel.send("Command only available in servers!")
     guild = Guild(message.guild.id)
-    user = User(message.author.id)
-    if user.perms != "administrator":
-        return await message.channel.send("Only administrators can change server settings.")
+    if not message.author.guild_permissions.manage_guild:
+        return await message.channel.send("You need the Manage Server permission to change server settings.")
     match guild.get_voice_silent():
         case False:
             guild.set_voice_silent(True)
