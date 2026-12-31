@@ -4,6 +4,49 @@ from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
+class CommandChoice:
+    """A Discord application-command choice without a discord.py dependency."""
+
+    name: str
+    value: str | int | float
+
+
+@dataclass(frozen=True, slots=True)
+class CommandOption:
+    """A typed input accepted by a future Slash adapter."""
+
+    name: str
+    description: str
+    option_type: str = "string"
+    required: bool = False
+    min_value: int | float | None = None
+    max_value: int | float | None = None
+    choices: tuple[CommandChoice, ...] = field(default_factory=tuple)
+    autocomplete: bool = False
+    channel_types: tuple[str, ...] = field(default_factory=tuple)
+
+    def __post_init__(self) -> None:
+        if not self.name or len(self.name) > 32:
+            raise ValueError("Option name must contain 1-32 characters")
+        if not self.description or len(self.description) > 100:
+            raise ValueError("Option description must contain 1-100 characters")
+        if self.option_type not in {
+            "string", "integer", "number", "boolean",
+            "user", "channel", "role", "mentionable", "attachment",
+        }:
+            raise ValueError(f"Unsupported option type: {self.option_type}")
+        if self.min_value is not None and self.max_value is not None:
+            if self.min_value > self.max_value:
+                raise ValueError("Option min_value cannot exceed max_value")
+        if len(self.choices) > 25:
+            raise ValueError("An option cannot have more than 25 choices")
+        if self.choices and self.autocomplete:
+            raise ValueError("Choices and autocomplete cannot be enabled together")
+        if self.choices and self.option_type not in {"string", "integer", "number"}:
+            raise ValueError("Choices are only supported for string and numeric options")
+
+
+@dataclass(frozen=True, slots=True)
 class CommandDefinition:
     """Metadata and handler for a Missu command."""
 
@@ -15,6 +58,8 @@ class CommandDefinition:
     guild_only: bool = False
     default_permissions: int | None = None
     required_permissions: tuple[str, ...] = field(default_factory=tuple)
+    slash_path: tuple[str, ...] = field(default_factory=tuple)
+    options: tuple[CommandOption, ...] = field(default_factory=tuple)
 
 
 class CommandRegistry:
@@ -43,6 +88,14 @@ class CommandRegistry:
         for alias in normalized_aliases:
             if alias in self._commands or alias in self._aliases or alias == name:
                 raise ValueError(f"Command alias already registered: {alias}")
+
+        option_names = [option.name for option in definition.options]
+        if len(option_names) != len(set(option_names)):
+            raise ValueError(f"Duplicate option names for command: {name}")
+        if any(not option.required for option in definition.options[:-1]) and any(
+            option.required for option in definition.options[1:]
+        ):
+            raise ValueError("Required options must precede optional options")
 
         self._commands[name] = definition
         for alias in normalized_aliases:
