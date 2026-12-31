@@ -59,6 +59,7 @@ class CommandDefinition:
     default_permissions: int | None = None
     required_permissions: tuple[str, ...] = field(default_factory=tuple)
     slash_path: tuple[str, ...] = field(default_factory=tuple)
+    defer: bool = False
     options: tuple[CommandOption, ...] = field(default_factory=tuple)
 
 
