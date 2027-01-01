@@ -201,5 +201,38 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(handler.calls), 1)
 
 
+    async def test_now_playing_is_deferred_and_uses_silent_music_ack_policy(self):
+        definition = call_function.COMMAND_REGISTRY.get("now playing")
+        self.assertTrue(definition.defer)
+
+        handler = Handler()
+        interaction = FakeInteraction()
+        with (
+            patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition),
+            patch.object(call_function, "Guild") as guild_class,
+        ):
+            guild_class.return_value.get_voice_silent.return_value = False
+            await call_function.dispatch_interaction(interaction, "now playing")
+
+        self.assertEqual(interaction.response.deferred, [{"thinking": True}])
+        self.assertEqual(len(handler.calls), 0)
+
+    async def test_now_playing_in_silent_mode_defers_ephemerally(self):
+        handler = Handler()
+        definition = CommandDefinition(name="now playing", handler=handler, defer=True)
+        interaction = FakeInteraction()
+        with (
+            patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition),
+            patch.object(call_function, "Guild") as guild_class,
+        ):
+            guild_class.return_value.get_voice_silent.return_value = True
+            await call_function.dispatch_interaction(interaction, "now playing")
+
+        self.assertEqual(
+            interaction.response.deferred,
+            [{"thinking": True, "ephemeral": True}],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
