@@ -267,7 +267,7 @@ class PlayerView(discord.ui.View):
         manual_skips.add(self.guild_id)
         voice_client.stop()
         await self._refresh(interaction)
-        await interaction.response.send_message("Skipped.", ephemeral=True)
+        #await interaction.response.send_message("Skipped.", ephemeral=True)
 
     @discord.ui.button(label="Queue", style=discord.ButtonStyle.primary, row=1)
     async def show_queue(self, interaction: discord.Interaction, button: discord.ui.Button):
