@@ -527,7 +527,7 @@ class DatabaseRepository:
                 rows.append((int(user_id), song_url, rating))
         now = self._to_timestamp(datetime.now(timezone.utc))
         with self.connection:
-            self.connection.executemany(
+            cursor = self.connection.executemany(
                 """
                 INSERT OR IGNORE INTO song_ratings
                     (user_id, song_url, rating, updated_at)
@@ -535,4 +535,5 @@ class DatabaseRepository:
                 """,
                 [(user_id, url, rating, now) for user_id, url, rating in rows],
             )
-        return len(rows)
+            imported_count = cursor.rowcount
+        return imported_count
