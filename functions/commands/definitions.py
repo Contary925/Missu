@@ -914,5 +914,5 @@ COMMAND_METADATA = {
         "slash_enabled": True,
         "guild_only": False,
         "slash_path": ("profile"),
-    }
+    },
 }
