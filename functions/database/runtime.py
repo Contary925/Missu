@@ -1,5 +1,6 @@
 """Process-wide SQLCipher database and repository access."""
 
+from datetime import datetime, timezone
 from pathlib import Path
 
 from functions.database.manager import DatabaseManager, DatabaseError
@@ -21,6 +22,16 @@ def initialize_database(
     manager = DatabaseManager(db_path)
     manager.initialize()
     repository = DatabaseRepository(manager.connection)
+    recovered_playbacks, recovered_listeners = (
+        repository.recover_orphaned_playback_sessions(
+            datetime.now(timezone.utc)
+        )
+    )
+    if recovered_playbacks:
+        print(
+            f"[DATABASE] Recovered {recovered_playbacks} orphaned playback "
+            f"session(s) and {recovered_listeners} listening session(s)"
+        )
 
     _database_manager = manager
     _database_repository = repository
