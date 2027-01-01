@@ -17,6 +17,8 @@ from functions.music.watchdog import (
     voice_disconnect_since,
     voice_retry_at,
     voice_recovery_attempts,
+    voice_recovery_offsets,
+    voice_recovery_paused,
     recovering_guilds,
     next_playback_generation,
     is_current_generation,
@@ -263,6 +265,8 @@ async def stop(client, message, content):
     voice_disconnect_since.pop(guild_id, None)
     voice_retry_at.pop(guild_id, None)
     voice_recovery_attempts.pop(guild_id, None)
+    voice_recovery_offsets.pop(guild_id, None)
+    voice_recovery_paused.pop(guild_id, None)
     music_queues.pop(guild_id, None)
     playback_lifecycle.clear_session_metadata(guild_id)
 
