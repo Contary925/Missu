@@ -259,13 +259,45 @@ async def analyze_users_music(ai_input: dict) -> tuple[list, list, str]:
                 response = await asyncio.to_thread(
                     client.chat.completions.create,
                     model=model,
+                    extra_body={
+                        "reasoning": {
+                            "effort": "low"
+                        }
+                    },
                     messages=messages,
                     temperature=0,
-                    max_tokens=500,
+                    max_tokens=2000,
                     timeout=MUSIC_ANALYZER_TIMEOUT
                 )
 
-                content = response.choices[0].message.content
+                if not response.choices:
+                    raise ValueError("Model returned no choices")
+
+                choice = response.choices[0]
+                message = choice.message
+                content = message.content
+
+                if not content:
+                    usage = response.usage
+                    details = getattr(usage, "completion_tokens_details", None)
+
+                    logger.warning(
+                        "Empty model response: model=%s, id=%s, "
+                        "finish_reason=%s, native_finish_reason=%s, "
+                        "completion_tokens=%s, reasoning_tokens=%s, reasoning=%s",
+                        response.model,
+                        response.id,
+                        choice.finish_reason,
+                        getattr(choice, "native_finish_reason", None),
+                        getattr(usage, "completion_tokens", None),
+                        getattr(details, "reasoning_tokens", None),
+                        bool(getattr(message, "reasoning", None))
+                    )
+
+                    raise ValueError(
+                        f"Empty response (finish_reason={choice.finish_reason})"
+                    )
+
                 result = parse_music_analysis(content)
 
                 logger.info(

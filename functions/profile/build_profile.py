@@ -3,8 +3,10 @@ from functions.profile.build_music_profile import build_music_profile
 import discord
 
 async def build_profile(client, message, content):
+    process_message = await message.channel.send("Building your profile...")
     user = User(message.author.id)
-    music_genres, music_moods, music_description = await build_music_profile(user)
+    music_genres, music_moods, music_description, music_stats = await build_music_profile(user)
+    await process_message.delete()
     embed = discord.Embed(
         title="Music Profile",
         description=f"**{message.author.display_name}**",
