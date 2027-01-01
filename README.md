@@ -285,6 +285,7 @@ You will be asked for:
 |---|---:|---|
 | Discord bot token | Yes | Authenticates the bot with Discord |
 | OpenRouter API key | Yes | Enables Missu's AI integration |
+| Premium OpenRouter API key | No | Separate key for Deep AI; falls back to the regular OpenRouter key if omitted |
 | Genius API token | No | Enables Genius-dependent lyrics lookup |
 | YouTube Data API v3 key | Yes | Retrieves video metadata for Music Profile; not used for ordinary playback |
 | SQLCipher database key | Generated automatically | 256-bit key stored in `.env`; do not change or regenerate it for an existing database |
@@ -446,65 +447,42 @@ Missu/
 │
 ├── functions/
 │   ├── ai/
-│   │   ├── ai_mode.py
-│   │   ├── backup.py
-│   │   ├── history_manage.py
-│   │   └── prompts.py
-│   │
 │   ├── commands/
 │   │   ├── context.py
 │   │   ├── definitions.py
 │   │   ├── registry.py
 │   │   └── slash.py
-│   │
 │   ├── database/
 │   │   ├── manager.py
 │   │   ├── models.py
 │   │   ├── repository.py
 │   │   ├── runtime.py
 │   │   └── schema.py
-│   │
 │   ├── emojis/
-│   │   ├── emojis.py
-│   │   └── webhooks.py
-│   │
 │   ├── music/
+│   │   ├── find_lyrics.py
+│   │   ├── get_link.py
+│   │   ├── get_stream_url.py
+│   │   ├── get_youtube_info.py
 │   │   ├── music.py
-│   │   ├── playlists.py
 │   │   ├── playback_lifecycle.py
-│   │   ├── session_tracker.py
 │   │   ├── player.py
+│   │   ├── playlists.py
+│   │   ├── select_youtube_song.py
+│   │   ├── server_voice_settings.py
+│   │   ├── session_tracker.py
 │   │   ├── watchdog.py
 │   │   └── recommendations/
-│   │       ├── recommendations.py
-│   │       └── fallback.py
-│   │
 │   ├── profile/
 │   │   ├── build_music_profile.py
 │   │   ├── build_profile.py
 │   │   ├── get_songs_metadata.py
 │   │   └── music_analyzer.py
-│   │
 │   ├── tutorial.py
-│   ├── alias.py
 │   ├── call_function.py
-│   ├── check_confirmation.py
-│   ├── check_owner.py
-│   ├── cutword.py
-│   ├── full_command_alias.py
-│   ├── gamba.py
-│   ├── gifs.py
 │   ├── help.py
 │   ├── help_ru.py
-│   ├── interactions.py
-│   ├── on_msg.py
-│   ├── perms.py
-│   ├── ping.py
-│   ├── press_F.py
-│   ├── react.py
-│   ├── reboot.py
-│   ├── reply.py
-│   └── shutdown.py
+│   └── on_msg.py
 │
 ├── private_store/
 │   ├── manager.py
