@@ -447,6 +447,11 @@ Missu/
 │
 ├── functions/
 │   ├── ai/
+│   │   ├── ai_helper.py
+│   │   ├── ai_mode.py
+│   │   ├── backup_file_reader.py
+│   │   ├── history_manage.py
+│   │   └── prompts.py
 │   ├── commands/
 │   │   ├── context.py
 │   │   ├── definitions.py
@@ -459,6 +464,8 @@ Missu/
 │   │   ├── runtime.py
 │   │   └── schema.py
 │   ├── emojis/
+│   │   ├── emojis.py
+│   │   └── webhooks.py
 │   ├── music/
 │   │   ├── find_lyrics.py
 │   │   ├── get_link.py
