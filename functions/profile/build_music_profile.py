@@ -14,19 +14,20 @@ async def build_music_profile(user) -> tuple[list, list, str, dict]:
         )
         for song_url in preferred_songs_urls
     }
+    ratings_by_url = preferred_songs_ratings
     ai_input = {
-    "songs": [
-        {
-            "title": song["title"],
-            "channel": song["channel"],
-            "duration": song["duration"],
-            "published_at": song["published_at"],
-            "views": song["views"],
-            "topic_categories": song["topic_categories"],
-            "rating": rating,
-        }
-        for song, rating in zip(preferred_songs_data, preferred_songs_ratings)
-    ]
+        "songs": [
+            {
+                "title": song["title"],
+                "channel": song["channel"],
+                "duration": song["duration"],
+                "published_at": song["published_at"],
+                "views": song["views"],
+                "topic_categories": song["topic_categories"],
+                "rating": ratings_by_url.get(song["webpage_url"], 0),
+            }
+            for song in preferred_songs_data
+        ]
     }
     music_genres, music_mood, music_description = await analyze_users_music(
         ai_input
