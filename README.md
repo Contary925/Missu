@@ -42,7 +42,12 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 
 ### Music profile
 
-Use `uwu profile` or `/profile` to generate a profile of your musical taste. Missu analyses up to 50 tracks from your favlist, combines YouTube Data API metadata with saved song ratings, and uses AI to describe your genres, moods and overall preferences. Add songs and rate tracks with `like` / `dislike` to give the analysis more useful input.
+Use `uwu profile` or `/profile` to generate a profile of your musical taste. Missu analyses up to 50 of your highest-rated saved tracks (favlist and playlists), combines YouTube Data API metadata with your song ratings, and uses AI to describe your genres, moods and overall preferences.
+
+The profile also includes listening statistics collected by the playback tracker:
+- Total listening time.
+- Number of playback sessions and unique tracks.
+- Your most-listened tracks, with playback counts and listening time.
 
 Profile metadata retrieval requires a YouTube Data API v3 key in `YOUTUBE_API_KEY`. This key is not used for ordinary music playback.
 
@@ -186,14 +191,24 @@ The configured history limits are approximately 12,000 tokens before compression
 
 Long AI responses are automatically split into multiple Discord messages.
 
-### Private storage
+### Persistent storage and listening analytics
 
-- Persistent user data, playlists, preferences, AI history, memories, and notes.
-- Encrypted storage using [age](https://github.com/FiloSottile/age).
-- Hybrid post-quantum encryption using ML-KEM-768 and X25519 identities.
+Missu uses two separate encrypted storage systems:
+
+**PrivateStore**
+- User collections, preferences, AI history, memories, notes and Path of Steel saves.
+- Encrypted with [age](https://github.com/FiloSottile/age), using hybrid ML-KEM-768 and X25519 identities.
 - Periodic autosaving and verified writes.
-- Support for multiple devices with separate private identities.
-- Path of Steel player saves and game progress are stored in the encrypted PrivateStore.
+- Supports multiple devices with separate private identities.
+
+**SQLCipher listening database**
+- Stored locally at `data/missu.db`.
+- Encrypted with SQLCipher using the 256-bit hexadecimal `DATABASE_KEY` from `.env`.
+- Tracks song metadata, playback sessions and listening intervals for non-bot members in Missu's voice channel while music is playing.
+- Records Discord user IDs, voice-channel IDs, playback/requester associations and session timestamps/durations. It does not record voice audio.
+- Used to calculate personal listening time, playback totals, unique tracks and most-listened tracks for Music Profile.
+
+The installer generates `DATABASE_KEY` automatically. It is preserved on subsequent installer runs. Losing or changing this key makes the existing SQLCipher database unreadable; back it up securely alongside the database. Do not share it or commit it to Git.
 
 ### Path of Steel
 
@@ -214,7 +229,7 @@ Long AI responses are automatically split into multiple Discord messages.
 
 ## Supported platforms
 
-The interactive installer (`setup.sh`, currently version **0.7.1**) supports:
+The interactive installer (`setup.sh`, currently version **0.8.0**) supports:
 
 - Ubuntu
 - Ubuntu on WSL2
@@ -222,7 +237,7 @@ The interactive installer (`setup.sh`, currently version **0.7.1**) supports:
 
 It requires `age` **1.3.1 or newer** with working post-quantum identity support. The installer tests the exact `age` and `age-keygen` binaries it will use with an encryption/decryption round trip; an older system package is not accepted just because the command exists.
 
-The installer provisions the system tools, Python 3.13 environment, project dependencies (including `ytmusicapi`), application configuration, and encrypted PrivateStore. On Ubuntu and WSL2 it uses `sudo` when installing system packages. Run it as your regular user, **not as root**.
+The installer provisions the system tools, Python 3.13 environment, project dependencies (including SQLCipher and `ytmusicapi`), application configuration, encrypted PrivateStore, and the SQLCipher database key. On Ubuntu and WSL2 it uses `sudo` when installing system packages. Run it as your regular user, **not as root**.
 
 ## Installation
 
@@ -258,9 +273,9 @@ Follow the prompts. The installer will:
 
 1. Detect the platform and install required system packages.
 2. Install or prepare `age` with post-quantum identity support and install `uv`.
-3. Install Python 3.13 and synchronize the locked project dependencies.
+3. Install Python 3.13 and synchronize the locked project dependencies; verify that SQLCipher is importable and encryption support is active.
 4. Clone Missu (or validate an existing checkout without overwriting it).
-5. Configure the application.
+5. Configure the application and generate a cryptographically random 256-bit `DATABASE_KEY` when one is not already present.
 6. Generate the private age identity and public recipient, then initialize and validate a new encrypted vault.
 7. Configure optional GitHub synchronization.
 
@@ -272,6 +287,7 @@ You will be asked for:
 | OpenRouter API key | Yes | Enables Missu's AI integration |
 | Genius API token | No | Enables Genius-dependent lyrics lookup |
 | YouTube Data API v3 key | Yes | Retrieves video metadata for Music Profile; not used for ordinary playback |
+| SQLCipher database key | Generated automatically | 256-bit key stored in `.env`; do not change or regenerate it for an existing database |
 | Age identity path | Yes | Location where the installer creates the private encryption identity |
 | Discord owner ID | Yes | Identifies the owner for privileged commands |
 
@@ -334,6 +350,8 @@ Missu stores persistent user data in an encrypted vault managed by the `private_
 Important files:
 
 ```text
+.env                    # DATABASE_KEY and API credentials (0600)
+data/missu.db           # SQLCipher-encrypted listening database
 private_store/
 ├── manager.py
 ├── autosave.py
@@ -510,8 +528,9 @@ Missu/
 
 ## Security notes
 
-- Never commit Discord tokens, API keys, or private age identities.
-- Keep `.env`, `shared/ID.py`, SSH private keys, and age identity files out of Git.
+- Never commit Discord tokens, API keys, `DATABASE_KEY`, or private age identities.
+- Keep `.env`, `data/missu.db`, `shared/ID.py`, SSH private keys, and age identity files out of Git.
+- Back up `data/missu.db` and its matching `DATABASE_KEY` together. Never regenerate the key for an existing database.
 - The installer restricts permissions on sensitive local configuration and identity files.
 - Back up private age identities securely.
 - Keep `recipients.txt` consistent with the recipients used to encrypt the vault.
