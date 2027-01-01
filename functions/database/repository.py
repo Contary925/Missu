@@ -1,5 +1,7 @@
 
 from datetime import datetime, timezone
+from functools import wraps
+from threading import RLock
 
 import sqlcipher3 as sqlite3
 
@@ -14,6 +16,7 @@ from functions.database.models import (
 class DatabaseRepository:
     def __init__(self, connection: sqlite3.Connection):
         self.connection = connection
+        self.synchronization_lock = RLock()
 
     @staticmethod
     def _to_timestamp(value: datetime) -> int:
@@ -515,3 +518,38 @@ class DatabaseRepository:
                 (int(user_id), song_url),
             ).fetchone()
         return row[0]
+
+
+
+def _synchronized(method):
+    """Serialize repository access with database snapshot/checkpoint work."""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        with self.synchronization_lock:
+            return method(self, *args, **kwargs)
+    return wrapped
+
+
+# Every public repository operation must participate in the same lock.
+# RLock permits public methods to call other public methods safely.
+for _method_name in (
+    "get_track",
+    "create_track",
+    "create_playback_session",
+    "get_playback_session",
+    "recover_orphaned_playback_sessions",
+    "finish_playback_session",
+    "create_listening_session",
+    "get_listening_session",
+    "finish_listening_session",
+    "get_user_music_stats",
+    "get_active_listening_session",
+    "get_active_listening_sessions",
+    "get_song_ratings",
+    "add_song_rating",
+):
+    setattr(
+        DatabaseRepository,
+        _method_name,
+        _synchronized(getattr(DatabaseRepository, _method_name)),
+    )
