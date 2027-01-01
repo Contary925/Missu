@@ -97,6 +97,31 @@ class DatabaseManager:
 
         return self._connection
 
+    def checkpoint_for_sync(self) -> tuple[int, int, int]:
+        """Flush all committed WAL pages into the main database file."""
+        connection = self.connection
+        try:
+            result = connection.execute(
+                "PRAGMA wal_checkpoint(TRUNCATE)"
+            ).fetchone()
+        except sqlite3.DatabaseError as exc:
+            raise DatabaseError(
+                "Could not checkpoint SQLCipher WAL before Git synchronization"
+            ) from exc
+
+        if result is None or len(result) != 3:
+            raise DatabaseError("SQLCipher returned an invalid WAL checkpoint result")
+
+        busy, log_frames, checkpointed_frames = map(int, result)
+        if busy != 0 or log_frames != 0:
+            raise DatabaseError(
+                "SQLCipher WAL checkpoint was incomplete "
+                f"(busy={busy}, log_frames={log_frames}, "
+                f"checkpointed_frames={checkpointed_frames})"
+            )
+
+        return busy, log_frames, checkpointed_frames
+
     def close(self) -> None:
         if self._connection is None:
             return
