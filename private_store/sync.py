@@ -26,9 +26,6 @@ FORBIDDEN_EXACT_PATHS = {
     "PoS/saves",
     "PoS/saves/saves.json",
     "PoS/saves/saves.json.bak",
-    # SQLite sidecars must never be committed independently of the database.
-    "data/missu.db-wal",
-    "data/missu.db-shm",
 }
 FORBIDDEN_DIRECTORY_NAMES = {
     ".missu",
@@ -149,6 +146,25 @@ def _decode_paths(output: str) -> list[str]:
     return [item for item in output.split("\0") if item]
 
 
+def _remove_sqlite_sidecars_from_index() -> None:
+    """
+    Ensure transient SQLite WAL/SHM files are not tracked or staged.
+
+    --cached leaves local files untouched. If these files were accidentally
+    tracked earlier, their removal from the index is staged so the remote
+    stops tracking them on the next successful push.
+    """
+    _git(
+        "rm",
+        "--cached",
+        "--force",
+        "--ignore-unmatch",
+        "--",
+        "data/missu.db-wal",
+        "data/missu.db-shm",
+    )
+
+
 def _validate_staged_paths() -> None:
     staged = _git("diff", "--cached", "--name-only", "-z")
     for path in _decode_paths(staged.stdout):
@@ -233,6 +249,11 @@ def sync_on_shutdown() -> bool:
         local, remote = _ensure_compatible_history()
         if local != remote and not _is_ancestor(remote, local):
             raise GitSyncError("Remote branch is ahead of local branch")
+
+        # SQLite WAL/SHM are transient sidecars, not portable database
+        # snapshots. Untrack them safely (working files are left untouched)
+        # before staging the checkpointed main database.
+        _remove_sqlite_sidecars_from_index()
 
         # Stage additions, modifications and deletions. Git automatically
         # excludes ignored paths; the explicit deny-list below is a second
