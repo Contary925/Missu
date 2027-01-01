@@ -5,7 +5,12 @@ import atexit
 
 from private_store.sync import sync_on_startup
 from login import log_in
-from functions.database.runtime import initialize_database, close_database
+from functions.database.runtime import (
+    initialize_database,
+    close_database,
+    get_database_repository,
+)
+from functions.database.legacy_migration import migrate_legacy_song_ratings
 
 from private_store.runtime import (
     prepare_private_store,
@@ -44,6 +49,10 @@ from functions.music.watchdog import start_voice_watchdog, remember_voice_channe
 from functions.commands.slash import build_command_tree
 
 attach_private_store(client, store, interval=60)
+
+# Import legacy ratings before commands become available. The importer is
+# transactional and idempotent; the vault field is intentionally retained.
+migrate_legacy_song_ratings(store, get_database_repository())
 
 slash_tree = build_command_tree(client)
 slash_commands_synced = False
