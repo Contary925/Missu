@@ -231,8 +231,11 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(interaction.response.deferred, [{"thinking": True}])
         self.assertEqual(len(handler.calls), 1)
 
-    async def test_now_playing_in_silent_mode_defers_ephemerally(self):
-        handler = Handler()
+    async def test_now_playing_stays_public_in_silent_mode(self):
+        async def send_player(client, message, content, shuffle=False):
+            await message.channel.send(embed="public player")
+
+        handler = Handler(send_player)
         definition = CommandDefinition(name="now playing", handler=handler, defer=True)
         interaction = FakeInteraction()
         with (
@@ -242,11 +245,11 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
             guild_class.return_value.get_voice_silent.return_value = True
             await call_function.dispatch_interaction(interaction, "now playing")
 
+        self.assertEqual(interaction.response.deferred, [{"thinking": True}])
         self.assertEqual(
-            interaction.response.deferred,
-            [{"thinking": True, "ephemeral": True}],
+            interaction.edited,
+            [{"content": None, "embed": "public player"}],
         )
-        self.assertEqual(interaction.edited, [{"content": "Command completed."}])
 
 
     async def test_deferred_handler_send_edits_original_response(self):
