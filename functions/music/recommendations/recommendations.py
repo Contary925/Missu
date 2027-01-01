@@ -1,4 +1,4 @@
-from classes.user import User
+from functions.database.runtime import get_database_repository
 from functions.music.recommendations.fallback import RecommendationChoice, FallbackGenreChoice
 import math
 import random
@@ -81,7 +81,7 @@ async def get_recommendations_for_songs(raw_songs, message, no_fallback=False):
     processing_message = await message.channel.send("Generating recommendations...")
     user_id = message.author.id
     songs = retrieve_urls(dedup(raw_songs))
-    all_song_rating_records = User(user_id).song_ratings
+    all_song_rating_records = get_database_repository().get_song_ratings(user_id)
     ratings = {
         song: all_song_rating_records.get(song, 0)
         for song in songs
@@ -133,7 +133,7 @@ async def get_recommendations_for_songs(raw_songs, message, no_fallback=False):
 def select_random_songs(raw_songs, userID):
     #this returns song objects, not the URLs
     songs = dedup(raw_songs)
-    all_song_rating_records = User(userID).song_ratings
+    all_song_rating_records = get_database_repository().get_song_ratings(userID)
     ratings = {
         song['webpage_url']: all_song_rating_records.get(
             song['webpage_url'], 0
