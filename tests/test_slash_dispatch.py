@@ -1,6 +1,6 @@
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import functions.call_function as call_function
 from functions.call_function import build_legacy_content
@@ -32,6 +32,9 @@ class FakeInteractionResponse:
         self.deferred.append(kwargs)
         self.done = True
 
+    def is_done(self):
+        return self.done
+
 
 class FakeInteraction:
     def __init__(self, guild=True, permissions=None, attachment=None):
@@ -47,9 +50,15 @@ class FakeInteraction:
         self.response = FakeInteractionResponse()
         self.attachment = attachment
         self.edited = []
+        self.original = SimpleNamespace(id=999)
+        self.followup = SimpleNamespace(send=AsyncMock(return_value=SimpleNamespace(id=1000)))
 
     async def edit_original_response(self, **kwargs):
         self.edited.append(kwargs)
+        return self.original
+
+    async def original_response(self):
+        return self.original
 
 
 class SlashOptionTranslationTests(unittest.TestCase):
@@ -238,6 +247,31 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
             [{"thinking": True, "ephemeral": True}],
         )
         self.assertEqual(interaction.edited, [{"content": "Command completed."}])
+
+
+    async def test_deferred_handler_send_edits_original_response(self):
+        async def send_player(client, message, content, shuffle=False):
+            await message.channel.send(embed="player")
+
+        handler = Handler(send_player)
+        definition = CommandDefinition(
+            name="now playing",
+            handler=handler,
+            defer=True,
+            guild_only=True,
+        )
+        interaction = FakeInteraction()
+
+        with (
+            patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition),
+            patch.object(call_function, "Guild") as guild_class,
+        ):
+            guild_class.return_value.get_voice_silent.return_value = False
+            await call_function.dispatch_interaction(interaction, "now playing")
+
+        self.assertEqual(interaction.response.deferred, [{"thinking": True}])
+        self.assertEqual(interaction.edited, [{"content": None, "embed": "player"}])
+        interaction.followup.send.assert_not_awaited()
 
 
 if __name__ == "__main__":
