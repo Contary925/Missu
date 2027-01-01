@@ -10,7 +10,7 @@ async def build_profile(client, message, content):
     embed = discord.Embed(
         title="Music Profile",
         description=f"**{message.author.display_name}**",
-        color=discord.Color.blurple()
+        color=discord.Color.from_rgb(242, 190, 211),
     )
     if message.author.display_avatar:
         embed.set_thumbnail(url=message.author.display_avatar.url)
