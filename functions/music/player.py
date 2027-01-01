@@ -266,7 +266,6 @@ class PlayerView(discord.ui.View):
             )
         manual_skips.add(self.guild_id)
         voice_client.stop()
-        await self._refresh(interaction)
         #await interaction.response.send_message("Skipped.", ephemeral=True)
 
     @discord.ui.button(label="Queue", style=discord.ButtonStyle.primary, row=1)
@@ -344,3 +343,29 @@ class PlayerView(discord.ui.View):
             "💗 Added the current song to your favlist.",
             ephemeral=True,
         )
+
+async def refresh_player(guild_id: int) -> None:
+    message = PLAYER_MESSAGES.get(guild_id)
+    if message is None:
+        return
+
+    guild = message.guild
+    voice_client = guild.voice_client
+    queue = music_module.music_queues.get(guild_id)
+
+    if queue is None or queue.current_song is None:
+        return
+
+    try:
+        await message.edit(
+            content=None,
+            embed=build_player_embed(
+                guild_id,
+                queue.current_song,
+                voice_client,
+            ),
+            view=PLAYER_VIEWS.get(guild_id),
+        )
+    except discord.HTTPException:
+        PLAYER_MESSAGES.pop(guild_id, None)
+        PLAYER_VIEWS.pop(guild_id, None)

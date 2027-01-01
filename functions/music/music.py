@@ -15,6 +15,7 @@ from functions.music.watchdog import (
     start_voice_watchdog, playback_text_channels, voice_recovery_channels, voice_disconnect_since, voice_retry_at, 
     voice_recovery_attempts, next_playback_generation, recovering_guilds, is_current_generation
 )
+from functions.music.player import refresh_player
 music_queues = {} #warning: this is a global variable!
 #it is, however, only being accessed and changed through guild_id keys.
 #be careful when mutating it!
@@ -784,6 +785,7 @@ async def handle_song_finished(
         queue,
         text_channel,
     )
+    await refresh_player(guild_id)
 
 async def get_all_songs(user_id, excluded=[]):
     songs = []
