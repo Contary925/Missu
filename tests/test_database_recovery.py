@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import sqlcipher3 as sqlite3
 
 from functions.database.repository import DatabaseRepository
+from functions.database.schema import apply_migrations
 
 
 class OrphanedPlaybackRecoveryTests(unittest.TestCase):
@@ -109,6 +110,21 @@ class OrphanedPlaybackRecoveryTests(unittest.TestCase):
             self.repository.recover_orphaned_playback_sessions(now),
             (0, 0),
         )
+
+    def test_schema_v4_adds_partial_index_for_open_playbacks(self):
+        self.connection.execute("PRAGMA user_version = 3")
+
+        self.assertEqual(apply_migrations(self.connection), 4)
+
+        index_sql = self.connection.execute(
+            """
+            SELECT sql
+            FROM sqlite_master
+            WHERE type = 'index'
+                AND name = 'idx_playback_sessions_open'
+            """
+        ).fetchone()[0]
+        self.assertIn("WHERE ended_at IS NULL", index_sql)
 
     def test_does_not_close_sessions_started_in_the_future(self):
         now = datetime.now(timezone.utc)
