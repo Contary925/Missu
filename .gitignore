@@ -48,3 +48,8 @@ tempscripts
 PoS/saves
 PoS/saves/saves.json
 PoS/saves/saves.json.bak
+
+# SQLCipher WAL/SHM are transient SQLite sidecars.
+# The checkpointed main database (data/missu.db) is intentionally tracked.
+data/missu.db-wal
+data/missu.db-shm
