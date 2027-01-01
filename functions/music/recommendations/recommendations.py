@@ -1,4 +1,4 @@
-from classes.user import User
+from functions.database.runtime import get_database_repository
 from functions.music.recommendations.fallback import RecommendationChoice, FallbackGenreChoice
 import math
 import random
