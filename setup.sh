@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.7.1"
+readonly SCRIPT_VERSION="0.8.0"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 REMOTE_DIVERGED="false"
 AGE_BIN=""
@@ -336,13 +336,20 @@ import discord
 import nacl
 import openai
 import yt_dlp
+import sqlcipher3
 from ytmusicapi import YTMusic
 from dotenv import load_dotenv
+connection = sqlcipher3.connect(":memory:")
+cipher_version = connection.execute("PRAGMA cipher_version").fetchone()
+connection.close()
+if not cipher_version or not cipher_version[0]:
+    raise RuntimeError("SQLCipher support is unavailable")
 print("discord.py:", discord.__version__)
 print("PyNaCl:", nacl.__version__)
 print("OpenAI SDK:", openai.__version__)
 print("yt-dlp:", yt_dlp.version.__version__)
 print("ytmusicapi:", "import OK")
+print("SQLCipher:", cipher_version[0])
 print("Core imports: OK")
 '
     )
@@ -390,7 +397,7 @@ read_owner_id() {
 }
 
 show_config_status() {
-    local discord_token openrouter_key premium_openrouter_key genius_token youtube_api_key age_path owner_id
+    local discord_token openrouter_key premium_openrouter_key genius_token youtube_api_key age_path database_key owner_id
 
     discord_token="$(read_env_value DISCORD_TOKEN)"
     openrouter_key="$(read_env_value OPENROUTER_API_KEY)"
@@ -398,6 +405,7 @@ show_config_status() {
     genius_token="$(read_env_value GENIUS_ACCESS_TOKEN)"
     youtube_api_key="$(read_env_value YOUTUBE_API_KEY)"
     age_path="$(read_env_value AGE_IDENTITY_PATH)"
+    database_key="$(read_env_value DATABASE_KEY)"
     owner_id="$(read_owner_id)"
 
     printf '\nConfiguration status:\n'
@@ -407,6 +415,7 @@ show_config_status() {
     [[ -n "$genius_token" ]] && printf '  GENIUS_ACCESS_TOKEN:       [CONFIGURED]\n' || printf '  GENIUS_ACCESS_TOKEN:       [NOT CONFIGURED] (optional)\n'
     [[ -n "$youtube_api_key" ]] && printf '  YOUTUBE_API_KEY:           [CONFIGURED]\n' || printf '  YOUTUBE_API_KEY:           [NOT CONFIGURED]\n'
     [[ -n "$age_path" ]] && printf '  AGE_IDENTITY_PATH:  [CONFIGURED]\n' || printf '  AGE_IDENTITY_PATH:  [NOT CONFIGURED]\n'
+    [[ "$database_key" =~ ^[0-9a-fA-F]{64}$ ]] && printf '  DATABASE_KEY:       [CONFIGURED]\n' || printf '  DATABASE_KEY:       [NOT CONFIGURED]\n'
     [[ "$owner_id" =~ ^[0-9]{15,22}$ ]] && printf '  OWNER_ID:           [CONFIGURED]\n' || printf '  OWNER_ID:           [NOT CONFIGURED]\n'
 }
 
@@ -1186,6 +1195,25 @@ prompt_git_identity() {
     fi
 }
 
+ensure_database_key() {
+    local database_key generated_key
+
+    database_key="$(read_env_value DATABASE_KEY)"
+    if [[ -n "$database_key" ]]; then
+        [[ "$database_key" =~ ^[0-9a-fA-F]{64}$ ]] || die "DATABASE_KEY exists but is invalid. Refusing to replace it because an existing SQLCipher database may depend on it."
+        ok "SQLCipher DATABASE_KEY is already configured; preserving it."
+        return
+    fi
+
+    log "Generating a new 256-bit SQLCipher database key..."
+    generated_key="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+    [[ "$generated_key" =~ ^[0-9a-fA-F]{64}$ ]] || die "Could not generate a valid SQLCipher database key."
+
+    write_env_setting DATABASE_KEY "$generated_key"
+    unset generated_key
+    ok "SQLCipher key generated and stored in .env (permissions 0600)."
+}
+
 SELECTED_REPO_PATH=""
 SELECTED_HTTPS_URL=""
 SELECTED_SSH_URL=""
@@ -1853,6 +1881,7 @@ main() {
     clone_repository
     install_project_dependencies
     configure_application
+    ensure_database_key
     initialize_private_store
     configure_git_sync
     show_summary
