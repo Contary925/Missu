@@ -432,11 +432,14 @@ async def help_profile(message):
     text = """# Music Profile
 Use `uwu profile` or `/profile` to analyse your saved music.
 
-Missu examines up to 50 songs from your favlist, uses YouTube metadata and your song ratings, then asks AI to describe your musical genres, moods and overall taste.
+Missu analyses up to 50 of your highest-rated saved tracks from your favlist and playlists. It combines YouTube metadata with your song ratings, then uses AI to describe your genres, moods and overall musical taste.
 
-Add songs and rate tracks with `uwu like` / `uwu dislike` to improve the profile.
+The profile also includes listening statistics collected while music is playing in Missu's voice channel:
+- Total listening time.
+- Number of playback sessions and unique tracks.
+- Your most-listened tracks, including playback counts and listening time.
 
-A `YOUTUBE_API_KEY` is required for metadata retrieval. Ordinary music playback does not need this key."""
+The listening tracker records session metadata and durations, not voice audio. A `YOUTUBE_API_KEY` is required for YouTube metadata retrieval; ordinary playback does not need this key."""
     await message.channel.send(text)
 
 
