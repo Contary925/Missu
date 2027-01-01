@@ -93,7 +93,6 @@ class MusicStatisticsRepositoryTests(unittest.TestCase):
                 "id": 10,
                 "playlists": {},
                 "favlist": {},
-                "song_ratings": {},
             },
         )()
         expected_stats = {
