@@ -1,5 +1,6 @@
 """Process-wide SQLCipher database and repository access."""
 
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -42,6 +43,27 @@ def get_database_repository() -> DatabaseRepository:
     if _database_repository is None:
         raise DatabaseError("Database runtime has not been initialized")
     return _database_repository
+
+
+@contextmanager
+def database_sync_guard():
+    """
+    Freeze repository operations and checkpoint WAL for a consistent Git snapshot.
+
+    Keep this context open until Git has finished staging and pushing the
+    database file, so no transaction can be written between checkpoint and push.
+    """
+    if _database_manager is None or _database_repository is None:
+        raise DatabaseError("Database runtime has not been initialized")
+
+    with _database_repository.synchronization_lock:
+        result = _database_manager.checkpoint_for_sync()
+        print(
+            "[DATABASE] WAL checkpoint completed before Git sync "
+            f"(busy={result[0]}, log_frames={result[1]}, "
+            f"checkpointed_frames={result[2]})"
+        )
+        yield
 
 
 def close_database() -> None:
