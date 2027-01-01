@@ -927,13 +927,14 @@ async def now_playing(client, message, content):
     previous_message = PLAYER_MESSAGES.get(message.guild.id)
     if previous_message is not None:
         try:
-            if previous_message.channel.id == message.channel.id:
-                await previous_message.edit(content=None, embed=embed, view=view)
-                register_player_message(message.guild.id, previous_message, view)
-                return previous_message
             await previous_message.delete()
         except discord.HTTPException:
+            # The old player may already have been removed or become inaccessible.
             pass
+
+    # A new invocation always creates the player at the invocation location.
+    # This keeps the single-player-per-guild policy without making users hunt
+    # for an older player message elsewhere in the server.
     sent_message = await message.channel.send(embed=embed, view=view)
     register_player_message(message.guild.id, sent_message, view)
     return sent_message
