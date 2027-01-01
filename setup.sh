@@ -676,6 +676,7 @@ configure_application() {
     openrouter_key="$(read_env_value OPENROUTER_API_KEY)"
     premium_openrouter_key="$(read_env_value PREMIUM_OPENROUTER_API_KEY)"
     genius_token="$(read_env_value GENIUS_ACCESS_TOKEN)"
+    youtube_api_key="$(read_env_value YOUTUBE_API_KEY)"
     age_path="$(read_env_value AGE_IDENTITY_PATH)"
     owner_id="$(read_owner_id)"
 
