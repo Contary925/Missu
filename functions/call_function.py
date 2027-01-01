@@ -31,6 +31,7 @@ from functions.gamba import choose
 from functions.full_command_alias import full_command_alias
 from functions.emojis.emojis import emoji
 from PoS.pos import pos
+from functions.profile import build_profile
 from functions.commands import CommandRegistry, InteractionResponseAdapter, LegacyInteractionMessage
 from functions.commands.definitions import COMMAND_METADATA
 
@@ -170,8 +171,10 @@ function_map: dict[str, Callable] = {
     "commandalias": full_command_alias,
 
     # Path of Steel RPG
-    # Temporarily excluded from Slash command registration/audit; revisit PoS separately.
     "pos": pos,
+
+    # Profile
+    "profile": build_profile,
 }
 
 
@@ -226,6 +229,7 @@ function_alias: dict[str, str] = {
     "ссылка": "link",
     "gamble": "choose",
     "gamba": "choose",
+    "профиль": "profile",
 
     # Russian help entry points
     "хелп": "help ru",
