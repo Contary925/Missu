@@ -289,6 +289,14 @@ class DatabaseRepository:
         ended_at: datetime,
     ) -> bool:
         timestamp = self._to_timestamp(ended_at)
+        
+        session = self.get_listening_session(session_id)
+
+        if session is None:
+            return False
+
+        if timestamp < self._to_timestamp(session.started_at):
+            raise ValueError("Listening session cannot end before it started")
 
         with self.connection:
             cursor = self.connection.execute(

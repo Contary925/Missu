@@ -102,10 +102,55 @@ def add_active_listening_unique_index(
         WHERE ended_at IS NULL
     """)
 
+def add_listening_session_guards(
+    connection: sqlite3.Connection,
+) -> None:
+    connection.execute("""
+        CREATE TRIGGER trg_listening_session_validate_insert
+        BEFORE INSERT ON listening_sessions
+        BEGIN
+            SELECT CASE
+                WHEN NOT EXISTS (
+                    SELECT 1
+                    FROM playback_sessions
+                    WHERE id = NEW.playback_session_id
+                      AND ended_at IS NULL
+                      AND started_at <= NEW.started_at
+                )
+                THEN RAISE(
+                    ABORT,
+                    'Playback session is not active or started later'
+                )
+            END;
+        END
+    """)
+
+    connection.execute("""
+        CREATE TRIGGER trg_playback_session_validate_finish
+        BEFORE UPDATE OF ended_at ON playback_sessions
+        WHEN NEW.ended_at IS NOT NULL
+        BEGIN
+            SELECT CASE
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM listening_sessions
+                    WHERE playback_session_id = NEW.id
+                      AND ended_at IS NULL
+                      AND started_at > NEW.ended_at
+                )
+                THEN RAISE(
+                    ABORT,
+                    'Playback cannot end before active listening session'
+                )
+            END;
+        END
+    """)
+
 # Migration number -> migration function.
 MIGRATIONS: dict[int, Migration] = {
     1: create_initial_schema,
     2: add_active_listening_unique_index,
+    3: add_listening_session_guards,
 }
 
 def get_schema_version(connection: sqlite3.Connection) -> int:
