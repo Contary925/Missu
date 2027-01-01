@@ -515,25 +515,3 @@ class DatabaseRepository:
                 (int(user_id), song_url),
             ).fetchone()
         return row[0]
-
-    def import_legacy_song_ratings(self, records: dict) -> int:
-        rows = []
-        for user_id, ratings in records.items():
-            if not isinstance(ratings, dict):
-                raise ValueError(f"Invalid song ratings for user {user_id}")
-            for song_url, rating in ratings.items():
-                if not isinstance(song_url, str) or not song_url or type(rating) is not int:
-                    raise ValueError(f"Invalid rating record for user {user_id}")
-                rows.append((int(user_id), song_url, rating))
-        now = self._to_timestamp(datetime.now(timezone.utc))
-        with self.connection:
-            cursor = self.connection.executemany(
-                """
-                INSERT OR IGNORE INTO song_ratings
-                    (user_id, song_url, rating, updated_at)
-                VALUES (?, ?, ?, ?)
-                """,
-                [(user_id, url, rating, now) for user_id, url, rating in rows],
-            )
-            imported_count = cursor.rowcount
-        return imported_count
