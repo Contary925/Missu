@@ -15,6 +15,11 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+# When executed as `python scripts/<name>.py`, Python puts `scripts/`
+# rather than the project root on sys.path.
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from private_store.crypto import decrypt_bytes
 from private_store.manager import PrivateStore
 
