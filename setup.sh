@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-readonly SCRIPT_VERSION="0.7.0"
+readonly SCRIPT_VERSION="0.7.1"
 readonly REQUIRED_AGE_VERSION="1.3.1"
 REMOTE_DIVERGED="false"
 AGE_BIN=""
@@ -390,12 +390,13 @@ read_owner_id() {
 }
 
 show_config_status() {
-    local discord_token openrouter_key premium_openrouter_key genius_token age_path owner_id
+    local discord_token openrouter_key premium_openrouter_key genius_token youtube_api_key age_path owner_id
 
     discord_token="$(read_env_value DISCORD_TOKEN)"
     openrouter_key="$(read_env_value OPENROUTER_API_KEY)"
     premium_openrouter_key="$(read_env_value PREMIUM_OPENROUTER_API_KEY)"
     genius_token="$(read_env_value GENIUS_ACCESS_TOKEN)"
+    youtube_api_key="$(read_env_value YOUTUBE_API_KEY)"
     age_path="$(read_env_value AGE_IDENTITY_PATH)"
     owner_id="$(read_owner_id)"
 
@@ -404,6 +405,7 @@ show_config_status() {
     [[ -n "$openrouter_key" ]] && printf '  OPENROUTER_API_KEY: [CONFIGURED]\n' || printf '  OPENROUTER_API_KEY: [NOT CONFIGURED]\n'
     [[ -n "$premium_openrouter_key" ]] && printf '  PREMIUM_OPENROUTER_API_KEY: [CONFIGURED]\n' || printf '  PREMIUM_OPENROUTER_API_KEY: [NOT CONFIGURED] (optional; Deep AI falls back to OPENROUTER_API_KEY)\n'
     [[ -n "$genius_token" ]] && printf '  GENIUS_ACCESS_TOKEN:       [CONFIGURED]\n' || printf '  GENIUS_ACCESS_TOKEN:       [NOT CONFIGURED] (optional)\n'
+    [[ -n "$youtube_api_key" ]] && printf '  YOUTUBE_API_KEY:           [CONFIGURED]\n' || printf '  YOUTUBE_API_KEY:           [NOT CONFIGURED]\n'
     [[ -n "$age_path" ]] && printf '  AGE_IDENTITY_PATH:  [CONFIGURED]\n' || printf '  AGE_IDENTITY_PATH:  [NOT CONFIGURED]\n'
     [[ "$owner_id" =~ ^[0-9]{15,22}$ ]] && printf '  OWNER_ID:           [CONFIGURED]\n' || printf '  OWNER_ID:           [NOT CONFIGURED]\n'
 }
@@ -561,7 +563,8 @@ write_env_file() {
     local openrouter_key="$2"
     local premium_openrouter_key="$3"
     local genius_token="$4"
-    local age_path="$5"
+    local youtube_api_key="$5"
+    local age_path="$6"
     local temp_file
 
     if [[ -L "$ENV_FILE" ]]; then
@@ -582,6 +585,7 @@ write_env_file() {
                     key == "OPENROUTER_API_KEY" ||
                     key == "PREMIUM_OPENROUTER_API_KEY" ||
                     key == "GENIUS_ACCESS_TOKEN" ||
+                    key == "YOUTUBE_API_KEY" ||
                     key == "AGE_IDENTITY_PATH") next
             }
             { print }
@@ -593,6 +597,7 @@ write_env_file() {
         printf 'OPENROUTER_API_KEY=%s\n' "$openrouter_key"
         [[ -n "$premium_openrouter_key" ]] && printf 'PREMIUM_OPENROUTER_API_KEY=%s\n' "$premium_openrouter_key"
         [[ -n "$genius_token" ]] && printf 'GENIUS_ACCESS_TOKEN=%s\n' "$genius_token"
+        printf 'YOUTUBE_API_KEY=%s\n' "$youtube_api_key"
         printf 'AGE_IDENTITY_PATH=%s\n' "$age_path"
     } >> "$temp_file"
 
@@ -704,6 +709,13 @@ configure_application() {
     prompt_secret "GENIUS_ACCESS_TOKEN" "$genius_token" no
     genius_token="$REPLY"
 
+    printf '\nYouTube Data API v3 key (required)\n'
+    printf '  Used to retrieve video metadata when building music profiles. Ordinary music playback does not use this key.\n'
+    printf '  Enable YouTube Data API v3 and create a key at: https://console.cloud.google.com/apis/credentials\n'
+    printf '  Restrict the key to YouTube Data API v3 where possible. Keep it private.\n'
+    prompt_secret "YOUTUBE_API_KEY" "$youtube_api_key" yes
+    youtube_api_key="$REPLY"
+
     printf '\nAge identity file path (required)\n'
     printf '  This is the private key file used to decrypt Missu private data.\n'
     printf '  The installer will create it securely during stage 4; you only choose where to store it.\n'
@@ -716,7 +728,7 @@ configure_application() {
     prompt_owner_id "$owner_id"
     owner_id="$REPLY"
 
-    write_env_file "$discord_token" "$openrouter_key" "$premium_openrouter_key" "$genius_token" "$age_path"
+    write_env_file "$discord_token" "$openrouter_key" "$premium_openrouter_key" "$genius_token" "$youtube_api_key" "$age_path"
     write_owner_file "$owner_id"
 
     ok "Application configuration saved."
