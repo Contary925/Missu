@@ -416,7 +416,8 @@ The owner-only `gitpush` command can request synchronization while the bot is ru
 |---|---|---|
 | `private_store/vault.age` | User data, playlists, memories, AI history, notes, and Path of Steel saves | Encrypted |
 | `private_store/recipients.txt` | Public encryption recipients | Plain text |
-| `.env` | Local application settings and secrets | Plain text, file permissions restricted by installer |
+| `data/missu.db` | Track metadata, playback sessions and listener intervals | SQLCipher-encrypted |
+| `.env` | Local application settings and secrets, including `DATABASE_KEY` | Plain text, file permissions restricted by installer |
 | `shared/*.json` | Shared configuration, reactions, and responses | JSON |
 | `shared/ID.py` | Local bot-owner configuration | Python |
 
@@ -450,6 +451,19 @@ Missu/
 │   │   ├── history_manage.py
 │   │   └── prompts.py
 │   │
+│   ├── commands/
+│   │   ├── context.py
+│   │   ├── definitions.py
+│   │   ├── registry.py
+│   │   └── slash.py
+│   │
+│   ├── database/
+│   │   ├── manager.py
+│   │   ├── models.py
+│   │   ├── repository.py
+│   │   ├── runtime.py
+│   │   └── schema.py
+│   │
 │   ├── emojis/
 │   │   ├── emojis.py
 │   │   └── webhooks.py
@@ -457,17 +471,21 @@ Missu/
 │   ├── music/
 │   │   ├── music.py
 │   │   ├── playlists.py
-│   │   ├── find_lyrics.py
-│   │   ├── get_link.py
-│   │   ├── get_stream_url.py
-│   │   ├── get_youtube_info.py
-│   │   ├── select_youtube_song.py
-│   │   ├── server_voice_settings.py
+│   │   ├── playback_lifecycle.py
+│   │   ├── session_tracker.py
+│   │   ├── player.py
 │   │   ├── watchdog.py
 │   │   └── recommendations/
 │   │       ├── recommendations.py
 │   │       └── fallback.py
 │   │
+│   ├── profile/
+│   │   ├── build_music_profile.py
+│   │   ├── build_profile.py
+│   │   ├── get_songs_metadata.py
+│   │   └── music_analyzer.py
+│   │
+│   ├── tutorial.py
 │   ├── alias.py
 │   ├── call_function.py
 │   ├── check_confirmation.py
@@ -520,9 +538,15 @@ Missu/
 
 `functions/ai/` contains AI request handling, dialogue history management, prompts and backup functionality.
 
-`functions/music/` contains playback, playlists, audio retrieval, voice connection recovery and recommendation logic.
+`functions/commands/` defines the shared command registry and builds Discord Slash Commands. Prefix and Slash commands are dispatched through the same command layer.
 
-`functions/call_function.py` contains the central command registry and dispatcher.
+`functions/database/` manages the SQLCipher database, schema migrations, track metadata, playback sessions and listener statistics.
+
+`functions/music/` contains playback, queues, playlists, player UI, voice connection recovery, session tracking and recommendation logic.
+
+`functions/profile/` builds music profiles from saved collections, song ratings, YouTube metadata and SQLCipher listening statistics.
+
+`functions/call_function.py` contains the central command dispatcher.
 
 ---
 
