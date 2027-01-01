@@ -107,7 +107,11 @@ timing and cancellation/cleanup coordination.
   relying on a stop callback to requeue and restart it.
 - Treat paused voice playback as active while adding tracks, preventing queue
   insertion from attempting to start a second source over a paused one.
-- Preserve paused state and playback offset during watchdog reconnection.
+- Preserve paused state and freeze the playback offset at the first detected
+  voice outage, across all reconnect retries.
+- Retain the last voice channel when Discord removes the disconnected
+  VoiceClient, so watchdog recovery can reconnect even when
+  `guild.voice_client` is already None.
 - Guard asynchronous voice connection setup with a generation token so a
   concurrent stop cannot leave a newly connected voice client behind.
 - Make player-message retirement wait for the lifecycle to reach `IDLE`.
@@ -121,8 +125,9 @@ timing and cancellation/cleanup coordination.
 ## SQLCipher session integration
 
 - `main.py` initializes the existing SQLCipher database through
-  `functions/database/runtime.py` after `.env` has been loaded. The existing
-  schema version 3 is reused; no schema migration is introduced here.
+  `functions/database/runtime.py` after `.env` has been loaded.
+- Schema migration 4 adds a partial index over open playback sessions to make
+  orphan recovery efficient; existing schema-v3 data is retained.
 - Session timestamps are UTC-aware and are persisted by the existing repository
   as Unix milliseconds.
 - `session_tracker.py` creates one `PlaybackSession` per track playback and
@@ -162,6 +167,8 @@ timing and cancellation/cleanup coordination.
   deafened and AFK members.
 - Added `tests/test_database_recovery.py` covering orphan recovery, listener
   duration calculation, idempotency and future-dated row protection.
+- Added `tests/test_watchdog_recovery.py` covering channel retention and the
+  frozen playback offset/pause state across reconnect retries.
 - Run them with `python3 -m unittest discover -s tests`. They have been
   added but have not yet been executed in this remote editing session.
 
@@ -171,10 +178,11 @@ timing and cancellation/cleanup coordination.
 2. Audit all repository call sites and verify no code bypasses the lifecycle
    source-start boundary.
 3. Execute the new database-recovery tests and verify startup behavior locally.
-4. Remove compatibility aliases and wrappers after confirming no external
-   module imports them.
-5. Add integration tests with mocked voice clients for normal completion,
+4. Add integration tests with mocked voice clients for normal completion,
    manual skip, stop, seek, expired URL refresh and reconnect.
+5. Verify startup and shutdown with the branch's Git synchronization disabled:
+   the existing sync implementation intentionally targets `main`, so a
+   feature-branch test run must set `DISABLE_GIT_SYNC=1` in `.env`.
 
 ## Safety constraints
 
