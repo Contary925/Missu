@@ -30,7 +30,7 @@ async def change_voice_volume(client, message, content):
     guild.set_voice_volume(volume)
     await message.channel.send(f"Volume changed to {int(volume*100)}%!")
     _, voice_client, ok = await middlewareQueueAction(message, force_connection=False)
-    if ok and voice_client.source:
+    if ok and voice_client is not None and voice_client.source is not None:
         print("Changing volume")
         voice_client.source.volume = volume
     return
