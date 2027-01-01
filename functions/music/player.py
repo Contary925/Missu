@@ -95,9 +95,10 @@ async def _player_update_loop(guild_id: int) -> None:
             current_song = queue.current_song if queue is not None else None
             lifecycle_state = playback_lifecycle.state(guild_id)
             if current_song is None:
-                # Transitional states may briefly outlive the queue snapshot.
-                # Only IDLE is terminal for the player message.
-                if voice_active or lifecycle_state != "IDLE":
+                # CONNECTING/ADVANCING/REPLACING/RECOVERING may briefly
+                # outlive the queue snapshot. READY with no current track is
+                # idle, not an active playback transition.
+                if voice_active or lifecycle_state not in {"IDLE", "READY"}:
                     continue
                 try:
                     await message.edit(
