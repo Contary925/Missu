@@ -32,7 +32,7 @@ async def build_music_profile(user) -> tuple[list, list, str, dict]:
     )
     return music_genres, music_mood, music_description, {}
 
-async def get_preferred_songs(user, count=50):
+def get_preferred_songs(user, count=50):
     songs_raw = {}
     for playlist in user.playlists.values():
         songs_raw.update(user.playlists[playlist])
