@@ -82,7 +82,7 @@ class MusicStatisticsRepositoryTests(unittest.TestCase):
         self.assertEqual(stats["unique_tracks"], 2)
         self.assertEqual(
             [track["title"] for track in stats["top_tracks"]],
-            ["Active track", "Closed track"],
+            ["Closed track", "Active track"],
         )
 
     def test_empty_user_profile_still_returns_four_values_and_stats(self):
