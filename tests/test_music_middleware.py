@@ -54,5 +54,42 @@ class NonConnectingVoiceMiddlewareTests(unittest.IsolatedAsyncioTestCase):
         middleware.assert_awaited_once_with(message, force_connection=False)
         channel.send.assert_awaited_once()
 
+
+    async def test_now_playing_deletes_old_player_and_posts_in_invocation_channel(self):
+        guild_id = 987655
+        queue = SimpleNamespace(current_song={"title": "Test", "webpage_url": "https://example.com"})
+        voice_client = SimpleNamespace(is_playing=lambda: True, is_paused=lambda: False)
+        old_message = SimpleNamespace(
+            channel=SimpleNamespace(id=111),
+            delete=AsyncMock(),
+        )
+        new_message = SimpleNamespace(id=222)
+        channel = SimpleNamespace(id=123, send=AsyncMock(return_value=new_message))
+        guild = SimpleNamespace(id=guild_id)
+        message = SimpleNamespace(
+            author=SimpleNamespace(id=456, voice=None),
+            guild=guild,
+            channel=channel,
+            is_interaction=False,
+        )
+        player_messages = {guild_id: old_message}
+
+        with (
+            patch("functions.music.music.middlewareQueueAction", new=AsyncMock(
+                return_value=(queue, voice_client, True)
+            )),
+            patch("classes.guild.Guild.get_voice_silent", return_value=False),
+            patch("functions.music.player.PlayerView"),
+            patch("functions.music.player.build_player_embed", return_value="embed"),
+            patch("functions.music.player.register_player_message") as register,
+            patch("functions.music.player.PLAYER_MESSAGES", player_messages),
+        ):
+            result = await now_playing(None, message, "")
+
+        old_message.delete.assert_awaited_once()
+        channel.send.assert_awaited_once_with(embed="embed", view=unittest.mock.ANY)
+        register.assert_called_once_with(guild_id, new_message, unittest.mock.ANY)
+        self.assertIs(result, new_message)
+
 if __name__ == "__main__":
     unittest.main()
