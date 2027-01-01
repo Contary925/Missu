@@ -45,7 +45,7 @@ async def build_profile(client, message, content):
             name="📊 Listening statistics",
             value=(
                 f"**Listening time:** {_format_listening_time(music_stats.get('total_listening_seconds'))}\n"
-                f"**Listening sessions:** {music_stats.get('total_playbacks', 0)}\n"
+                f"**Playback sessions:** {music_stats.get('total_playbacks', 0)}\n"
                 f"**Unique tracks:** {music_stats.get('unique_tracks', 0)}"
             ),
             inline=False,
