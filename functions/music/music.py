@@ -907,7 +907,10 @@ async def now_playing(client, message, content):
         and message.channel.permissions_for(message.guild.me).manage_messages
     ):
         await message.delete()
-    queue, voice_client, ok = await middlewareQueueAction(message)
+    queue, voice_client, ok = await middlewareQueueAction(
+        message,
+        force_connection=False,
+    )
     if not ok:
         return
     song = queue.current_song
