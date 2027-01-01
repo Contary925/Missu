@@ -438,12 +438,12 @@ async def playnum(client, message, content):
 
 async def middlewareQueueAction(message, force_connection = True):
     author_voice = getattr(message.author, "voice", None)
-    if author_voice is None and force_connection:
+    channel = getattr(author_voice, "channel", None)
+    if force_connection and channel is None:
         await message.channel.send(
             "❌ You must be in a voice channel to use this command!"
         )
         return None, None, False
-    channel = author_voice.channel if author_voice is not None else None
     guild_id = message.guild.id
     voice_client = message.guild.voice_client
     if voice_client is not None:
