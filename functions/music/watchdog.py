@@ -13,6 +13,9 @@ voice_retry_at = {}
 voice_recovery_attempts = {}
 voice_watchdog_task = None
 voice_recovery_channels = {}
+# Preserve the track position from the first detected outage across retries.
+voice_recovery_offsets = {}
+voice_recovery_paused = {}
 # Compatibility aliases; lifecycle is the single owner of these mappings.
 playback_generations = playback_lifecycle.generations
 playback_text_channels = playback_lifecycle.text_channels
@@ -25,6 +28,20 @@ def next_playback_generation(guild_id):
 
 def is_current_generation(guild_id, generation):
     return playback_lifecycle.is_current(guild_id, generation)
+
+
+def remember_voice_channel(guild, channel):
+    """Retain the last channel when Discord removes a disconnected VoiceClient."""
+    if channel is None:
+        return
+    guild_id = guild.id
+    queue = functions.music.music.music_queues.get(guild_id)
+    if queue is None or queue.current_song is None:
+        return
+    if playback_lifecycle.state(guild_id) in {"IDLE", "STOPPING", "DRAINING"}:
+        return
+    voice_recovery_channels[guild_id] = channel
+
 
 async def recover_voice_connection(guild):
     guild_id = guild.id
@@ -48,12 +65,17 @@ async def recover_voice_connection(guild):
 
         queue = functions.music.music.music_queues.get(guild_id)
         current_song = queue.current_song if queue else None
-        was_paused = playback_lifecycle.state(guild_id) == "PAUSED"
+        was_paused = voice_recovery_paused.get(
+            guild_id,
+            playback_lifecycle.state(guild_id) == "PAUSED",
+        )
         text_channel = playback_lifecycle.text_channel(guild_id)
-        resume_offset = 0.0
-        if current_song is not None:
+        resume_offset = voice_recovery_offsets.get(guild_id, 0.0)
+        if current_song is not None and guild_id not in voice_recovery_offsets:
             from functions.music.player import playback_position
             resume_offset = playback_position(guild_id)
+            voice_recovery_offsets[guild_id] = resume_offset
+            voice_recovery_paused[guild_id] = was_paused
 
         if current_song is not None and text_channel is None:
             print(f"[VOICE] Cannot recover guild {guild_id}: text channel is unknown")
@@ -100,6 +122,8 @@ async def recover_voice_connection(guild):
                 )
 
             voice_recovery_channels.pop(guild_id, None)
+            voice_recovery_offsets.pop(guild_id, None)
+            voice_recovery_paused.pop(guild_id, None)
 
             print(f"[VOICE] Recovery successful for guild {guild_id}")
             return True
@@ -126,6 +150,8 @@ async def voice_watchdog(client):
                     voice_disconnect_since.pop(guild_id, None)
                     voice_retry_at.pop(guild_id, None)
                     voice_recovery_attempts.pop(guild_id, None)
+                    voice_recovery_offsets.pop(guild_id, None)
+                    voice_recovery_paused.pop(guild_id, None)
                     continue
 
                 if voice_client is not None and voice_client.is_connected():
@@ -134,6 +160,9 @@ async def voice_watchdog(client):
                     voice_disconnect_since.pop(guild_id, None)
                     voice_retry_at.pop(guild_id, None)
                     voice_recovery_attempts.pop(guild_id, None)
+                    voice_recovery_channels.pop(guild_id, None)
+                    voice_recovery_offsets.pop(guild_id, None)
+                    voice_recovery_paused.pop(guild_id, None)
                     continue
 
                 queue = functions.music.music.music_queues.get(guild_id)
@@ -145,6 +174,11 @@ async def voice_watchdog(client):
                 now = loop.time()
                 if guild_id not in voice_disconnect_since:
                     voice_disconnect_since[guild_id] = now
+                    from functions.music.player import playback_position
+                    voice_recovery_offsets[guild_id] = playback_position(guild_id)
+                    voice_recovery_paused[guild_id] = (
+                        playback_lifecycle.state(guild_id) == "PAUSED"
+                    )
                     close_listening_intervals(guild_id)
                 disconnected_at = voice_disconnect_since[guild_id]
 
