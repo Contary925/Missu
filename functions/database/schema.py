@@ -93,12 +93,20 @@ def create_initial_schema(connection: sqlite3.Connection) -> None:
     for statement in statements:
         connection.execute(statement)
 
+def add_active_listening_unique_index(
+    connection: sqlite3.Connection,
+) -> None:
+    connection.execute("""
+        CREATE UNIQUE INDEX idx_listening_sessions_active_user
+        ON listening_sessions(playback_session_id, user_id)
+        WHERE ended_at IS NULL
+    """)
 
 # Migration number -> migration function.
 MIGRATIONS: dict[int, Migration] = {
     1: create_initial_schema,
+    2: add_active_listening_unique_index,
 }
-
 
 def get_schema_version(connection: sqlite3.Connection) -> int:
     result = connection.execute(

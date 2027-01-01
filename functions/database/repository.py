@@ -22,12 +22,16 @@ class DatabaseRepository:
 
         return int(value.timestamp() * 1000)
 
+
     @staticmethod
     def _from_timestamp(value: int | None) -> datetime | None:
         if value is None:
             return None
 
-        return datetime.fromtimestamp(value, tz=timezone.utc)
+        return datetime.fromtimestamp(
+            value / 1000,
+            tz=timezone.utc,
+        )
 
     @classmethod
     def _track_from_row(cls, row: tuple) -> Track:
@@ -90,7 +94,7 @@ class DatabaseRepository:
         duration_seconds: int | None = None,
         thumbnail_url: str | None = None,
     ) -> Track:
-        now = int(datetime.now(timezone.utc).timestamp())
+        now = self._to_timestamp(datetime.now(timezone.utc))
 
         with self.connection:
             cursor = self.connection.execute(
@@ -178,12 +182,30 @@ class DatabaseRepository:
                 """
                 UPDATE playback_sessions
                 SET ended_at = ?, end_reason = ?
-                WHERE id = ? AND ended_at IS NULL
+                WHERE id = ?
+                    AND ended_at IS NULL
+                    AND started_at <= ?
                 """,
-                (timestamp, end_reason, session_id),
+                (timestamp, end_reason, session_id, timestamp),
             )
 
-        return cursor.rowcount > 0
+            if cursor.rowcount == 0:
+                return False
+
+            self.connection.execute(
+                """
+                UPDATE listening_sessions
+                SET
+                    ended_at = ?,
+                    listened_seconds = (? - started_at) / 1000
+                WHERE playback_session_id = ?
+                    AND ended_at IS NULL
+                    AND started_at <= ?
+                """,
+                (timestamp, timestamp, session_id, timestamp),
+            )
+
+        return True
 
     def create_listening_session(
         self,
@@ -195,6 +217,35 @@ class DatabaseRepository:
         timestamp = self._to_timestamp(started_at)
 
         with self.connection:
+            row = self.connection.execute(
+                """
+                SELECT *
+                FROM listening_sessions
+                WHERE playback_session_id = ?
+                    AND user_id = ?
+                    AND ended_at IS NULL
+                """,
+                (playback_session_id, user_id),
+            ).fetchone()
+
+            if row:
+                return self._listening_from_row(row)
+
+            playback = self.connection.execute(
+                """
+                SELECT ended_at
+                FROM playback_sessions
+                WHERE id = ?
+                """,
+                (playback_session_id,),
+            ).fetchone()
+
+            if playback is None:
+                raise ValueError("Playback session does not exist")
+
+            if playback[0] is not None:
+                raise ValueError("Playback session has already ended")
+
             cursor = self.connection.execute(
                 """
                 INSERT INTO listening_sessions (
@@ -245,7 +296,7 @@ class DatabaseRepository:
                 UPDATE listening_sessions
                 SET
                     ended_at = ?,
-                    listened_seconds = ? - started_at
+                    listened_seconds = (? - started_at) / 1000
                 WHERE id = ?
                     AND ended_at IS NULL
                     AND started_at <= ?
@@ -254,3 +305,42 @@ class DatabaseRepository:
             )
 
         return cursor.rowcount > 0
+
+    def get_active_listening_session(
+        self,
+        playback_session_id: int,
+        user_id: int,
+    ) -> ListeningSession | None:
+        row = self.connection.execute(
+            """
+            SELECT *
+            FROM listening_sessions
+            WHERE playback_session_id = ?
+                AND user_id = ?
+                AND ended_at IS NULL
+            """,
+            (playback_session_id, user_id),
+        ).fetchone()
+
+        return self._listening_from_row(row) if row else None
+
+
+    def get_active_listening_sessions(
+        self,
+        playback_session_id: int,
+    ) -> list[ListeningSession]:
+        rows = self.connection.execute(
+            """
+            SELECT *
+            FROM listening_sessions
+            WHERE playback_session_id = ?
+                AND ended_at IS NULL
+            ORDER BY id
+            """,
+            (playback_session_id,),
+        ).fetchall()
+
+        return [
+            self._listening_from_row(row)
+            for row in rows
+        ]
