@@ -41,6 +41,11 @@ shared/user_data.json
 # Local encrypted backups
 private_store/*.bak
 
+# SQLCipher listening database and SQLite sidecar files
+data/missu.db
+data/missu.db-wal
+data/missu.db-shm
+
 # Temporary scripts, such as for file migration
 tempscripts
 
