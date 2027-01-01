@@ -252,6 +252,11 @@ class PlayerView(discord.ui.View):
         voice_client = interaction.guild.voice_client
         if voice_client is None or not (voice_client.is_playing() or voice_client.is_paused()):
             return await interaction.response.send_message("Playback is not active.", ephemeral=True)
+
+        # Acknowledge immediately: rating persistence may take longer than
+        # Discord's 3-second interaction response window.
+        await interaction.response.defer()
+
         user_id = interaction.user.id
         from classes.user import User
         from functions.music.music import manual_skips
