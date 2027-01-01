@@ -645,7 +645,7 @@ write_owner_file() {
 }
 
 configure_application() {
-    local discord_token openrouter_key premium_openrouter_key genius_token age_path owner_id
+    local discord_token openrouter_key premium_openrouter_key genius_token youtube_api_key age_path owner_id
     PROJECT_DIR="$TARGET_DIR"
     ENV_FILE="$PROJECT_DIR/.env"
     OWNER_FILE="$PROJECT_DIR/shared/ID.py"
