@@ -2,6 +2,16 @@ from classes.user import User
 from functions.profile.build_music_profile import build_music_profile
 import discord
 
+
+def _format_listening_time(total_seconds):
+    total_seconds = max(0, int(total_seconds or 0))
+    hours, remainder = divmod(total_seconds, 3600)
+    minutes = remainder // 60
+    if hours:
+        return f"{hours}h {minutes}m"
+    return f"{minutes}m"
+
+
 async def build_profile(client, message, content):
     process_message = await message.channel.send("Building your profile...")
     user = User(message.author.id)
@@ -29,5 +39,30 @@ async def build_profile(client, message, content):
         value=music_description,
         inline=False
     )
+
+    if music_stats:
+        embed.add_field(
+            name="📊 Listening statistics",
+            value=(
+                f"**Listening time:** {_format_listening_time(music_stats.get('total_listening_seconds'))}\n"
+                f"**Listening sessions:** {music_stats.get('total_playbacks', 0)}\n"
+                f"**Unique tracks:** {music_stats.get('unique_tracks', 0)}"
+            ),
+            inline=False,
+        )
+
+        top_tracks = music_stats.get("top_tracks", [])
+        if top_tracks:
+            top_tracks_text = "\n".join(
+                f"**{index}.** {track['title']} — "
+                f"{_format_listening_time(track['listened_seconds'])}"
+                for index, track in enumerate(top_tracks, 1)
+            )
+            embed.add_field(
+                name="🏆 Most listened tracks",
+                value=top_tracks_text[:1024],
+                inline=False,
+            )
+
     embed.set_footer(text="Missu · Music Profile")
     await message.channel.send(embed=embed)
