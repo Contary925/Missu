@@ -437,7 +437,7 @@ Missu analyses up to 50 of your highest-rated saved tracks from your favlist and
 The profile also includes listening statistics collected while music is playing in Missu's voice channel:
 - Total listening time.
 - Number of playback sessions and unique tracks.
-- Your most-listened tracks, including playback counts and listening time.
+- Your most-listened tracks, with their listening time.
 
 The listening tracker records session metadata and durations, not voice audio. A `YOUTUBE_API_KEY` is required for YouTube metadata retrieval; ordinary playback does not need this key."""
     await message.channel.send(text)
