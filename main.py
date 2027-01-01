@@ -16,6 +16,15 @@ from private_store.runtime import (
 from shared.ID import *
 
 [client, api_key, identity_path] = log_in()
+
+# Acquire the single-process lock before recovering open SQLCipher sessions.
+# Otherwise a second process could mark the first process's live sessions
+# as orphaned before it fails to acquire the PrivateStore lock.
+store = prepare_private_store(
+    identity_path,
+    preflight=sync_on_startup,
+)
+
 initialize_database()
 from functions.music.session_tracker import (
     close_all_playback_sessions,
@@ -29,11 +38,6 @@ def shutdown_runtime():
 
 
 atexit.register(shutdown_runtime)
-
-store = prepare_private_store(
-    identity_path,
-    preflight=sync_on_startup,
-)
 
 from functions.on_msg import on_msg
 from functions.music.watchdog import start_voice_watchdog, remember_voice_channel
