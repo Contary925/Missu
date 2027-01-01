@@ -261,7 +261,7 @@ async def analyze_users_music(ai_input: dict) -> tuple[list, list, str]:
                     model=model,
                     extra_body={
                         "reasoning": {
-                            "effort": "low"
+                            "effort": "none"
                         }
                     },
                     messages=messages,
