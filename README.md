@@ -29,7 +29,7 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 
 ### Music
 
-- `uwu now playing` or `/music now-playing` opens a shared player showing the current track, playback progress and controls. Members in the same voice channel can seek, pause/resume, restart, skip, like/dislike the current song, or add it to their own favlist.
+- `uwu now playing` or `/music now-playing` opens a shared player with track thumbnail, playback state, progress, elapsed/total time, requester and queue count. Members in the same voice channel can seek, pause/resume, restart, skip, rate the track, add it to their favlist, and browse the queue.
 
 - Play music from supported URLs and search queries using `yt-dlp`.
 - Manage playback queues independently for each Discord server.
@@ -39,6 +39,12 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 - Retrieve track links and lyrics.
 - Generate personalized recommendations using saved music and song feedback.
 - Play a random selection of tracks from the user's saved music collection.
+
+### Music profile
+
+Use `uwu profile` or `/profile` to generate a profile of your musical taste. Missu analyses up to 50 tracks from your favlist, combines YouTube Data API metadata with saved song ratings, and uses AI to describe your genres, moods and overall preferences. Add songs and rate tracks with `like` / `dislike` to give the analysis more useful input.
+
+Profile metadata retrieval requires a YouTube Data API v3 key in `YOUTUBE_API_KEY`. This key is not used for ordinary music playback.
 
 ### Personalized recommendations
 
@@ -208,7 +214,7 @@ Long AI responses are automatically split into multiple Discord messages.
 
 ## Supported platforms
 
-The interactive installer (`setup.sh`, currently version **0.6.9**) supports:
+The interactive installer (`setup.sh`, currently version **0.7.1**) supports:
 
 - Ubuntu
 - Ubuntu on WSL2
@@ -265,6 +271,7 @@ You will be asked for:
 | Discord bot token | Yes | Authenticates the bot with Discord |
 | OpenRouter API key | Yes | Enables Missu's AI integration |
 | Genius API token | No | Enables Genius-dependent lyrics lookup |
+| YouTube Data API v3 key | Yes | Retrieves video metadata for Music Profile; not used for ordinary playback |
 | Age identity path | Yes | Location where the installer creates the private encryption identity |
 | Discord owner ID | Yes | Identifies the owner for privileged commands |
 
@@ -273,6 +280,8 @@ The installer explains where to obtain each value. Secret inputs are masked. Kee
 For the Discord bot, create an application in the [Discord Developer Portal](https://discord.com/developers/applications) and enable **Message Content Intent** under the bot's privileged gateway intents.
 
 Create an OpenRouter API key at [openrouter.ai/keys](https://openrouter.ai/keys). API usage may require an account balance or an available free model.
+
+For Music Profile, enable **YouTube Data API v3** in a Google Cloud project and create an API key at [Google Cloud Credentials](https://console.cloud.google.com/apis/credentials). Restrict the key to YouTube Data API v3 where possible. Keep it private; Missu stores it in `.env`.
 
 To find your Discord user ID, enable Developer Mode in Discord's Advanced settings, then right-click your profile and select **Copy User ID**.
 
