@@ -40,7 +40,7 @@ class FakeInteraction:
             id=123,
             guild_permissions=SimpleNamespace(**(permissions or {})),
         )
-        self.guild = object() if guild else None
+        self.guild = SimpleNamespace(id=789) if guild else None
         self.channel = object()
         self.created_at = object()
         self.id = 456
@@ -99,7 +99,11 @@ class SlashDispatchTests(unittest.IsolatedAsyncioTestCase):
         definition = CommandDefinition(name="play", handler=handler)
         interaction = FakeInteraction()
 
-        with patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition):
+        with (
+            patch.object(call_function.COMMAND_REGISTRY, "get", return_value=definition),
+            patch.object(call_function, "Guild") as guild_class,
+        ):
+            guild_class.return_value.get_voice_silent.return_value = False
             result = await call_function.dispatch_interaction(
                 interaction,
                 "play",
