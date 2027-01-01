@@ -686,6 +686,11 @@ COMMAND_METADATA = {
         "slash_enabled": True,
         "slash_path": ("help", "recommendations"),
     },
+    "help profile": {
+        "description": "Explain music profiles.",
+        "slash_enabled": True,
+        "slash_path": ("help", "profile"),
+    },
     "help ru": {
         "description": "Показать обзор возможностей Missu на русском языке.",
         "slash_enabled": True,
@@ -765,6 +770,11 @@ COMMAND_METADATA = {
         "description": "Справка по музыкальным рекомендациям.",
         "slash_enabled": True,
         "slash_path": ("help-ru", "recommendations"),
+    },
+    "help ru профиль": {
+        "description": "Справка по музыкальному профилю.",
+        "slash_enabled": True,
+        "slash_path": ("help-ru", "profile"),
     },
     "ai": {
         "description": "Chat with Missu's AI assistant and manage dialogues.",
