@@ -108,6 +108,7 @@ class MusicStatisticsRepositoryTests(unittest.TestCase):
             (),
             {
                 "get_user_music_stats": lambda self, user_id, top_limit: expected_stats,
+                "get_song_ratings": lambda self, user_id, song_urls=None: {},
             },
         )()
 
