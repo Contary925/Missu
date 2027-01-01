@@ -128,7 +128,7 @@ Select up to 4 moods. Return only moods supported by sufficient evidence.
 
 ## 4. Music description
 
-Write exactly ONE sentence in Russian describing the user's musical preferences.
+Write exactly ONE sentence in English describing the user's musical preferences.
 
 Requirements:
 - Summarize the most characteristic patterns found in the listening history.
