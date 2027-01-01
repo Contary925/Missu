@@ -26,6 +26,9 @@ FORBIDDEN_EXACT_PATHS = {
     "PoS/saves",
     "PoS/saves/saves.json",
     "PoS/saves/saves.json.bak",
+    # SQLite sidecars must never be committed independently of the database.
+    "data/missu.db-wal",
+    "data/missu.db-shm",
 }
 FORBIDDEN_DIRECTORY_NAMES = {
     ".missu",
