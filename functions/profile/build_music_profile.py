@@ -1,4 +1,4 @@
-from functions.profile import get_songs_metadata
+from functions.profile.get_songs_metadata import get_songs_metadata
 
 async def build_music_profile(user) -> tuple[list, list, str, dict]:
     #returns: a list of genres; a list of moods; a string describing user's music preferences; a dict containing some related stats
