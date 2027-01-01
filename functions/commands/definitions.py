@@ -126,6 +126,7 @@ COMMAND_METADATA = {
     "now playing": {
         "description": "Show the interactive player for the current track.",
         "slash_enabled": True,
+        "defer": True,
         "guild_only": True,
         "slash_path": ("music", "now-playing"),
     },
