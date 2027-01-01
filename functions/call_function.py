@@ -143,6 +143,7 @@ function_map: dict[str, Callable] = {
     "help pos": help_pos,
     "help emoji": help_emoji,
     "help recommendations": help_recommendations,
+    "help profile": help_profile,
 
     # Russian help: keep category names in the language users actually type.
     "help ru": help_ru,
@@ -166,6 +167,7 @@ function_map: dict[str, Callable] = {
     "help ru эмоджи": help_ru_emoji,
     "help ru эмодзи": help_ru_emoji,
     "help ru рекомендации": help_ru_recommendations,
+    "help ru профиль": help_ru_profile,
 
     # Full command aliases
     "commandalias": full_command_alias,
