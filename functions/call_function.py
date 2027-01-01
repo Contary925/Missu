@@ -593,7 +593,7 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     attachments = (attachment,) if attachment is not None else ()
     response_adapter = InteractionResponseAdapter(
         interaction,
-        edit_deferred_response=silent_music,
+        edit_deferred_response=definition.defer or silent_music,
     )
     message = LegacyInteractionMessage(
         interaction,
