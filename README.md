@@ -47,7 +47,7 @@ Use `uwu profile` or `/profile` to generate a profile of your musical taste. Mis
 The profile also includes listening statistics collected by the playback tracker:
 - Total listening time.
 - Number of playback sessions and unique tracks.
-- Your most-listened tracks, with playback counts and listening time.
+- Your most-listened tracks, with their listening time.
 
 Profile metadata retrieval requires a YouTube Data API v3 key in `YOUTUBE_API_KEY`. This key is not used for ordinary music playback.
 
