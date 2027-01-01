@@ -583,10 +583,10 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     )
 
     if definition.defer or silent_music:
-        await interaction.response.defer(
-            thinking=True,
-            ephemeral=silent_music,
-        )
+        defer_options = {"thinking": True}
+        if silent_music:
+            defer_options["ephemeral"] = True
+        await interaction.response.defer(**defer_options)
 
     message_content = f"{command} {content}".strip()
     attachment = (options or {}).get("image")
