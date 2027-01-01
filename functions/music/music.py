@@ -437,17 +437,22 @@ async def playnum(client, message, content):
         await skip(client, message, auto=True)
 
 async def middlewareQueueAction(message, force_connection = True):
-    if message.author.voice is None and force_connection:
+    author_voice = getattr(message.author, "voice", None)
+    if author_voice is None and force_connection:
         await message.channel.send(
             "❌ You must be in a voice channel to use this command!"
         )
         return None, None, False
-    channel = message.author.voice.channel
+    channel = author_voice.channel if author_voice is not None else None
     guild_id = message.guild.id
     voice_client = message.guild.voice_client
     if voice_client is not None:
         operation_generation = playback_lifecycle.generation(guild_id)
-        if voice_client.channel != channel and force_connection:
+        if (
+            force_connection
+            and channel is not None
+            and voice_client.channel != channel
+        ):
             await voice_client.move_to(channel)
             reconcile_listeners(message.guild)
         if not playback_lifecycle.is_current(guild_id, operation_generation):
