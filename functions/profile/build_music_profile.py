@@ -5,7 +5,7 @@ async def build_music_profile(user) -> tuple[list, list, str, dict]:
     preferred_songs_urls = get_preferred_songs(user, 50)
     if len(preferred_songs_urls) == 0:
         return [], "{username} doesn't have any music saved.", {}
-    preferred_songs_data = get_songs_metadata(preferred_songs_urls) #warning: uses YouTube API and only accepts up to 50 songs
+    preferred_songs_data = await get_songs_metadata(preferred_songs_urls) #warning: uses YouTube API and only accepts up to 50 songs
     all_song_rating_records = user.song_ratings
     preferred_songs_ratings = {
         song['webpage_url']: all_song_rating_records.get(
