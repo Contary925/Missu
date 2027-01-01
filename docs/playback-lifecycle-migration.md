@@ -147,8 +147,10 @@ timing and cancellation/cleanup coordination.
   are closed with `end_reason="error"`; their still-open listening intervals
   are closed in the same transaction and their listened duration is calculated.
 - Recovery only scans sessions whose `ended_at` is NULL and whose
-  `started_at` is not in the future. A second run is idempotent, and normal
-  startup does not scan or rewrite completed history.
+  `started_at` is not in the future. A partial index on open playback rows
+  keeps the recurring startup lookup independent of completed history size.
+  The index is created once by schema migration 4. A second recovery run is
+  idempotent and normal startup does not rewrite completed history.
 
 ## Tests added
 
