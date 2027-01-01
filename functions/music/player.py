@@ -89,7 +89,7 @@ def register_player_message(guild_id: int, message, view) -> None:
 async def _player_update_loop(guild_id: int) -> None:
     try:
         while guild_id in PLAYER_MESSAGES:
-            await asyncio.sleep(10)
+            await asyncio.sleep(3)
             message = PLAYER_MESSAGES.get(guild_id)
             guild = message.guild if message is not None else None
             voice_client = guild.voice_client if guild is not None else None
@@ -266,8 +266,7 @@ class PlayerView(discord.ui.View):
             )
         manual_skips.add(self.guild_id)
         voice_client.stop()
-        asyncio.sleep(3)
-        await self._refresh(interaction)
+        #await self._refresh(interaction)
         #await interaction.response.send_message("Skipped.", ephemeral=True)
 
     @discord.ui.button(label="Queue", style=discord.ButtonStyle.primary, row=1)
