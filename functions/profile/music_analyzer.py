@@ -228,7 +228,7 @@ def parse_music_analysis(content: str) -> dict:
     return result
 
 
-async def build_music_profile(ai_input: dict) -> tuple[list, list, str]:
+async def analyze_users_music(ai_input: dict) -> tuple[list, list, str]:
     if not isinstance(ai_input, dict) or not isinstance(ai_input.get("songs"), list):
         logger.error("Invalid AI input for music analysis")
         return EMPTY_MUSIC_PROFILE

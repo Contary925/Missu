@@ -1,4 +1,5 @@
 from functions.profile.get_songs_metadata import get_songs_metadata
+from functions.profile.music_analyzer import analyze_users_music
 
 async def build_music_profile(user) -> tuple[list, list, str, dict]:
     #returns: a list of genres; a list of moods; a string describing user's music preferences; a dict containing some related stats
@@ -27,7 +28,7 @@ async def build_music_profile(user) -> tuple[list, list, str, dict]:
         for song, rating in zip(preferred_songs_data, preferred_songs_ratings)
     ]
     }
-    music_genres, music_mood, music_description = await build_music_profile(
+    music_genres, music_mood, music_description = await analyze_users_music(
         ai_input
     )
     return music_genres, music_mood, music_description, {}
