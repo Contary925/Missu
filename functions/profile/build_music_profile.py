@@ -55,13 +55,7 @@ def get_preferred_songs(user, count=50):
             "title": songs_raw[song],
             "webpage_url": song,
         })
-    all_song_rating_records = user.song_ratings
-    ratings = {
-        song["webpage_url"]: all_song_rating_records.get(
-            song["webpage_url"], 0
-        )
-        for song in songs
-    }
+    ratings = get_database_repository().get_song_ratings(user.id)
     selected_urls = sorted(
         ratings,
         key=lambda url: (-ratings[url], url)
