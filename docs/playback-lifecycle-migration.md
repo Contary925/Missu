@@ -143,9 +143,12 @@ timing and cancellation/cleanup coordination.
   resumes, while preserving the same playback session.
 - Graceful shutdown closes all playback sessions still owned by the process.
 
-The crash/reboot policy for database sessions left open when the process cannot
-run its shutdown handler has not been selected yet. Such rows currently remain
-open rather than being assigned an unapproved end reason.
+- On database initialization, orphaned playback sessions left open by a crash
+  are closed with `end_reason="error"`; their still-open listening intervals
+  are closed in the same transaction and their listened duration is calculated.
+- Recovery only scans sessions whose `ended_at` is NULL and whose
+  `started_at` is not in the future. A second run is idempotent, and normal
+  startup does not scan or rewrite completed history.
 
 ## Tests added
 
@@ -155,6 +158,8 @@ open rather than being assigned an unapproved end reason.
 - Added `tests/test_session_tracker.py` covering playback-session preservation,
   listener reconciliation, pause/resume, disconnects and inclusion of muted,
   deafened and AFK members.
+- Added `tests/test_database_recovery.py` covering orphan recovery, listener
+  duration calculation, idempotency and future-dated row protection.
 - Run them with `python3 -m unittest discover -s tests`. They have been
   added but have not yet been executed in this remote editing session.
 
@@ -163,7 +168,7 @@ open rather than being assigned an unapproved end reason.
 1. Run the lifecycle tests and the repository's existing test suite locally.
 2. Audit all repository call sites and verify no code bypasses the lifecycle
    source-start boundary.
-3. Confirm the crash/reboot cleanup policy for orphaned SQLCipher sessions.
+3. Execute the new database-recovery tests and verify startup behavior locally.
 4. Remove compatibility aliases and wrappers after confirming no external
    module imports them.
 5. Add integration tests with mocked voice clients for normal completion,
