@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import ANY, AsyncMock, patch
 from types import SimpleNamespace
 
 from functions.music.music import middlewareQueueAction, music_queues, now_playing
@@ -87,7 +87,7 @@ class NonConnectingVoiceMiddlewareTests(unittest.IsolatedAsyncioTestCase):
             result = await now_playing(None, message, "")
 
         old_message.delete.assert_awaited_once()
-        channel.send.assert_awaited_once_with(embed="embed", view=unittest.mock.ANY)
+        channel.send.assert_awaited_once_with(embed="embed", view=ANY)
         register.assert_called_once_with(guild_id, new_message, unittest.mock.ANY)
         self.assertIs(result, new_message)
 
