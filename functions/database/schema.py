@@ -146,11 +146,22 @@ def add_listening_session_guards(
         END
     """)
 
+def add_open_playback_recovery_index(
+    connection: sqlite3.Connection,
+) -> None:
+    connection.execute("""
+        CREATE INDEX idx_playback_sessions_open
+        ON playback_sessions(started_at)
+        WHERE ended_at IS NULL
+    """)
+
+
 # Migration number -> migration function.
 MIGRATIONS: dict[int, Migration] = {
     1: create_initial_schema,
     2: add_active_listening_unique_index,
     3: add_listening_session_guards,
+    4: add_open_playback_recovery_index,
 }
 
 def get_schema_version(connection: sqlite3.Connection) -> int:
