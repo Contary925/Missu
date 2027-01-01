@@ -31,7 +31,7 @@ from functions.gamba import choose
 from functions.full_command_alias import full_command_alias
 from functions.emojis.emojis import emoji
 from PoS.pos import pos
-from functions.profile import build_profile
+from functions.profile.build_profile import build_profile
 from functions.commands import CommandRegistry, InteractionResponseAdapter, LegacyInteractionMessage
 from functions.commands.definitions import COMMAND_METADATA
 
