@@ -142,9 +142,14 @@ Pinned songs have priority over regular songs. The current song cannot be pinned
 - `silent` — toggle silent mode.
 - `volume [0.0–2.0]` — set playback volume.
 
+**Player**
+- `np` / `now playing` or `/music now-playing` — open the shared interactive player.
+- The player shows the track thumbnail, playback state, progress, elapsed/total time, requester and queue count.
+- Buttons: seek −10s/−30s/+10s/+30s, restart, pause/resume, skip, open queue, like/dislike and add to favlist.
+- Player controls are available to members in the same voice channel as Missu.
+
 **Other**
 - `link` — get the current song's link.
-- `np` — show the current song and its YouTube link.
 - `favlist` / `playlist` — manage your collections.
 
 See `uwu help favlist`, `uwu help playlists` and `uwu help recommendations` for details."""
