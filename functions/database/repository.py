@@ -479,3 +479,39 @@ class DatabaseRepository:
             self._listening_from_row(row)
             for row in rows
         ]
+
+    def get_song_ratings(self, user_id, song_urls=None) -> dict[str, int]:
+        if song_urls is not None and not song_urls:
+            return {}
+        parameters = [int(user_id)]
+        query = """
+            SELECT song_url, rating FROM song_ratings WHERE user_id = ?
+        """
+        if song_urls is not None:
+            query += " AND song_url IN (" + ", ".join("?" for _ in song_urls) + ")"
+            parameters.extend(song_urls)
+        rows = self.connection.execute(query, parameters).fetchall()
+        return {url: rating for url, rating in rows}
+
+    def add_song_rating(self, user_id, song_url: str, value: int) -> int:
+        if not isinstance(song_url, str) or not song_url:
+            raise ValueError("Song URL must be a non-empty string")
+        if type(value) is not int:
+            raise TypeError("Rating delta must be an integer")
+        now = self._to_timestamp(datetime.now(timezone.utc))
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO song_ratings (user_id, song_url, rating, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(user_id, song_url) DO UPDATE SET
+                    rating = song_ratings.rating + excluded.rating,
+                    updated_at = excluded.updated_at
+                """,
+                (int(user_id), song_url, value, now),
+            )
+            row = self.connection.execute(
+                "SELECT rating FROM song_ratings WHERE user_id = ? AND song_url = ?",
+                (int(user_id), song_url),
+            ).fetchone()
+        return row[0]

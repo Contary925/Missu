@@ -5,7 +5,10 @@ import atexit
 
 from private_store.sync import sync_on_startup
 from login import log_in
-from functions.database.runtime import initialize_database, close_database
+from functions.database.runtime import (
+    initialize_database,
+    close_database,
+)
 
 from private_store.runtime import (
     prepare_private_store,

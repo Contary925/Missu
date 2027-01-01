@@ -36,7 +36,6 @@ class User():
         self.full_command_alias = self.data.get('full_command_alias', {})
         self.ai_dialogues = self.data.get('ai_dialogues', {})
         self.selected_ai_dialogue = self.data.get("selected_ai_dialogue", "Main")
-        self.song_ratings = self.data.get("song_ratings", {})
         self.emojis = self.data.get("saved_emojis", {})
 
     def data_update(self, key, value):
@@ -343,12 +342,13 @@ class User():
         self._mutate_data("ai_dialogues", add_message, default={})
 
     def add_song_rating(self, song_url, value):
-        def add_value(song_ratings):
-            if not song_url in song_ratings:
-                song_ratings[song_url] = 0
-            song_ratings[song_url] += value
-            return True
-        self._mutate_data("song_ratings", add_value, default={})
+        from functions.database.runtime import get_database_repository
+
+        return get_database_repository().add_song_rating(
+            self.id,
+            song_url,
+            value,
+        )
 
     def get_all_songs(self):
         #optimized to quickly retrieve all songs of an already created User instance
