@@ -909,4 +909,10 @@ COMMAND_METADATA = {
         "required_permissions": ("manage_guild",),
         "slash_path": ("settings", "silent"),
     },
+    "profile": {
+        "description": "Build a user's profile.",
+        "slash_enabled": True,
+        "guild_only": False,
+        "slash_path": ("profile"),
+    }
 }
