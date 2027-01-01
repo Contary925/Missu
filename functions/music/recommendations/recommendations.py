@@ -133,7 +133,7 @@ async def get_recommendations_for_songs(raw_songs, message, no_fallback=False):
 def select_random_songs(raw_songs, userID):
     #this returns song objects, not the URLs
     songs = dedup(raw_songs)
-    all_song_rating_records = User(userID).song_ratings
+    all_song_rating_records = get_database_repository().get_song_ratings(userID)
     ratings = {
         song['webpage_url']: all_song_rating_records.get(
             song['webpage_url'], 0
