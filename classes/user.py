@@ -36,7 +36,6 @@ class User():
         self.full_command_alias = self.data.get('full_command_alias', {})
         self.ai_dialogues = self.data.get('ai_dialogues', {})
         self.selected_ai_dialogue = self.data.get("selected_ai_dialogue", "Main")
-        self.song_ratings = self.data.get("song_ratings", {})
         self.emojis = self.data.get("saved_emojis", {})
 
     def data_update(self, key, value):
