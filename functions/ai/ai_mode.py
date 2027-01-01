@@ -8,6 +8,7 @@ from functions.ai.prompts import system_prompt, normal_system_prompt, deep_syste
 from functions.ai.ai_helper import request_with_file_tools
 import mimetypes
 import random
+import re
 
 load_dotenv(
     dotenv_path=os.path.join(os.getcwd(), ".env"),
@@ -304,28 +305,148 @@ async def switch(client, message, args):
     await message.channel.send(f"Done! Selected ai dialogue set to **{name}**.")
 
 async def send_long_message(channel, text, limit=1900):
-    while text:
-        if len(text) <= limit:
-            chunk = text
-            text = ""
-        else:
-            split_at = text.rfind("\n", 0, limit)
-            if split_at == -1:
-                split_at = limit
+    """Send long Discord messages without breaking Markdown code fences."""
 
-            # Do not split inside a Markdown code fence.
-            fence_start = text.rfind("```", max(0, split_at - 2), split_at + 1)
-            if fence_start != -1 and fence_start < split_at < fence_start + 3:
-                split_at = fence_start
+    def fence_prefix(state):
+        if state is None:
+            return ""
+        return state[2] + "\n"
 
-            # Avoid an empty chunk if the fence starts at position 0.
-            if split_at == 0:
-                split_at = limit
+    def fence_suffix(state):
+        if state is None:
+            return ""
+        return "\n" + state[0] * state[1]
 
-            chunk = text[:split_at]
-            text = text[split_at:].lstrip("\n")
+    def update_fence_state(line, state):
+        """Return the new fenced-code state after processing a line."""
+        stripped = line.rstrip("\r\n")
 
-        await channel.send(chunk)
+        if state is not None:
+            char, length, opening = state
+
+            closing_pattern = (
+                rf" {{0,3}}{re.escape(char)}{{{length},}}[ \t]*"
+            )
+
+            if re.fullmatch(closing_pattern, stripped):
+                return None
+
+            return state
+
+        match = re.match(
+            r"^ {0,3}(`{3,}|~{3,})(.*)$",
+            stripped,
+        )
+
+        if not match:
+            return None
+
+        marker, info = match.groups()
+
+        # Backticks are not allowed in a backtick fence's info string.
+        if marker[0] == "`" and "`" in info:
+            return None
+
+        return (
+            marker[0],
+            len(marker),
+            marker + info,
+        )
+
+    async def send_chunk(content, start_state, end_state):
+        chunk = (
+            fence_prefix(start_state)
+            + content
+            + fence_suffix(end_state)
+        )
+
+        if chunk:
+            await channel.send(chunk)
+
+    lines = text.splitlines(keepends=True)
+
+    if not lines:
+        return
+
+    current = []
+    current_length = 0
+
+    # Markdown state at the beginning and end of the current chunk.
+    start_state = None
+    state = None
+
+    for line in lines:
+        next_state = update_fence_state(line, state)
+
+        candidate_length = (
+            len(fence_prefix(start_state))
+            + current_length
+            + len(line)
+            + len(fence_suffix(next_state))
+        )
+
+        # Flush the current chunk if the next line would exceed the limit.
+        if current and candidate_length > limit:
+            await send_chunk(
+                "".join(current),
+                start_state,
+                state,
+            )
+
+            current = []
+            current_length = 0
+            start_state = state
+
+            candidate_length = (
+                len(fence_prefix(start_state))
+                + len(line)
+                + len(fence_suffix(next_state))
+            )
+
+        # Handle a single line that is too long for one Discord message.
+        if candidate_length > limit:
+            available = (
+                limit
+                - len(fence_prefix(start_state))
+                - len(fence_suffix(state))
+            )
+
+            if available <= 0:
+                raise ValueError(
+                    "Discord message limit is too small for Markdown fences."
+                )
+
+            position = 0
+
+            while position < len(line):
+                fragment = line[position:position + available]
+                position += len(fragment)
+
+                # The fence state does not change inside an ordinary
+                # oversized line. Fence delimiter lines are short.
+                await send_chunk(
+                    fragment,
+                    start_state,
+                    state,
+                )
+
+                start_state = state
+
+            state = next_state
+            continue
+
+        current.append(line)
+        current_length += len(line)
+        state = next_state
+
+    # Send the remaining content.
+    if current:
+        await send_chunk(
+            "".join(current),
+            start_state,
+            state,
+        )
+
 
 
 async def history_size_check(message, user, dialogue_name, content):
