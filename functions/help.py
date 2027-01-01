@@ -1,50 +1,20 @@
 async def help(client, message, content):
-    text = """# Hello! I'm **Missu**, Kissu's personal Discord bot, written with discord.py.
+    text = """# Hello! I'm **Missu**, Kissu's personal Discord bot.
 Use **uwu** (or **уву**) as the command prefix.
 
-**AI Assistant:** persistent conversations, multiple models, research mode and a Missu-specific help assistant.
-→ `uwu help ai` | Slash: `/ai chat`, `/ai help`, `/deepseek`
+**Music:** YouTube playback, queues and controls. → `uwu help music`
+**Collections:** favlist, playlists and recommendations. → `uwu help favlist`, `uwu help playlists`, `uwu help recommendations`
+**Music profile:** analyse your saved music. → `uwu help profile`
+**AI:** chat, research and Missu-specific help. → `uwu help ai`
+**Tutorials:** guided walkthroughs for music, collections, AI and Path of Steel. → `uwu tutorial [section]`
+**Custom emojis:** personal/server aliases. → `uwu help emoji`
+**Interactions & GIFs:** hug, kiss, pat, bite, boop and more. → `uwu help interactions`
+**Automation:** aliases, reactions and replies. → `uwu help alias`, `uwu help commandalias`, `uwu help react`, `uwu help reply`
+**Other:** choose, gamba, ping and Press F. → `uwu help misc`
+**Administration:** permissions, reboot and Git sync. → `uwu help admin`
+**Path of Steel:** interactive text RPG. → `uwu help pos`
 
-**Music:** YouTube playback, queues and playback controls.
-→ `uwu help music`
-
-**Interactive tutorials:** start with `general` for an overview, then explore music, playlists, favlist, recommendations, AI or Path of Steel. Exercises are optional and can always be skipped.
-→ `uwu tutorial [section]` | Slash: `/tutorial`
-
-**Recommendations:** personalized music discovery based on your collections and ratings.
-→ `uwu help recommendations`
-
-**Playlists & favlist:** create, manage, browse and play music collections.
-→ `uwu help playlists` | `uwu help favlist`
-
-**Lyrics:** search for song lyrics using Genius.
-→ `uwu help lyrics`
-
-**Custom emojis:** personal and server-wide aliases for static and animated emojis.
-→ `uwu help emoji`
-
-**Interactions:** `hug`, `kiss`, `pat`, `bite`, `boop`, `spank`, `lick`, `bonk`.
-→ `uwu help interactions`
-
-**Aliases:** personal user aliases and complete command shortcuts.
-→ `uwu help alias` | `uwu help commandalias`
-
-**GIFs:** view and manage interaction GIFs.
-→ `uwu help gifs`
-
-**Reactions & replies:** automatic reactions and replies.
-→ `uwu help react` | `uwu help reply`
-
-**Miscellaneous:** `ping`, `choose`, `gamba`, `gamble`, `f`.
-→ `uwu help misc`
-
-**Administration:** `perms`, `reboot`, `gitpush`, `shutdown`.
-→ `uwu help admin`
-
-**Path of Steel:** Missu's integrated text RPG.
-→ `uwu help pos`
-
-Use `uwu help [category]` for detailed instructions."""
+Use `uwu help [category]` for details."""
     await message.channel.send(text)
 
 
@@ -241,11 +211,7 @@ The owner must enable visibility. Personal aliases can replace user mentions. Co
 **Default playlist**
 - `playlist default set [name]` — choose your default playlist.
 - Slash: `/playlist` → action **Set default**, then choose a playlist.
-- Other playlist actions autocomplete saved playlists; type `default` to select your default playlist.
-- `playlist default [command]` — use it without specifying the name (prefix shortcut).
-- Alias: `pld`.
-
-Examples: `playlist default add [source]`, `playlist default show`, `playlist default play`.
+- Other actions autocomplete saved playlists; type `default` to use your default. Alias: `pld`. Example: `playlist default play`.
 
 The default playlist must already exist. New songs are queued if playback is active."""
     await message.channel.send(text)
@@ -303,15 +269,7 @@ Normal AI conversations are saved separately for each user.
 - Summaries are stored in the history and visible in `ai view`.
 - History supports pagination and opens at the newest page.
 
-Displayed history size is an estimate, not an exact token count.
-
-**Notes**
-- Use Deep AI when external research is needed.
-- AI answers can contain mistakes; verify critical information.
-- Search results may be incomplete or unavailable.
-- Summaries preserve context but are not independent evidence.
-
-Long AI responses are automatically split into multiple Discord messages."""
+Displayed history size is approximate. Use Deep AI for external research. AI answers and search results may contain errors or omissions; verify important claims."""
     await message.channel.send(text)
 
 
@@ -469,6 +427,18 @@ Personal aliases take priority over server aliases. Attachments and embeds are t
 
 The bot needs Manage Messages and Manage Webhooks permissions. Static and animated custom emojis are supported; regular Discord stickers are not."""
     await message.channel.send(text)
+
+async def help_profile(message):
+    text = """# Music Profile
+Use `uwu profile` or `/profile` to analyse your saved music.
+
+Missu examines up to 50 songs from your favlist, uses YouTube metadata and your song ratings, then asks AI to describe your musical genres, moods and overall taste.
+
+Add songs and rate tracks with `uwu like` / `uwu dislike` to improve the profile.
+
+A `YOUTUBE_API_KEY` is required for metadata retrieval. Ordinary music playback does not need this key."""
+    await message.channel.send(text)
+
 
 async def help_recommendations(message):
     text = """# Personalized music recommendations
