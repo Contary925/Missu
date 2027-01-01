@@ -57,10 +57,12 @@ class DatabaseManager:
             connection.execute(
                 "SELECT count(*) FROM sqlite_master"
             ).fetchone()
+            
+            connection.execute("PRAGMA foreign_keys = ON")
 
             apply_migrations(connection)
 
-            connection.execute("PRAGMA foreign_keys = ON")
+            
             connection.execute("PRAGMA busy_timeout = 5000")
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute("PRAGMA cipher_memory_security = ON")
