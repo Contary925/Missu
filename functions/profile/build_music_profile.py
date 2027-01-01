@@ -8,10 +8,10 @@ async def build_music_profile(user) -> tuple[list, list, str, dict]:
     preferred_songs_data = await get_songs_metadata(preferred_songs_urls) #warning: uses YouTube API and only accepts up to 50 songs
     all_song_rating_records = user.song_ratings
     preferred_songs_ratings = {
-        song['webpage_url']: all_song_rating_records.get(
-            song['webpage_url'], 0
+        song_url: all_song_rating_records.get(
+            song_url, 0
         )
-        for song in preferred_songs_urls
+        for song_url in preferred_songs_urls
     }
     ai_input = {
     "songs": [
