@@ -19,11 +19,10 @@ async def build_music_profile(user) -> tuple[list, list, str, dict]:
         )
 
     preferred_songs_data = await get_songs_metadata(preferred_songs_urls)
-    all_song_rating_records = user.song_ratings
-    preferred_songs_ratings = {
-        song_url: all_song_rating_records.get(song_url, 0)
-        for song_url in preferred_songs_urls
-    }
+    preferred_songs_ratings = repository.get_song_ratings(
+        user.id,
+        preferred_songs_urls,
+    )
     ratings_by_url = preferred_songs_ratings
     ai_input = {
         "songs": [
