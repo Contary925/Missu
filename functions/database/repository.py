@@ -364,6 +364,83 @@ class DatabaseRepository:
 
         return cursor.rowcount > 0
 
+
+    def get_user_music_stats(
+        self,
+        user_id: int,
+        now: datetime | None = None,
+        top_limit: int = 5,
+    ) -> dict:
+        """Return listening statistics for one user, including active intervals."""
+        if top_limit < 1:
+            raise ValueError("top_limit must be positive")
+
+        now = now or datetime.now(timezone.utc)
+        timestamp = self._to_timestamp(now)
+
+        totals = self.connection.execute(
+            """
+            SELECT
+                COALESCE(SUM(
+                    CASE
+                        WHEN ls.ended_at IS NOT NULL
+                            THEN ls.listened_seconds
+                        ELSE MAX(0, (? - ls.started_at) / 1000)
+                    END
+                ), 0) AS total_listening_seconds,
+                COUNT(DISTINCT ls.playback_session_id) AS total_playbacks,
+                COUNT(DISTINCT ps.track_id) AS unique_tracks
+            FROM listening_sessions ls
+            JOIN playback_sessions ps
+                ON ps.id = ls.playback_session_id
+            WHERE ls.user_id = ?
+            """,
+            (timestamp, user_id),
+        ).fetchone()
+
+        top_rows = self.connection.execute(
+            """
+            SELECT
+                t.id,
+                t.title,
+                t.channel_name,
+                COUNT(DISTINCT ps.id) AS playbacks,
+                COALESCE(SUM(
+                    CASE
+                        WHEN ls.ended_at IS NOT NULL
+                            THEN ls.listened_seconds
+                        ELSE MAX(0, (? - ls.started_at) / 1000)
+                    END
+                ), 0) AS listened_seconds
+            FROM listening_sessions ls
+            JOIN playback_sessions ps
+                ON ps.id = ls.playback_session_id
+            JOIN tracks t
+                ON t.id = ps.track_id
+            WHERE ls.user_id = ?
+            GROUP BY t.id
+            ORDER BY listened_seconds DESC, playbacks DESC, t.title COLLATE NOCASE
+            LIMIT ?
+            """,
+            (timestamp, user_id, top_limit),
+        ).fetchall()
+
+        return {
+            "total_listening_seconds": int(totals[0] or 0),
+            "total_playbacks": int(totals[1] or 0),
+            "unique_tracks": int(totals[2] or 0),
+            "top_tracks": [
+                {
+                    "track_id": row[0],
+                    "title": row[1],
+                    "channel_name": row[2],
+                    "playbacks": row[3],
+                    "listened_seconds": row[4],
+                }
+                for row in top_rows
+            ],
+        }
+
     def get_active_listening_session(
         self,
         playback_session_id: int,
