@@ -36,7 +36,7 @@ store = prepare_private_store(
 )
 
 from functions.on_msg import on_msg
-from functions.music.watchdog import start_voice_watchdog
+from functions.music.watchdog import start_voice_watchdog, remember_voice_channel
 from functions.commands.slash import build_command_tree
 
 attach_private_store(client, store, interval=60)
@@ -90,6 +90,8 @@ async def on_ready():
 @client.event
 async def on_voice_state_update(member, before, after):
     if client.user is not None and member.id == client.user.id:
+        if after.channel is None and before.channel is not None:
+            remember_voice_channel(member.guild, before.channel)
         reconcile_listeners(
             member.guild,
             voice_channel=after.channel,
