@@ -43,6 +43,19 @@ def remember_voice_channel(guild, channel):
     voice_recovery_channels[guild_id] = channel
 
 
+def remember_voice_recovery_state(guild_id):
+    """Freeze the playback position and pause state on the first outage."""
+    if guild_id in voice_recovery_offsets:
+        return
+
+    from functions.music.player import playback_position
+
+    voice_recovery_offsets[guild_id] = playback_position(guild_id)
+    voice_recovery_paused[guild_id] = (
+        playback_lifecycle.state(guild_id) == "PAUSED"
+    )
+
+
 async def recover_voice_connection(guild):
     guild_id = guild.id
     lock = recovery_locks.setdefault(guild_id, asyncio.Lock())
@@ -71,11 +84,10 @@ async def recover_voice_connection(guild):
         )
         text_channel = playback_lifecycle.text_channel(guild_id)
         resume_offset = voice_recovery_offsets.get(guild_id, 0.0)
-        if current_song is not None and guild_id not in voice_recovery_offsets:
-            from functions.music.player import playback_position
-            resume_offset = playback_position(guild_id)
-            voice_recovery_offsets[guild_id] = resume_offset
-            voice_recovery_paused[guild_id] = was_paused
+        if current_song is not None:
+            remember_voice_recovery_state(guild_id)
+            resume_offset = voice_recovery_offsets[guild_id]
+            was_paused = voice_recovery_paused[guild_id]
 
         if current_song is not None and text_channel is None:
             print(f"[VOICE] Cannot recover guild {guild_id}: text channel is unknown")
@@ -174,11 +186,7 @@ async def voice_watchdog(client):
                 now = loop.time()
                 if guild_id not in voice_disconnect_since:
                     voice_disconnect_since[guild_id] = now
-                    from functions.music.player import playback_position
-                    voice_recovery_offsets[guild_id] = playback_position(guild_id)
-                    voice_recovery_paused[guild_id] = (
-                        playback_lifecycle.state(guild_id) == "PAUSED"
-                    )
+                    remember_voice_recovery_state(guild_id)
                     close_listening_intervals(guild_id)
                 disconnected_at = voice_disconnect_since[guild_id]
 
