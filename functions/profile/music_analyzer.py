@@ -75,6 +75,18 @@ MUSIC_MOODS = [
     "Uplifting",
 ]
 
+EXAMPLE_SCHEMA = {
+  "genres": [
+    "Electronic",
+    "Rock"
+  ],
+  "moods": [
+    "Atmospheric",
+    "Energetic"
+  ],
+  "description": "Предпочитает атмосферную электронную музыку и энергичные композиции с выраженным мелодическим звучанием."
+}
+
 music_analyzer_prompt = f"""
 You are Missu's Music Taste Analyzer. Your task is to analyze a user's musical preferences based on their listening history.
 
@@ -133,17 +145,7 @@ Return ONLY a valid JSON object.
 
 The output MUST follow this exact schema:
 
-{
-  "genres": [
-    "Electronic",
-    "Rock"
-  ],
-  "moods": [
-    "Atmospheric",
-    "Energetic"
-  ],
-  "description": "Предпочитает атмосферную электронную музыку и энергичные композиции с выраженным мелодическим звучанием."
-}
+{EXAMPLE_SCHEMA}
 
 Strict requirements:
 - `genres` MUST be an array of strings.
