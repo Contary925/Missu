@@ -10,6 +10,14 @@ from private_store.runtime import (
     get_sync_lock,
 )
 from private_store.sync import sync_on_shutdown
+from functions.database.runtime import database_sync_guard
+
+
+def _sync_database_and_git() -> bool:
+    # The guard blocks repository reads/writes until Git has staged and pushed
+    # the checkpointed main database file.
+    with database_sync_guard():
+        return sync_on_shutdown()
 
 
 async def sync_to_github(message, admin_allow=False):
@@ -32,9 +40,10 @@ async def sync_to_github(message, admin_allow=False):
                 # Stop periodic writes and perform a final save.
                 await autosaver.stop()
 
-                # Synchronize encrypted vault and other Git changes.
+                # Checkpoint SQLCipher and keep its repository locked until
+                # the database snapshot has been pushed to the remote.
                 sync_ok = await asyncio.to_thread(
-                    sync_on_shutdown
+                    _sync_database_and_git
                 )
 
             finally:
