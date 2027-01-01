@@ -1,5 +1,4 @@
-
-import sqlite3
+import sqlcipher3 as sqlite3
 
 from collections.abc import Callable
 
@@ -11,9 +10,94 @@ class DatabaseSchemaError(RuntimeError):
 Migration = Callable[[sqlite3.Connection], None]
 
 
+def create_initial_schema(connection: sqlite3.Connection) -> None:
+    statements = (
+        """
+        CREATE TABLE tracks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source TEXT NOT NULL,
+            source_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            channel_name TEXT,
+            channel_id TEXT,
+            duration_seconds INTEGER
+                CHECK (
+                    duration_seconds IS NULL
+                    OR duration_seconds >= 0
+                ),
+            thumbnail_url TEXT,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            UNIQUE (source, source_id)
+        )
+        """,
+        """
+        CREATE TABLE playback_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            track_id INTEGER NOT NULL,
+            guild_id INTEGER NOT NULL,
+            requester_id INTEGER,
+            started_at INTEGER NOT NULL,
+            ended_at INTEGER,
+            end_reason TEXT
+                CHECK (
+                    end_reason IS NULL
+                    OR end_reason IN (
+                        'finished', 'skipped', 'stopped', 'error'
+                    )
+                ),
+            CHECK (ended_at IS NULL OR ended_at >= started_at),
+            CHECK (
+                (ended_at IS NULL AND end_reason IS NULL)
+                OR (ended_at IS NOT NULL AND end_reason IS NOT NULL)
+            ),
+            FOREIGN KEY (track_id)
+                REFERENCES tracks(id)
+                ON DELETE RESTRICT
+        )
+        """,
+        """
+        CREATE TABLE listening_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            playback_session_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            voice_channel_id INTEGER NOT NULL,
+            started_at INTEGER NOT NULL,
+            ended_at INTEGER,
+            listened_seconds INTEGER NOT NULL DEFAULT 0
+                CHECK (listened_seconds >= 0),
+            CHECK (ended_at IS NULL OR ended_at >= started_at),
+            FOREIGN KEY (playback_session_id)
+                REFERENCES playback_sessions(id)
+                ON DELETE CASCADE
+        )
+        """,
+        """
+        CREATE INDEX idx_playback_sessions_track
+            ON playback_sessions(track_id, started_at)
+        """,
+        """
+        CREATE INDEX idx_playback_sessions_guild
+            ON playback_sessions(guild_id, started_at)
+        """,
+        """
+        CREATE INDEX idx_listening_sessions_user
+            ON listening_sessions(user_id, started_at)
+        """,
+        """
+        CREATE INDEX idx_listening_sessions_playback
+            ON listening_sessions(playback_session_id)
+        """,
+    )
+
+    for statement in statements:
+        connection.execute(statement)
+
+
 # Migration number -> migration function.
-# The first actual database migration will be version 1.
-MIGRATIONS: dict[int, Migration] = {}
+MIGRATIONS: dict[int, Migration] = {
+    1: create_initial_schema,
+}
 
 
 def get_schema_version(connection: sqlite3.Connection) -> int:
@@ -30,7 +114,6 @@ def get_latest_schema_version() -> int:
 
 def validate_migrations() -> None:
     versions = sorted(MIGRATIONS)
-
     expected = list(range(1, len(versions) + 1))
 
     if versions != expected:
@@ -56,7 +139,6 @@ def apply_migrations(connection: sqlite3.Connection) -> int:
 
         try:
             connection.execute("BEGIN IMMEDIATE")
-
             migration(connection)
 
             connection.execute(
