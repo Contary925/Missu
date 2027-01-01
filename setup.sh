@@ -1206,7 +1206,7 @@ ensure_database_key() {
     fi
 
     log "Generating a new 256-bit SQLCipher database key..."
-    generated_key="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+    generated_key="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
     [[ "$generated_key" =~ ^[0-9a-fA-F]{64}$ ]] || die "Could not generate a valid SQLCipher database key."
 
     write_env_setting DATABASE_KEY "$generated_key"
