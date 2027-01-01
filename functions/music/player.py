@@ -1,11 +1,12 @@
 """Interactive now-playing player controls and progress display."""
 
 import asyncio
-import time
 
 import discord
 
 from functions.music import music as music_module
+from functions.music.playback_lifecycle import playback_lifecycle
+from functions.music.session_tracker import reconcile_listeners
 
 
 PLAYER_MESSAGES = {}
@@ -14,21 +15,7 @@ PLAYER_UPDATE_TASKS = {}
 
 
 def playback_position(guild_id: int) -> float:
-    started_at = music_module.playback_started_at.get(guild_id)
-    if started_at is None:
-        return music_module.playback_start_offsets.get(guild_id, 0.0)
-
-    paused_total = music_module.playback_paused_total.get(guild_id, 0.0)
-    paused_at = music_module.playback_paused_at.get(guild_id)
-    if paused_at is not None:
-        elapsed = paused_at - started_at - paused_total
-    else:
-        elapsed = time.monotonic() - started_at - paused_total
-
-    return max(
-        0.0,
-        music_module.playback_start_offsets.get(guild_id, 0.0) + elapsed,
-    )
+    return playback_lifecycle.position(guild_id)
 
 
 def _format_time(seconds: float) -> str:
@@ -106,8 +93,11 @@ async def _player_update_loop(guild_id: int) -> None:
                 voice_client.is_playing() or voice_client.is_paused()
             )
             current_song = queue.current_song if queue is not None else None
+            lifecycle_state = playback_lifecycle.state(guild_id)
             if current_song is None:
-                if voice_active:
+                # Transitional states may briefly outlive the queue snapshot.
+                # Only IDLE is terminal for the player message.
+                if voice_active or lifecycle_state != "IDLE":
                     continue
                 try:
                     await message.edit(
@@ -196,18 +186,22 @@ class PlayerView(discord.ui.View):
             )
 
         was_paused = voice_client.is_paused()
-        voice_client.stop()
+        # Prevent the old source's after-callback from advancing the queue.
+        playback_lifecycle.stop_source(
+            voice_client,
+            "REPLACING",
+            invalidate=True,
+        )
         await music_module.play_song(
             voice_client,
             song,
             queue,
-            music_module.playback_text_channels.get(self.guild_id, interaction.channel),
+            playback_lifecycle.text_channel(self.guild_id) or interaction.channel,
             start_offset=target,
             suppress_start_effects=True,
+            preserve_session=True,
+            start_paused=was_paused,
         )
-        if was_paused:
-            voice_client.pause()
-            music_module.playback_paused_at[self.guild_id] = time.monotonic()
         await self._refresh(interaction)
 
     @discord.ui.button(label="−30s", style=discord.ButtonStyle.secondary, row=0)
@@ -235,15 +229,12 @@ class PlayerView(discord.ui.View):
         voice_client = interaction.guild.voice_client
         if voice_client.is_paused():
             voice_client.resume()
-            paused_at = music_module.playback_paused_at.pop(self.guild_id, None)
-            if paused_at is not None:
-                music_module.playback_paused_total[self.guild_id] = (
-                    music_module.playback_paused_total.get(self.guild_id, 0.0)
-                    + time.monotonic() - paused_at
-                )
+            playback_lifecycle.resume(self.guild_id)
+            reconcile_listeners(interaction.guild)
         elif voice_client.is_playing():
             voice_client.pause()
-            music_module.playback_paused_at[self.guild_id] = time.monotonic()
+            playback_lifecycle.pause(self.guild_id)
+            reconcile_listeners(interaction.guild)
         await self._refresh(interaction)
 
     @discord.ui.button(label="Skip", style=discord.ButtonStyle.danger, row=1)
@@ -259,8 +250,6 @@ class PlayerView(discord.ui.View):
 
         user_id = interaction.user.id
         from classes.user import User
-        from functions.music.music import manual_skips
-
         current_song = queue.current_song
         if current_song and current_song.get("webpage_url"):
             user = User(user_id)
@@ -269,8 +258,9 @@ class PlayerView(discord.ui.View):
                 song_url,
                 -10 if song_url in user.get_all_songs() else -30,
             )
-        manual_skips.add(self.guild_id)
-        voice_client.stop()
+        playback_lifecycle.manual_skips.add(self.guild_id)
+        playback_lifecycle.stop_source(voice_client, "ADVANCING")
+        reconcile_listeners(interaction.guild)
         #await interaction.response.send_message("Skipped.", ephemeral=True)
 
     @discord.ui.button(label="Queue", style=discord.ButtonStyle.primary, row=1)

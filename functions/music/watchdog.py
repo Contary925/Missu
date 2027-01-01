@@ -1,26 +1,30 @@
 import asyncio
 import functions.music
+from functions.music.playback_lifecycle import playback_lifecycle
+from functions.music.session_tracker import (
+    close_listening_intervals,
+    reconcile_listeners,
+)
 
 recovery_locks = {}
 recovering_guilds = set()
-playback_generations = {}
-playback_text_channels = {}
 voice_disconnect_since = {}
 voice_retry_at = {}
 voice_recovery_attempts = {}
 voice_watchdog_task = None
 voice_recovery_channels = {}
+# Compatibility aliases; lifecycle is the single owner of these mappings.
+playback_generations = playback_lifecycle.generations
+playback_text_channels = playback_lifecycle.text_channels
 
 #reconnection helpers
 
 def next_playback_generation(guild_id):
-    generation = playback_generations.get(guild_id, 0) + 1
-    playback_generations[guild_id] = generation
-    return generation
+    return playback_lifecycle.next_generation(guild_id)
 
 
 def is_current_generation(guild_id, generation):
-    return playback_generations.get(guild_id) == generation
+    return playback_lifecycle.is_current(guild_id, generation)
 
 async def recover_voice_connection(guild):
     guild_id = guild.id
@@ -44,7 +48,8 @@ async def recover_voice_connection(guild):
 
         queue = functions.music.music.music_queues.get(guild_id)
         current_song = queue.current_song if queue else None
-        text_channel = playback_text_channels.get(guild_id)
+        was_paused = playback_lifecycle.state(guild_id) == "PAUSED"
+        text_channel = playback_lifecycle.text_channel(guild_id)
         resume_offset = 0.0
         if current_song is not None:
             from functions.music.player import playback_position
@@ -56,7 +61,9 @@ async def recover_voice_connection(guild):
 
         voice_recovery_channels[guild_id] = channel
 
-        generation = next_playback_generation(guild_id)
+        generation = playback_lifecycle.invalidate(guild_id)
+        playback_lifecycle.set_state(guild_id, "RECOVERING")
+        reconcile_listeners(guild)
         functions.music.music.manual_skips.discard(guild_id)
         recovering_guilds.add(guild_id)
 
@@ -88,6 +95,8 @@ async def recover_voice_connection(guild):
                     text_channel,
                     start_offset=resume_offset,
                     suppress_start_effects=True,
+                    preserve_session=True,
+                    start_paused=was_paused,
                 )
 
             voice_recovery_channels.pop(guild_id, None)
@@ -120,6 +129,8 @@ async def voice_watchdog(client):
                     continue
 
                 if voice_client is not None and voice_client.is_connected():
+                    if guild_id in voice_disconnect_since:
+                        reconcile_listeners(guild)
                     voice_disconnect_since.pop(guild_id, None)
                     voice_retry_at.pop(guild_id, None)
                     voice_recovery_attempts.pop(guild_id, None)
@@ -132,9 +143,10 @@ async def voice_watchdog(client):
                     continue
 
                 now = loop.time()
-                disconnected_at = voice_disconnect_since.setdefault(
-                    guild_id, now
-                )
+                if guild_id not in voice_disconnect_since:
+                    voice_disconnect_since[guild_id] = now
+                    close_listening_intervals(guild_id)
+                disconnected_at = voice_disconnect_since[guild_id]
 
                 # Give discord.py time to reconnect on its own.
                 if now - disconnected_at < 30:

@@ -1,9 +1,11 @@
 
 import discord
 import os
+import atexit
 
 from private_store.sync import sync_on_startup
 from login import log_in
+from functions.database.runtime import initialize_database, close_database
 
 from private_store.runtime import (
     prepare_private_store,
@@ -14,6 +16,19 @@ from private_store.runtime import (
 from shared.ID import *
 
 [client, api_key, identity_path] = log_in()
+initialize_database()
+from functions.music.session_tracker import (
+    close_all_playback_sessions,
+    reconcile_listeners,
+)
+
+
+def shutdown_runtime():
+    close_all_playback_sessions("stopped")
+    close_database()
+
+
+atexit.register(shutdown_runtime)
 
 store = prepare_private_store(
     identity_path,
@@ -70,6 +85,18 @@ async def on_ready():
 
     except Exception as e:
         print(f"Failed to send reboot notification: {e}")
+
+
+@client.event
+async def on_voice_state_update(member, before, after):
+    if client.user is not None and member.id == client.user.id:
+        reconcile_listeners(
+            member.guild,
+            voice_channel=after.channel,
+            explicit_channel=True,
+        )
+    else:
+        reconcile_listeners(member.guild)
 
 
 @client.event

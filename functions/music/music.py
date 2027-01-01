@@ -10,20 +10,33 @@ from functions.music.recommendations.recommendations import get_recommendations_
 from functions.check_confirmation import check_confirmation
 import random
 import tempfile
-import time
 from functions.music.watchdog import (
-    start_voice_watchdog, playback_text_channels, voice_recovery_channels, voice_disconnect_since, voice_retry_at, 
-    voice_recovery_attempts, next_playback_generation, recovering_guilds, is_current_generation
+    start_voice_watchdog,
+    playback_text_channels,
+    voice_recovery_channels,
+    voice_disconnect_since,
+    voice_retry_at,
+    voice_recovery_attempts,
+    recovering_guilds,
+    next_playback_generation,
+    is_current_generation,
+)
+from functions.music.playback_lifecycle import playback_lifecycle
+from functions.music.session_tracker import (
+    begin_playback_session,
+    finish_playback_session,
+    reconcile_listeners,
 )
 from functions.music.player import refresh_player
 music_queues = {} #warning: this is a global variable!
 #it is, however, only being accessed and changed through guild_id keys.
 #be careful when mutating it!
-manual_skips = set()
-playback_started_at = {}
-playback_start_offsets = {}
-playback_paused_at = {}
-playback_paused_total = {}
+manual_skips = playback_lifecycle.manual_skips
+# Compatibility aliases for modules that still inspect legacy playback state.
+playback_started_at = playback_lifecycle.started_at
+playback_start_offsets = playback_lifecycle.start_offsets
+playback_paused_at = playback_lifecycle.paused_at
+playback_paused_total = playback_lifecycle.paused_total
 
 
 # Play routes share one interface: (client, message, options).
@@ -192,7 +205,8 @@ async def skip(client, message, auto=False):
                 case False:
                     user.add_song_rating(song_url, -30)
         manual_skips.add(guild_id)
-    voice_client.stop()
+        playback_lifecycle.stop_source(voice_client, "ADVANCING")
+        reconcile_listeners(message.guild)
 
 async def dislike(client, message, content):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
@@ -230,28 +244,27 @@ async def stop(client, message, content):
         or queue is not None
         or guild_id in recovering_guilds
         or guild_id in voice_recovery_channels
+        or playback_lifecycle.state(guild_id) != "IDLE"
     )
     if not session_exists:
         await message.channel.send("❌ Currently not playing anything!")
         return
     # Invalidate all pending playback and recovery operations.
-    next_playback_generation(guild_id)
+    playback_lifecycle.invalidate(guild_id)
+    playback_lifecycle.set_state(guild_id, "STOPPING")
     manual_skips.discard(guild_id)
     if not Guild(message.guild.id).get_voice_silent():
         await message.channel.send("Stopping...")
     voice_client = message.guild.voice_client
+    finish_playback_session(guild_id, "stopped")
     if voice_client is not None:
         await voice_client.disconnect(force=True)
-    playback_text_channels.pop(guild_id, None)
     voice_recovery_channels.pop(guild_id, None)
     voice_disconnect_since.pop(guild_id, None)
     voice_retry_at.pop(guild_id, None)
     voice_recovery_attempts.pop(guild_id, None)
     music_queues.pop(guild_id, None)
-    playback_started_at.pop(guild_id, None)
-    playback_start_offsets.pop(guild_id, None)
-    playback_paused_at.pop(guild_id, None)
-    playback_paused_total.pop(guild_id, None)
+    playback_lifecycle.clear_session_metadata(guild_id)
 
 class QueuePaginationView(discord.ui.View):
     def __init__(self, queue, owner_id, total_pages):
@@ -344,8 +357,10 @@ async def pause(client, message):
     _, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
-    voice_client.pause()
-    playback_paused_at[message.guild.id] = time.monotonic()
+    if voice_client.is_playing():
+        voice_client.pause()
+        playback_lifecycle.pause(message.guild.id)
+        reconcile_listeners(message.guild)
     if not Guild(message.guild.id).get_voice_silent():
         await message.channel.send("✅ Paused.")
 
@@ -356,13 +371,10 @@ async def resume(client, message):
     _, voice_client, ok = await middlewareQueueAction(message)
     if not ok:
         return
-    voice_client.resume()
-    paused_at = playback_paused_at.pop(message.guild.id, None)
-    if paused_at is not None:
-        playback_paused_total[message.guild.id] = (
-            playback_paused_total.get(message.guild.id, 0.0)
-            + time.monotonic() - paused_at
-        )
+    if voice_client.is_paused():
+        voice_client.resume()
+        playback_lifecycle.resume(message.guild.id)
+        reconcile_listeners(message.guild)
     if not Guild(message.guild.id).get_voice_silent():
         await message.channel.send("✅ Resuming.")
 
@@ -427,13 +439,28 @@ async def middlewareQueueAction(message, force_connection = True):
         )
         return None, None, False
     channel = message.author.voice.channel
+    guild_id = message.guild.id
     voice_client = message.guild.voice_client
     if voice_client is not None:
+        operation_generation = playback_lifecycle.generation(guild_id)
         if voice_client.channel != channel and force_connection:
             await voice_client.move_to(channel)
+            reconcile_listeners(message.guild)
+        if not playback_lifecycle.is_current(guild_id, operation_generation):
+            return None, None, False
     elif force_connection:
-        voice_client = await channel.connect()
-    guild_id = message.guild.id
+        operation_generation = playback_lifecycle.next_generation(guild_id)
+        playback_lifecycle.set_state(guild_id, "CONNECTING")
+        try:
+            voice_client = await channel.connect()
+        except Exception:
+            if playback_lifecycle.is_current(guild_id, operation_generation):
+                playback_lifecycle.set_state(guild_id, "IDLE")
+            raise
+        if not playback_lifecycle.is_current(guild_id, operation_generation):
+            await voice_client.disconnect(force=True)
+            return None, None, False
+        playback_lifecycle.set_state(guild_id, "READY")
     queue = music_queues.setdefault(guild_id, Queue())
     return queue, voice_client, True
 
@@ -446,9 +473,26 @@ async def restart(client, message, content):
     if queue.current_song is None:
         return await message.channel.send("❌ Nothing is currently playing!")
     user = User(message.author.id)
-    user.add_song_rating(queue.current_song["webpage_url"], 5)
-    queue.repeat_current()
-    voice_client.stop()
+    song = queue.current_song
+    was_paused = voice_client.is_paused()
+    user.add_song_rating(song["webpage_url"], 5)
+    # Invalidate the old FFmpeg callback before stop() can schedule it.
+    playback_lifecycle.stop_source(
+        voice_client,
+        "REPLACING",
+        invalidate=True,
+    )
+    await play_song(
+        voice_client,
+        song,
+        queue,
+        playback_lifecycle.text_channel(message.guild.id) or message.channel,
+        start_offset=0,
+        suppress_start_effects=True,
+        preserve_session=True,
+        start_paused=was_paused,
+    )
+    await refresh_player(message.guild.id)
     
 class FavlistPaginationView(discord.ui.View):
     def __init__(self, user, owner_id, total_pages):
@@ -627,27 +671,36 @@ async def repeat(message, content):
 
 #helper functions
 
-async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False, start_offset=0, suppress_start_effects=False):
+async def play_song(voice_client, song, queue, text_channel, refresh_attempted=False, start_offset=0, suppress_start_effects=False, preserve_session=False, start_paused=False):
     if not song:
+        generation = playback_lifecycle.generation(voice_client.guild.id)
         loop = asyncio.get_running_loop()
         asyncio.run_coroutine_threadsafe(
-            handle_song_finished(voice_client, queue, text_channel),
+            handle_song_finished(voice_client, queue, text_channel, generation=generation),
             loop
         )
         return
     guild_id = voice_client.guild.id
+    if not preserve_session and (voice_client.is_playing() or voice_client.is_paused()):
+        print(
+            f"[MUSIC] Refusing duplicate source start in guild {guild_id}; "
+            "the voice client is already active"
+        )
+        return
     guild = Guild(guild_id)
     volume = guild.get_voice_volume()
     silent = guild.get_voice_silent()
     req_id = song.get("requester_id", None)
     if req_id:
         user = User(req_id)
-    playback_text_channels[guild_id] = text_channel
-    playback_started_at[guild_id] = time.monotonic()
-    playback_start_offsets[guild_id] = max(0.0, float(start_offset))
-    playback_paused_at.pop(guild_id, None)
-    playback_paused_total[guild_id] = 0.0
-    generation = next_playback_generation(guild_id)
+    playback_lifecycle.set_text_channel(guild_id, text_channel)
+    generation = playback_lifecycle.begin_track(guild_id, start_offset)
+    begin_playback_session(
+        guild_id,
+        song,
+        req_id,
+        preserve_session=preserve_session,
+    )
     user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     seek_option = f'-ss {max(0.0, float(start_offset)):.3f} ' if start_offset > 0 else ''
     FFMPEG_OPTIONS = {
@@ -687,6 +740,7 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
                 queue,
                 text_channel,
                 generation=generation,
+                playback_error=True,
             ),
             loop
         )
@@ -709,10 +763,29 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
                 ffmpeg_output,
                 refresh_attempted,
                 generation,
+                playback_error=error is not None,
             ),
             loop
         )
-    voice_client.play(source, after=playback_finished)
+    try:
+        started = playback_lifecycle.start_source(
+            voice_client,
+            source,
+            playback_finished,
+            generation,
+        )
+    except Exception:
+        stderr_file.close()
+        if not finish_playback_session(guild_id, "error"):
+            playback_lifecycle.clear_playback_session_id(guild_id)
+        raise
+    if not started:
+        stderr_file.close()
+        return
+    if start_paused:
+        voice_client.pause()
+        playback_lifecycle.pause(guild_id)
+    reconcile_listeners(voice_client.guild)
     if req_id and not refresh_attempted and not suppress_start_effects:
         user.add_song_rating(song["webpage_url"], 10)
     if not refresh_attempted and not silent and not suppress_start_effects:
@@ -728,21 +801,26 @@ async def handle_song_finished(
     ffmpeg_output="",
     refresh_attempted=False,
     generation=None,
+    playback_error=False,
 ):
     guild_id = voice_client.guild.id
-    if generation is not None and not is_current_generation(guild_id, generation):
-        print(f"[MUSIC] Ignoring stale playback callback for guild {guild_id}")
+    if generation is None:
+        generation = playback_lifecycle.generation(guild_id)
+    if not playback_lifecycle.claim_completion(guild_id, generation):
+        print(f"[MUSIC] Ignoring stale or duplicate playback callback for guild {guild_id}")
         return
     # A user explicitly requested a skip.
-    if guild_id in manual_skips:
+    was_skipped = guild_id in manual_skips
+    if was_skipped:
         manual_skips.discard(guild_id)
     # Detect an expired or otherwise rejected YouTube stream URL.
     elif "403 Forbidden" in ffmpeg_output:
         if not refresh_attempted and song and song.get("webpage_url"):
+            playback_lifecycle.set_state(guild_id, "REPLACING")
             print(f"HTTP 403 detected for: {song.get('title')}")
             try:
                 refreshed = await get_youtube_info(song["webpage_url"])
-                if generation is not None and not is_current_generation(guild_id, generation):
+                if generation is not None and not playback_lifecycle.is_current(guild_id, generation):
                     print(f"[MUSIC] Playback generation changed during URL refresh")
                     return
             except Exception as e:
@@ -757,23 +835,29 @@ async def handle_song_finished(
                     queue,
                     text_channel,
                     refresh_attempted=True,
+                    preserve_session=True,
                 )
                 return
         # Refresh failed or the refreshed URL also returned 403.
+        playback_error = True
         print(f"Unable to recover playback for: {song.get('title') if song else 'Unknown'}")
         await text_channel.send(
             "❌ Couldn't refresh the audio stream. Skipping this song."
         )
-    if generation is not None and not is_current_generation(guild_id, generation):
+    if generation is not None and not playback_lifecycle.is_current(guild_id, generation):
         return
-    # Continue with the next song.
+    if not finish_playback_session(
+        guild_id,
+        "skipped" if was_skipped else "error" if playback_error else "finished",
+    ):
+        playback_lifecycle.clear_playback_session_id(guild_id)
+    # A completion callback owns this transition until the next source starts.
+    playback_lifecycle.set_state(guild_id, "ADVANCING")
     next_song = queue.next()
     if next_song is None:
+        playback_lifecycle.set_state(guild_id, "DRAINING")
         queue.current_song = None
-        playback_started_at.pop(guild_id, None)
-        playback_start_offsets.pop(guild_id, None)
-        playback_paused_at.pop(guild_id, None)
-        playback_paused_total.pop(guild_id, None)
+        playback_lifecycle.clear_session_metadata(guild_id)
         if not Guild(text_channel.guild.id).get_voice_silent():
             await text_channel.send("Leaving the voice channel.")
         await voice_client.disconnect()
@@ -1024,7 +1108,7 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
             queue.add(song)
         added_songs.append(song)
         counter += 1 
-        if voice_client.is_playing():
+        if voice_client.is_playing() or voice_client.is_paused():
             continue
         next_song = queue.next()
         queue.set_current(next_song)
@@ -1056,7 +1140,7 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
             await process_message.edit(content=final_status)
         else:
             await process_message.delete()
-    if voice_client.is_playing():
+    if voice_client.is_playing() or voice_client.is_paused():
             return
     next_song = queue.next()
     queue.set_current(next_song)
