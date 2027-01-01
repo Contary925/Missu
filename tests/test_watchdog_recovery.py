@@ -2,6 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import functions.music.music  # Ensure the watchdog's legacy module reference is loaded.
 from functions.music import watchdog
 from functions.music.playback_lifecycle import playback_lifecycle
 
