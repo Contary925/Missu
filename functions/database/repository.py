@@ -169,6 +169,56 @@ class DatabaseRepository:
 
         return self._playback_from_row(row) if row else None
 
+    def recover_orphaned_playback_sessions(
+        self,
+        ended_at: datetime,
+    ) -> tuple[int, int]:
+        """Close sessions left open by a previous, unclean process exit."""
+        timestamp = self._to_timestamp(ended_at)
+        recovered_playbacks = 0
+        recovered_listeners = 0
+
+        with self.connection:
+            rows = self.connection.execute(
+                """
+                SELECT id
+                FROM playback_sessions
+                WHERE ended_at IS NULL
+                    AND started_at <= ?
+                """,
+                (timestamp,),
+            ).fetchall()
+
+            for (session_id,) in rows:
+                cursor = self.connection.execute(
+                    """
+                    UPDATE playback_sessions
+                    SET ended_at = ?, end_reason = 'error'
+                    WHERE id = ?
+                        AND ended_at IS NULL
+                        AND started_at <= ?
+                    """,
+                    (timestamp, session_id, timestamp),
+                )
+                if cursor.rowcount == 0:
+                    continue
+
+                recovered_playbacks += 1
+                listener_cursor = self.connection.execute(
+                    """
+                    UPDATE listening_sessions
+                    SET
+                        ended_at = ?,
+                        listened_seconds = MAX(0, (? - started_at) / 1000)
+                    WHERE playback_session_id = ?
+                        AND ended_at IS NULL
+                    """,
+                    (timestamp, timestamp, session_id),
+                )
+                recovered_listeners += max(0, listener_cursor.rowcount)
+
+        return recovered_playbacks, recovered_listeners
+
     def finish_playback_session(
         self,
         session_id: int,
