@@ -181,6 +181,12 @@ async def voice_watchdog(client):
 
                 # No current song means there is nothing to recover.
                 if queue is None or queue.current_song is None:
+                    voice_recovery_channels.pop(guild_id, None)
+                    voice_recovery_offsets.pop(guild_id, None)
+                    voice_recovery_paused.pop(guild_id, None)
+                    voice_disconnect_since.pop(guild_id, None)
+                    voice_retry_at.pop(guild_id, None)
+                    voice_recovery_attempts.pop(guild_id, None)
                     continue
 
                 now = loop.time()
