@@ -8,8 +8,14 @@ from .manager import PrivateStore
 from .autosave import AutoSaver
 
 from .sync import sync_on_shutdown
+from functions.database.runtime import database_sync_guard
 
 logger = logging.getLogger(__name__)
+
+
+def _sync_database_and_git() -> bool:
+    with database_sync_guard():
+        return sync_on_shutdown()
 
 _store = None
 _autosaver = None
@@ -80,12 +86,20 @@ def attach_private_store(
                     discord_closed = False
 
                     try:
+                        # Close active playback/listening intervals before
+                        # taking the database snapshot for Git.
+                        from functions.music.session_tracker import (
+                            close_all_playback_sessions,
+                        )
+                        close_all_playback_sessions("stopped")
+
                         # Save all pending private data first.
                         await autosaver.stop()
 
-                        # Synchronize encrypted vault and other Git changes.
+                        # Checkpoint SQLCipher and keep repository operations
+                        # blocked until the Git snapshot has been pushed.
                         sync_ok = await asyncio.to_thread(
-                            sync_on_shutdown
+                            _sync_database_and_git
                         )
 
                         if not sync_ok:
