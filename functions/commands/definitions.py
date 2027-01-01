@@ -913,6 +913,6 @@ COMMAND_METADATA = {
         "description": "Build a user's profile.",
         "slash_enabled": True,
         "guild_only": False,
-        "slash_path": ("profile"),
+        "slash_path": ("profile",),
     },
 }

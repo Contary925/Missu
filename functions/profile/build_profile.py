@@ -30,4 +30,4 @@ async def build_profile(client, message, content):
         inline=False
     )
     embed.set_footer(text="Missu · Music Profile")
-    await message.reply(embed=embed)
+    await message.channel.send(embed=embed)
