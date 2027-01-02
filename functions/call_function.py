@@ -600,7 +600,7 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     "stop", "skip", "queue", "shuffle", "pause", "resume",
     "push", "playnum", "favlist", "repeat", "play favlist",
     "pin", "unpin", "restart", "like", "dislike",
-    "playlist", "playlist default", "link", "lyrics",
+    "playlist", "playlist merge", "playlist default", "link", "lyrics",
     }
 
     silent_music = (
