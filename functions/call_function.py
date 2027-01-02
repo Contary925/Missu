@@ -17,7 +17,8 @@ from functions.reply import reply, reply_add, reply_remove, reply_list, reply_li
 from functions.music.music import (
     play, stop, skip, queue, shuffle, pause, resume, push, playnum,
     favlist, repeat, play_favlist, now_playing, pin, unpin, restart,
-    like, dislike,
+    like, dislike, play_recommendations_command, play_random_command,
+    play_everything_command,
 )
 from classes.guild import Guild
 from functions.music.server_voice_settings import toggle_voice_silent, change_voice_volume
@@ -87,6 +88,9 @@ function_map: dict[str, Callable] = {
 
     # Music
     "play": play,
+    "play recommendations": play_recommendations_command,
+    "play random": play_random_command,
+    "play everything": play_everything_command,
     "stop": stop,
     "skip": skip,
     "queue": queue,
@@ -338,6 +342,15 @@ def build_legacy_content(command, options):
             content = f"{content} -select {limit}".strip()
         return content
 
+    if command == "play recommendations":
+        return str(options.get("playlists") or "").strip()
+
+    if command == "play everything":
+        return str(options.get("excluded") or "").strip()
+
+    if command == "play random":
+        return ""
+
     if command == "volume":
         value = options.get("value")
         return "" if value is None else str(value)
@@ -575,7 +588,8 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
             return 0
 
     singleuser_music_commands = {
-    "play", "stop", "skip", "queue", "shuffle", "pause", "resume",
+    "play", "play recommendations", "play random", "play everything",
+    "stop", "skip", "queue", "shuffle", "pause", "resume",
     "push", "playnum", "favlist", "repeat", "play favlist",
     "pin", "unpin", "restart", "like", "dislike",
     "playlist", "playlist default", "link", "lyrics",
