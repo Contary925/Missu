@@ -134,48 +134,46 @@ def _make_autocomplete(definition, option):
                 if current_folded in name.casefold()
             ][:25]
 
-        if definition.name == "playlist" and option.name == "name":
-            action = getattr(interaction.namespace, "action", None)
-            if action in {
-                "set-default", "delete", "add", "remove", "play",
-                "play-many", "push", "pin", "show", "copy",
-            }:
-                user = User(interaction.user.id)
-                choices = []
-                default_name = user.default_playlist
-                if (
-                    default_name
-                    and default_name in user.playlists
-                    and "default".startswith(current_folded)
-                ):
-                    choices.append(
-                        app_commands.Choice(
-                            name=f"default — {default_name}"[:100],
-                            value=default_name[:100],
-                        )
-                    )
+        playlist_name_options = {
+            "playlist set default", "playlist delete", "playlist play",
+            "playlist push", "playlist pin", "playlist show",
+            "playlist add", "playlist remove", "playlist copy",
+        }
+        if definition.name in playlist_name_options and option.name == "name":
+            user = User(interaction.user.id)
+            choices = []
+            default_name = user.default_playlist
+            if (
+                definition.name in {"playlist play", "playlist push", "playlist pin"}
+                and default_name
+                and default_name in user.playlists
+                and "default".startswith(current_folded)
+            ):
+                choices.append(app_commands.Choice(name=f"default — {default_name}"[:100], value=default_name[:100]))
+            for playlist_name in user.playlists:
+                if current_folded in playlist_name.casefold() and playlist_name != default_name:
+                    choices.append(app_commands.Choice(name=playlist_name[:100], value=playlist_name[:100]))
+            return choices[:25]
 
-                for playlist_name in user.playlists:
-                    if current_folded in playlist_name.casefold():
-                        if playlist_name == default_name:
-                            continue
-                        choices.append(
-                            app_commands.Choice(
-                                name=playlist_name[:100],
-                                value=playlist_name[:100],
-                            )
-                        )
-                return choices[:25]
+        if definition.name in {"playlist merge", "playlist play many"} and option.name in {"name1", "name2", "names"}:
+            user = User(interaction.user.id)
+            return [
+                app_commands.Choice(name=name[:100], value=name[:100])
+                for name in ["favlist", *user.playlists]
+                if current_folded in name.casefold()
+            ][:25]
 
-        if definition.name == "playlist" and option.name == "value":
-            if getattr(interaction.namespace, "action", None) == "add":
-                if "np".startswith(current_folded):
-                    return [
-                        app_commands.Choice(
-                            name="np — Add currently playing song",
-                            value="np",
-                        )
-                    ]
+        if definition.name == "playlist add" and option.name == "query":
+            if "np".startswith(current_folded):
+                return [app_commands.Choice(name="np — Add currently playing song", value="np")]
+
+        if definition.name == "playlist browse" and option.name == "name":
+            user = User(interaction.user.id)
+            return [
+                app_commands.Choice(name=name[:100], value=name[:100])
+                for name in user.playlists
+                if current_folded in name.casefold()
+            ][:25]
 
         return []
 
