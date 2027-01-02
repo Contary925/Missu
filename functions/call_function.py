@@ -25,7 +25,7 @@ from functions.music.server_voice_settings import toggle_voice_silent, change_vo
 from functions.press_F import press_F
 from functions.music.playlists import (
     playlist, playlist_default, merge_playlists,
-    playlist_create_command, playlist_set_default_command,
+    playlist_create_command, playlist_set_default_command, playlist_rename_command,
     playlist_add_command, playlist_remove_command, playlist_delete_command,
     playlist_play_command, playlist_play_many_command,
     playlist_push_command, playlist_pin_command,
@@ -116,6 +116,7 @@ function_map: dict[str, Callable] = {
     "playlist add": playlist_add_command,
     "playlist remove": playlist_remove_command,
     "playlist delete": playlist_delete_command,
+    "playlist rename": playlist_rename_command,
     "playlist play": playlist_play_command,
     "playlist play many": playlist_play_many_command,
     "playlist push": playlist_push_command,
@@ -465,7 +466,7 @@ def build_legacy_content(command, options):
         query = str(options.get("query") or "").strip()
         return f"{name} {query}".strip()
 
-    if command in {"playlist delete", "playlist play", "playlist push", "playlist pin", "playlist show"}:
+    if command in {"playlist delete", "playlist rename", "playlist play", "playlist push", "playlist pin", "playlist show"}:
         return str(options.get("name") or "").strip()
 
     if command == "playlist play many":
@@ -663,7 +664,7 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     "push", "playnum", "favlist", "repeat", "play favlist",
     "pin", "unpin", "restart", "like", "dislike",
     "playlist", "playlist create", "playlist set default", "playlist add",
-    "playlist remove", "playlist delete", "playlist play", "playlist play many",
+    "playlist remove", "playlist delete", "playlist rename", "playlist play", "playlist play many",
     "playlist push", "playlist pin", "playlist show", "playlist showall",
     "playlist visibility", "playlist browse", "playlist copy", "playlist merge",
     "playlist default", "link", "lyrics",
