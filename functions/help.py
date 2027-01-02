@@ -142,7 +142,7 @@ Pinned songs have priority over regular songs. The current song cannot be pinned
 - `skip` also affects its rating.
 
 **Server settings (administrators)**
-- `silent` — toggle silent mode for Slash Commands only. Their responses become ephemeral while enabled; the interactive player remains visible to everyone. Prefix-command responses are unaffected.
+- `silent` — toggle silent mode for music Slash Commands only. Their responses become ephemeral while enabled; the interactive player remains visible to everyone. Prefix-command responses are unaffected.
 - `volume [0.0–2.0]` — set playback volume.
 
 **Player**
