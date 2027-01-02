@@ -67,9 +67,7 @@ async def on_ready():
 
     print(f"Logged in as {client.user}")
 
-    # Slash commands must be synchronized on every normal startup as well.
-    # Keep this outside the reboot-notification branch: otherwise a regular
-    # restart returns before syncing newly added or changed command options.
+    # Sync globally on normal startup too, not only after a reboot command.
 
     if os.environ.pop("REBOOT_NOTICE", None) != "1":
         return
