@@ -324,6 +324,7 @@ async def make_ai_call(client, message, content, mode="normal"):
             message_id=interaction.id,
             channel_id=interaction.channel_id,
             guild_id=interaction.guild_id,
+            fail_if_not_exists=True,
         )
         await waiting_msg.delete()
         await send_long_message(
@@ -426,7 +427,6 @@ async def send_long_message(channel, text, limit=1900, reference=None):
                     chunk,
                     reference=reference,
                     mention_author=False,
-                    fail_if_not_exists=True,
                 )
                 return
             except discord.HTTPException as exc:
