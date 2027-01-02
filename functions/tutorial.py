@@ -137,7 +137,7 @@ TUTORIALS = {
             {
                 "title": "Play your favlist",
                 "description": "Use `uwu playfav` to add your saved songs to the queue. "
-                               "You can also choose the favlist source in `/play` autocomplete.",
+                               "You can also use the dedicated `/playfav` command.",
             },
             {
                 "title": "Browse other users' favlists",
