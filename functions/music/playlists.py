@@ -456,6 +456,9 @@ async def copy_users_playlist(client, message, args, pushing=False, pinning=Fals
 
 async def merge_playlists(client, message, args, pushing=False, pinning=False):
     """Merge two playlists into a new playlist."""
+    delete_sources = args.rstrip().casefold().endswith(" --delete-sources")
+    if delete_sources:
+        args = args.rstrip()[:-len(" --delete-sources")].rstrip()
     match = re.fullmatch(r"\s*(.+?)\s*,\s*(.+?)\s+as\s+(.+?)\s*", args, re.IGNORECASE)
     if not match:
         return await message.channel.send(
@@ -464,7 +467,9 @@ async def merge_playlists(client, message, args, pushing=False, pinning=False):
 
     source_names = [match.group(1).strip(), match.group(2).strip()]
     new_name = match.group(3).strip()
-    result = User(message.author.id).playlist_merge(source_names, new_name)
+    result = User(message.author.id).playlist_merge(
+        source_names, new_name, delete_sources=delete_sources
+    )
 
     if result == "invalid_name":
         return await message.channel.send(
@@ -480,4 +485,5 @@ async def merge_playlists(client, message, args, pushing=False, pinning=False):
         return await message.channel.send("❌ Both source playlists are empty.")
     return await message.channel.send(
         f'✅ Created **{new_name}** with {result} unique songs from **{source_names[0]}** and **{source_names[1]}**.'
+        + (" Source playlists were deleted." if delete_sources else "")
     )
