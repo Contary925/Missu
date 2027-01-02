@@ -128,5 +128,41 @@ class PlaylistMergeTests(unittest.TestCase):
         self.assertEqual(user.playlists["Combined"], {"existing": "Existing"})
 
 
+
+class PlaylistRenameTests(unittest.TestCase):
+    def test_rename_preserves_playlist_contents(self):
+        songs = {"https://youtu.be/dQw4w9WgXcQ": "Track"}
+        user = make_user({"Old name": songs})
+
+        result = user.playlist_rename("Old name", "New name")
+
+        self.assertEqual(result, "renamed")
+        self.assertEqual(user.playlists, {"New name": songs})
+
+    def test_rename_rejects_missing_source(self):
+        user = make_user()
+
+        self.assertEqual(user.playlist_rename("Missing", "New"), "missing_source")
+
+    def test_rename_does_not_overwrite_existing_playlist(self):
+        user = make_user({"Old": {"old": "Old"}, "Taken": {"taken": "Taken"}})
+
+        result = user.playlist_rename("Old", "Taken")
+
+        self.assertEqual(result, "already_exists")
+        self.assertEqual(set(user.playlists), {"Old", "Taken"})
+        self.assertEqual(user.playlists["Taken"], {"taken": "Taken"})
+
+    def test_rename_rejects_reserved_name(self):
+        user = make_user({"Old": {}})
+
+        self.assertEqual(user.playlist_rename("Old", "New AS Name"), "invalid_name")
+
+    def test_rename_same_name_is_reported(self):
+        user = make_user({"Same": {}})
+
+        self.assertEqual(user.playlist_rename("Same", "Same"), "same_name")
+
+
 if __name__ == "__main__":
     unittest.main()
