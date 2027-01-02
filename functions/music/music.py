@@ -1057,7 +1057,8 @@ async def play_recommendations(message, pushing=False, pinning=False, shuffle=Fa
     if not ok:
         return
     user = User(message.author.id)
-    songs=[]
+    library_songs = await get_all_songs(message.author.id)
+    songs = []
     if query:
         requested_playlists = [part.strip() for part in query.split(',') if part.strip()]
         playlists = []
@@ -1083,9 +1084,8 @@ async def play_recommendations(message, pushing=False, pinning=False, shuffle=Fa
                     "webpage_url": song_url 
                 })
     else:
-        songs = await get_all_songs(message.author.id)
+        songs = library_songs
     # Selected playlists determine seeds; exclusions always cover the full library.
-    library_songs = await get_all_songs(message.author.id)
     recommendations = await get_recommendations_for_songs(
         songs,
         message,
