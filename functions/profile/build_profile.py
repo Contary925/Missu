@@ -153,8 +153,11 @@ async def build_profile(client, message, content):
             music_stats,
             refresh_outcome,
         ) = await get_music_profile(user, manual_refresh=manual_refresh)
-    finally:
-        await process_message.delete()
+    except Exception:
+        await process_message.edit(
+            content="Something went wrong while loading your music profile."
+        )
+        raise
 
     embed = _build_profile_embed(
         message.author,
@@ -164,7 +167,8 @@ async def build_profile(client, message, content):
         music_stats,
         refresh_outcome,
     )
-    await message.channel.send(
+    await process_message.edit(
+        content=None,
         embed=embed,
         view=MusicProfileView(message.author),
     )
