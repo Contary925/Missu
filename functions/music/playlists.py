@@ -19,6 +19,7 @@ async def playlist(client, message, content, shuffle=False):
             "remove": remove_from_playlist,
             "-": remove_from_playlist,
             "delete": playlist_delete,
+            "rename": playlist_rename,
             "play": play_playlist,
             "play many": play_multiple_playlists,
             "push": play_playlist,
@@ -64,6 +65,7 @@ playlist_set_default_command = _make_playlist_action("set default")
 playlist_add_command = _make_playlist_action("add")
 playlist_remove_command = _make_playlist_action("remove")
 playlist_delete_command = _make_playlist_action("delete")
+playlist_rename_command = _make_playlist_action("rename")
 playlist_play_command = _make_playlist_action("play")
 playlist_play_many_command = _make_playlist_action("play many")
 playlist_push_command = _make_playlist_action("push")
@@ -116,6 +118,30 @@ async def playlist_create(client, message, args, pushing=False, pinning=False):
             await message.channel.send(f'✅ Successfully created the playlist "{' '.join(args.replace(',', ' ').split())}"!')
         case False:
             await message.channel.send(f'❌ A playlist "{' '.join(args.replace(',', ' ').split())}" already exists!')
+
+async def playlist_rename(client, message, args, pushing=False, pinning=False):
+    match = re.fullmatch(r"\\s*(.+?)\\s+as\\s+(.+?)\\s*", args, re.IGNORECASE)
+    if not match:
+        return await message.channel.send(
+            "❌ Invalid syntax! Usage: uwu playlist rename old_name as new_name."
+        )
+
+    old_name, new_name = match.group(1).strip(), match.group(2).strip()
+    result = User(message.author.id).playlist_rename(old_name, new_name)
+    if result == "renamed":
+        return await message.channel.send(
+            f'✅ Renamed playlist **{old_name}** to **{new_name}**.'
+        )
+    if result == "missing_source":
+        return await message.channel.send(f'❌ No playlist "{old_name}" found.')
+    if result == "already_exists":
+        return await message.channel.send(f'❌ A playlist named "{new_name}" already exists.')
+    if result == "same_name":
+        return await message.channel.send("❌ The new name is the same as the current name.")
+    return await message.channel.send(
+        '❌ The new playlist name cannot contain " as " or the excluded-list delimiter " -".'
+    )
+
 
 async def playlist_delete(client, message, args, pushing=False, pinning=False):
     user = User(message.author.id)
