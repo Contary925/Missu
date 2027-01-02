@@ -122,7 +122,7 @@ Join a voice channel before using music commands. New songs are queued if playba
 - `play recommendations [playlist1], [playlist2] [-t 0–100]` — get personalized recommendations using selected collections as seeds; omit the list to use the full collection.
 - Temperature `0` selects the highest-rated songs deterministically. Higher values make selection more random and reduce the influence of ratings.
 - Examples: `uwu play random -t 50`, `uwu play recommendations -t 50`.
-- `-t` can be combined with `-s` in either order.
+- For random playback, `-t` can be combined with `-s` in either order.
 - `pause`, `resume`, `skip` (`next`), `stop`, `restart`.
 - `repeat [count]` — repeat the current song (default: 1).
 
