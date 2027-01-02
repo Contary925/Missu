@@ -326,7 +326,7 @@ class PlayerView(discord.ui.View):
         song = music_module.music_queues[self.guild_id].current_song
         result = User(interaction.user.id).add_to_favlist(
             {
-                "url": song["webpage_url"],
+                "webpage_url": song["webpage_url"],
                 "title": song.get("title", "Unknown title"),
             }
         )

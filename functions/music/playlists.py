@@ -116,15 +116,18 @@ async def add_to_playlist(client, message, args, pushing=False, pinning=False):
         song_name = song_name.strip()
         await message.channel.send('Searching for your song...')
         songs = await get_youtube_info(song_name)
-    count = 0
+    added = []
     for song in songs:
-        count += 1
-        user.add_to_playlist(playlist, song)
+        if user.add_to_playlist(playlist, song):
+            added.append(song)
+    count = len(added)
+    if not count:
+        return await message.channel.send("❌ No songs were added; they may already be in the playlist.")
     match count:
         case 0:
             return await message.channel.send("❌ Couldn't find your song...")
         case 1:
-            title = song["title"]
+            title = added[0]["title"]
             return await message.channel.send(f'✅ Added the song **{title.replace('*', '\\*')}** to playlist **{playlist}**!')
         case _:
             return await message.channel.send(f'✅ Added {count} songs to playlist **{playlist}**!')
@@ -140,13 +143,22 @@ async def remove_from_playlist(client, message, args, pushing=False, pinning=Fal
     if index is None:
         return await message.channel.send('❌ Incorrect playlist name!')
     index = index.strip()
-    if (
-        not index.isdigit()
-        or int(index) < 1
-        or int(index) > len(user.playlists[playlist])
-    ):
-        return await message.channel.send("❌ Invalid index!")
-    song_title = user.remove_from_playlist(playlist, int(index))
+    if index.isdigit():
+        song_title = user.remove_from_playlist(playlist, int(index))
+    else:
+        if index.casefold() == "np":
+            queue = music_queues.get(message.guild.id)
+            target_song = queue.current_song if queue else None
+            if target_song is None:
+                return await message.channel.send("❌ Nothing is currently playing!")
+        else:
+            songs = await get_youtube_info(index)
+            if not songs:
+                return await message.channel.send(f"❌ Couldn't find anything for **{index}**.")
+            target_song = songs[0]
+        song_title = user.remove_from_playlist(playlist, target_song)
+    if song_title is None:
+        return await message.channel.send("❌ The song was not found in that playlist!")
     return await message.channel.send(f'✅ Removed the song "{song_title.replace('*', '\\*')}" from the playlist "{playlist}"!')
     
 

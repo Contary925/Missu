@@ -1,5 +1,7 @@
 import random
 
+from functions.music.video_identity import same_video
+
 class Queue():
     def __init__(self):
         self.songs = []
@@ -9,6 +11,13 @@ class Queue():
     def next(self):
         if self.songs:
             return self.songs.pop(0)
+        return None
+
+    def remove_song(self, target):
+        """Remove the first queued (not currently playing) matching video."""
+        for index, song in enumerate(self.songs):
+            if same_video(song, target):
+                return self.songs.pop(index)
         return None
     def is_empty(self):
         return len(self.songs) == 0

@@ -1,5 +1,6 @@
 import discord
 
+from functions.music.video_identity import get_video_id, same_video
 from classes.gif import Gif
 from private_store.runtime import get_store
 
@@ -74,18 +75,27 @@ class User():
 
     def add_to_favlist(self, song: dict):
         def add(favlist):
-            if song["url"] in favlist:
+            video_id = get_video_id(song)
+            if video_id is None:
                 return 0
-            favlist[song["url"]] = song["title"]
+            if any(same_video(existing_url, song) for existing_url in favlist):
+                return 0
+            favlist[song["webpage_url"]] = song["title"]
             return 1
         return self._mutate_data("favlist", add, default={})
 
-    def remove_from_favlist(self, index: int) -> str:
+    def remove_from_favlist(self, target) -> str | None:
         def remove(favlist):
-            if index > len(favlist) or index < 1:
-                return 'Song with index not found'
-            url = list(favlist)[index - 1]
-            return favlist.pop(url)
+            if isinstance(target, int):
+                if target > len(favlist) or target < 1:
+                    return None
+                url = list(favlist)[target - 1]
+            else:
+                url = next(
+                    (url for url in favlist if same_video(url, target)),
+                    None,
+                )
+            return favlist.pop(url) if url is not None else None
         return self._mutate_data("favlist", remove, default={})
 
     def show_favlist(self, page=0) -> str:
@@ -279,21 +289,31 @@ class User():
         def add(playlists):
             if playlist not in playlists:
                 raise KeyError(f"Playlist not found: {playlist}")
+            video_id = get_video_id(song)
+            if video_id is None:
+                return False
+            if any(same_video(existing_url, song) for existing_url in playlists[playlist]):
+                return False
             playlists[playlist][song["webpage_url"]] = song["title"]
-        self._mutate_data("playlists", add, default={})
+            return True
+        return self._mutate_data("playlists", add, default={})
 
 
-    def remove_from_playlist(self, playlist, index):
+    def remove_from_playlist(self, playlist, target):
         def remove(playlists):
             if playlist not in playlists:
                 raise KeyError(f"Playlist not found: {playlist}")
             songs = playlists[playlist]
-            if index < 1 or index > len(songs):
-                raise IndexError("Song index out of range")
-            song_url = list(songs)[index - 1]
-            title = songs[song_url]
-            del songs[song_url]
-            return title
+            if isinstance(target, int):
+                if target < 1 or target > len(songs):
+                    return None
+                song_url = list(songs)[target - 1]
+            else:
+                song_url = next(
+                    (url for url in songs if same_video(url, target)),
+                    None,
+                )
+            return songs.pop(song_url) if song_url is not None else None
         return self._mutate_data("playlists", remove, default={})
 
 
