@@ -81,9 +81,16 @@ TUTORIALS = {
         "steps": [
             {
                 "title": "Create a playlist",
-                "description": "Use `uwu playlist create [name]` or `/playlist` → Create. "
+                "description": "Use `uwu playlist create [name]` or `/playlist create`. "
                                "Choose a short name that is easy to remember.",
                 "exercise": "playlist",
+            },
+            {
+                "title": "Merge playlists",
+                "description": "Use `uwu playlist merge [name1], [name2] as [new name]` or "
+                               "`/playlist merge` to combine two collections into a new playlist. "
+                               "Duplicate YouTube videos are included only once. Playlist names "
+                               "cannot contain ` as ` because it is the command separator.",
             },
             {
                 "title": "Add and remove songs",
@@ -96,11 +103,11 @@ TUTORIALS = {
                 "title": "View your playlists",
                 "description": "Use `uwu playlist showall` to list your playlists and "
                                "`uwu playlist show [name]` to inspect one playlist. "
-                               "In Slash, use the Show all or Show action.",
+                               "In Slash, use `/playlist show-all` or `/playlist show`.",
             },
             {
                 "title": "Play a playlist",
-                "description": "Use `uwu playlist play [name]` or `/playlist` → Play. "
+                "description": "Use `uwu playlist play [name]` or `/playlist play`. "
                                "Type `default` in the playlist name autocomplete to select "
                                "your default playlist.",
                 "exercise": "default",
