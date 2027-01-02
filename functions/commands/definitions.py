@@ -65,7 +65,7 @@ COMMAND_METADATA = {
     "play recommendations": {
         "description": "Generate personalized music recommendations.",
         "defer": True, "guild_only": True, "slash_enabled": True,
-        "slash_path": ("play-recommendations",),
+        "slash_path": ("play", "recommendations"),
         "options": (
             CommandOption(name="playlists", description="Optional comma-separated playlists to use as seeds.", autocomplete=True),
             CommandOption(name="pushing", description="Add recommendations to play next.", option_type="boolean"),
