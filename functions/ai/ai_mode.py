@@ -317,13 +317,12 @@ async def make_ai_call(client, message, content, mode="normal"):
     )
 
     if mode == "help" and getattr(message, "is_interaction", False):
-        # Keep the waiting response ephemeral, then publish the final answer
-        # through the same interaction webhook as a public follow-up.
-        await waiting_msg.delete()
+        # Edit the public initial interaction response in place. This keeps
+        # the final answer attached to the original Slash Command.
         await send_long_message(
             message.channel,
             full_response,
-            ephemeral=False,
+            first_send=message._interaction.edit_original_response,
         )
     else:
         await send_long_message(message.channel, full_response)
@@ -351,7 +350,7 @@ async def switch(client, message, args):
     user.set_selected_ai_dialogue(name)
     await message.channel.send(f"Done! Selected ai dialogue set to **{name}**.")
 
-async def send_long_message(channel, text, limit=1900, **send_kwargs):
+async def send_long_message(channel, text, limit=1900, first_send=None, **send_kwargs):
     """Send long Discord messages without breaking Markdown code fences."""
 
     def fence_prefix(state):
@@ -400,15 +399,25 @@ async def send_long_message(channel, text, limit=1900, **send_kwargs):
             marker + info,
         )
 
+    first_chunk = first_send is not None
+
     async def send_chunk(content, start_state, end_state):
+        nonlocal first_chunk
         chunk = (
             fence_prefix(start_state)
             + content
             + fence_suffix(end_state)
         )
 
-        if chunk:
-            await channel.send(chunk, **send_kwargs)
+        if not chunk:
+            return
+
+        if first_chunk:
+            first_chunk = False
+            await first_send(content=chunk)
+            return
+
+        await channel.send(chunk, **send_kwargs)
 
     lines = text.splitlines(keepends=True)
 
