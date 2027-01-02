@@ -120,7 +120,7 @@ async def playlist_create(client, message, args, pushing=False, pinning=False):
             await message.channel.send(f'❌ A playlist "{' '.join(args.replace(',', ' ').split())}" already exists!')
 
 async def playlist_rename(client, message, args, pushing=False, pinning=False):
-    match = re.fullmatch(r"\\s*(.+?)\\s+as\\s+(.+?)\\s*", args, re.IGNORECASE)
+    match = re.fullmatch(r"\s*(.+?)\s+as\s+(.+?)\s*", args, re.IGNORECASE)
     if not match:
         return await message.channel.send(
             "❌ Invalid syntax! Usage: uwu playlist rename old_name as new_name."
