@@ -71,7 +71,7 @@ Profile metadata retrieval requires a YouTube Data API v3 key in `YOUTUBE_API_KE
 
 ### Personalized recommendations
 
-Use `uwu play recommendations` to generate a queue of up to **20 recommended tracks**.
+Use `uwu play recommendations` or `/play recommendations` to generate a queue of up to **20 recommended tracks**. Optionally select one or more playlists (including `favlist`) as recommendation seeds.
 
 Missu uses the user's saved music collection as seed material, retrieves related tracks through YouTube Music radio recommendations (`ytmusicapi`), and selects suitable candidates using the user's song ratings.
 
@@ -97,8 +97,8 @@ uwu play recommendations -t 50
 
 Slash Command examples:
 ```text
-/play-random temperature:50
-/play-recommendations temperature:50
+/play random temperature:50
+/play recommendations temperature:50
 ```
 
 For random playback, prefix commands accept `-t` and `-s` in either order. Slash commands use the `temperature` option.
@@ -130,7 +130,7 @@ Unlike ordinary uniform random selection, this command takes user ratings into a
 Use the `temperature` option to control the balance between rating-based selection and randomness (range **0–100**, default **25**). At `0`, the highest-rated tracks are selected deterministically; higher values make the selection increasingly random.
 
 Prefix: `uwu play random -t 50`
-Slash: `/play-random temperature:50`
+Slash: `/play random temperature:50`
 
 Random selection uses weighted sampling without replacement. It does not require YouTube Music radio recommendations.
 
@@ -176,9 +176,7 @@ Missu also exposes frequently used features through Discord Slash Commands. Use 
 - `/play random` — play up to 20 randomly selected saved songs; `temperature` controls rating influence.
 - `/play recommendations` — generate recommendations, optionally using selected playlists and/or `favlist` as seeds. Playlist autocomplete reflects the user's own collections. Recommendations are already randomized, so there is no shuffle option.
 - `/play everything` — play saved songs, optionally excluding selected playlists and `favlist`.
-- `/playfav` — play your favourite songs, with optional shuffle, push and pin settings.
 - **Silent mode** affects music Slash Commands only: their responses are ephemeral while it is enabled. The interactive music player remains visible to everyone. Prefix-command responses are not affected.
-- `/playfav` — play your favourite songs, with optional shuffle, push and pin settings.
 - `/playlist` — create, manage, browse and play playlists through its action option. Use `Remove song` with a playlist name and a position, `np`, YouTube URL or search query to remove one matching song. To play a named playlist, choose the `Play` action and provide its name; use `Play multiple` for several playlists.
 - `/queue` — show the current queue; its `remove` option accepts a queue position, `last`, `np`, YouTube URL or search query. The currently playing queue entry cannot be removed.
 - `/ai chat` — use Normal AI and manage dialogues.
