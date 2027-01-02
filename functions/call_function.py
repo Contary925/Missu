@@ -454,6 +454,44 @@ def build_legacy_content(command, options):
         user_id = getattr(user, "id", user)
         return f"<@{user_id}>" if user_id is not None else ""
 
+    if command == "playlist create":
+        return str(options.get("name") or "").strip()
+
+    if command == "playlist set default":
+        return str(options.get("name") or "").strip()
+
+    if command in {"playlist add", "playlist remove"}:
+        name = str(options.get("name") or "").strip()
+        query = str(options.get("query") or "").strip()
+        return f"{name} {query}".strip()
+
+    if command in {"playlist delete", "playlist play", "playlist push", "playlist pin", "playlist show"}:
+        return str(options.get("name") or "").strip()
+
+    if command == "playlist play many":
+        return str(options.get("names") or "").strip()
+
+    if command == "playlist visibility":
+        return str(options.get("value") or "").strip()
+
+    if command == "playlist browse":
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        name = str(options.get("name") or "").strip()
+        mention = f"<@{user_id}>" if user_id is not None else ""
+        return f"browse {mention}{'=' + name if name else ''}".strip()
+
+    if command == "playlist copy":
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        name = str(options.get("name") or "").strip()
+        new_name = str(options.get("new_name") or "").strip()
+        alias = f" AS {new_name}" if new_name else ""
+        return f"copy <@{user_id}> = {name}{alias}".strip()
+
+    if command == "playlist showall":
+        return ""
+
     if command == "playlist":
         action = str(options.get("action") or "").strip()
         name = str(options.get("name") or "").strip()
