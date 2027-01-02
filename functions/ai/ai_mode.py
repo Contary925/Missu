@@ -426,7 +426,7 @@ async def send_long_message(channel, text, limit=1900, reference=None):
                     chunk,
                     reference=reference,
                     mention_author=False,
-                    fail_if_not_exists=False,
+                    fail_if_not_exists=True,
                 )
                 return
             except discord.HTTPException as exc:
