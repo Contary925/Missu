@@ -82,7 +82,7 @@ TUTORIALS = {
             {
                 "title": "Create a playlist",
                 "description": "Use `uwu playlist create [name]` or `/playlist create`. "
-                               "Choose a short name that is easy to remember.",
+                               "Choose a short name that is easy to remember. Rename a playlist with `uwu playlist rename [old name] as [new name]` or `/playlist rename`.",
                 "exercise": "playlist",
             },
             {
