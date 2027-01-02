@@ -85,15 +85,23 @@ async def on_ready():
     if interaction_token and application_id:
         try:
             async with aiohttp.ClientSession() as session:
-                webhook = discord.Webhook.partial(
-                    id=int(application_id),
-                    token=interaction_token,
-                    session=session,
+                url = (
+                    f"https://discord.com/api/v10/webhooks/"
+                    f"{application_id}/{interaction_token}?wait=true"
                 )
-                await webhook.send(
-                    "Back to work!",
-                    ephemeral=True,
-                )
+
+                async with session.post(
+                    url,
+                    json={
+                        "content": "Back to work!",
+                        "flags": 64, # =ephemeral
+                    },
+                ) as response:
+                    if response.status not in (200, 201):
+                        raise RuntimeError(
+                            f"Discord API returned {response.status}: "
+                            f"{await response.text()}"
+                        )
 
             return
 
