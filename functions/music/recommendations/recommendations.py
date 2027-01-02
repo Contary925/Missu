@@ -136,7 +136,7 @@ async def get_recommendations_for_songs(raw_songs, message, temperature=25, no_f
         fallback_seeds,
         all_song_rating_records,
         excluded_urls=(
-            songs + [
+            excluded_library_urls + [
                 song["webpage_url"]
                 for song in selected_songs
             ]
