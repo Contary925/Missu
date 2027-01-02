@@ -97,8 +97,8 @@ uwu play recommendations -t 50
 
 Slash Command examples:
 ```text
-/play query:random temperature:50
-/play query:recommendations temperature:50
+/play-random temperature:50
+/play-recommendations temperature:50
 ```
 
 For prefix commands, `-t` can be combined with `-s` in either order. For Slash Commands, use the `temperature` option.
@@ -130,7 +130,7 @@ Unlike ordinary uniform random selection, this command takes user ratings into a
 Use the `temperature` option to control the balance between rating-based selection and randomness (range **0–100**, default **25**). At `0`, the highest-rated tracks are selected deterministically; higher values make the selection increasingly random.
 
 Prefix: `uwu play random -t 50`
-Slash: `/play query:random temperature:50`
+Slash: `/play-random temperature:50`
 
 Random selection uses weighted sampling without replacement. It does not require YouTube Music radio recommendations.
 
