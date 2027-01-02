@@ -61,6 +61,26 @@ class PlaylistMergeTests(unittest.TestCase):
             },
         )
 
+    def test_merge_preserves_sources_by_default(self):
+        user = make_user({"First": {}, "Second": {}})
+
+        result = user.playlist_merge(["First", "Second"], "Combined")
+
+        self.assertEqual(result, 0)
+        self.assertIn("First", user.playlists)
+        self.assertIn("Second", user.playlists)
+        self.assertIn("Combined", user.playlists)
+
+    def test_merge_deletes_sources_only_when_requested(self):
+        user = make_user({"First": {}, "Second": {}})
+
+        result = user.playlist_merge(["First", "Second"], "Combined", delete_sources=True)
+
+        self.assertEqual(result, 0)
+        self.assertNotIn("First", user.playlists)
+        self.assertNotIn("Second", user.playlists)
+        self.assertIn("Combined", user.playlists)
+
     def test_merge_rejects_reserved_name(self):
         user = make_user({"First": {}, "Second": {}})
         self.assertEqual(
