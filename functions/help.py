@@ -438,7 +438,7 @@ The bot needs Manage Messages and Manage Webhooks permissions. Static and animat
 
 async def help_profile(message):
     text = """# Music Profile
-Use `uwu profile` or `/profile` to analyse your saved music.
+Use `uwu profile` or `/profile` to view your saved music profile. Use `uwu profile refresh` or `/profile action: Refresh profile` to request a manual update. Profiles are cached for 24 hours; manual refreshes are limited to once per hour.
 
 Missu analyses up to 50 of your highest-rated saved tracks from your favlist and playlists. It combines YouTube metadata with your song ratings, then uses AI to describe your genres, moods and overall musical taste.
 
