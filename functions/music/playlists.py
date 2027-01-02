@@ -116,10 +116,13 @@ async def add_to_playlist(client, message, args, pushing=False, pinning=False):
         song_name = song_name.strip()
         await message.channel.send('Searching for your song...')
         songs = await get_youtube_info(song_name)
-    count = 0
+    added = []
     for song in songs:
-        count += 1
-        user.add_to_playlist(playlist, song)
+        if user.add_to_playlist(playlist, song):
+            added.append(song)
+    count = len(added)
+    if not count:
+        return await message.channel.send("❌ No songs were added; they may already be in the playlist.")
     match count:
         case 0:
             return await message.channel.send("❌ Couldn't find your song...")
