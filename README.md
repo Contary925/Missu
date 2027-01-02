@@ -101,7 +101,7 @@ Slash Command examples:
 /play-recommendations temperature:50
 ```
 
-For prefix commands, `-t` can be combined with `-s` in either order. For Slash Commands, use the `temperature` option.
+For random playback, prefix commands accept `-t` and `-s` in either order. Slash commands use the `temperature` option.
 
 If the initial seed selection does not produce enough results, Missu can use additional seeds as a fallback. When recommendations are requested from explicitly selected playlists, the fallback behavior is restricted.
 
