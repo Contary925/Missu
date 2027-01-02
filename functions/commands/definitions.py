@@ -88,6 +88,11 @@ COMMAND_METADATA = {
                 min_value=1,
                 max_value=10,
             ),
+            CommandOption(
+                name="temperature",
+                description="Random selection temperature (0-100).",
+                option_type="integer",
+            ),
         ),
     },
     "skip": {

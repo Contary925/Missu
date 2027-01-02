@@ -78,6 +78,8 @@ FALLBACK_SEEDS = {
 }
 
 async def get_recommendations_for_songs(raw_songs, message, temperature = 25, no_fallback=False):
+    if temperature < 0:
+        return []
     processing_message = await message.channel.send("Generating recommendations...")
     user_id = message.author.id
     songs = retrieve_urls(dedup(raw_songs))
@@ -86,11 +88,17 @@ async def get_recommendations_for_songs(raw_songs, message, temperature = 25, no
         song: all_song_rating_records.get(song, 0)
         for song in songs
     }
-    weights = calculate_weights_from_ratings(ratings, temperature=temperature)
-    selected_seeds = weighted_sample_without_replacement(
-        weights,
-        len(weights)
-    )
+    if temperature == 0:
+        selected_seeds = sorted(
+            ratings,
+            key=lambda url: -ratings[url]
+        )
+    else:
+        weights = calculate_weights_from_ratings(ratings, temperature=temperature)
+        selected_seeds = weighted_sample_without_replacement(
+            weights,
+            len(weights)
+        )
     # print("Selected seeds:")
     # for seed in selected_seeds[:5]:
     #     print(f"Url: {seed}")
@@ -130,8 +138,10 @@ async def get_recommendations_for_songs(raw_songs, message, temperature = 25, no
     return selected_songs + fallback_songs
     
 
-def select_random_songs(raw_songs, userID, temperature=25):
+def select_random_songs(raw_songs, userID, temperature=25, count=20):
     #this returns song objects, not the URLs
+    if temperature < 0:
+        return []
     songs = dedup(raw_songs)
     all_song_rating_records = get_database_repository().get_song_ratings(userID)
     ratings = {
@@ -140,8 +150,14 @@ def select_random_songs(raw_songs, userID, temperature=25):
         )
         for song in songs
     }
-    weights = calculate_weights_from_ratings(ratings, temperature=temperature)
-    selected_urls = weighted_sample_without_replacement(weights, 20)
+    if temperature == 0:
+        selected_urls = sorted(
+            ratings,
+            key=lambda url: -ratings[url]
+        )[:count]
+    else:
+        weights = calculate_weights_from_ratings(ratings, temperature=temperature)
+        selected_urls = weighted_sample_without_replacement(weights, count)
     songs_by_url = {song['webpage_url']: song for song in songs}
     return [songs_by_url[url] for url in selected_urls]
 

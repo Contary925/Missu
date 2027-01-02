@@ -58,6 +58,7 @@ async def _handle_play_recommendations(client, message, options):
         pinning=options["pinning"],
         shuffle=options["shuffle"],
         query=options["query"],
+        temperature=options["temperature"],
     )
 
 
@@ -67,6 +68,7 @@ async def _handle_play_random(client, message, options):
         pushing=options["pushing"],
         pinning=options["pinning"],
         shuffle=options["shuffle"],
+        temperature=options["temperature"],
     )
 
 
@@ -135,8 +137,12 @@ HANDLERS = {
     "search": _handle_play_search,
 }
 
+import re
+TEMPERATURE_PATTERN = re.compile(
+    r"(?<!\S)-t(?:[ \t]+(\S+))?(?!\S)"
+)
 
-async def play(client, message, content, pushing=False, pinning=False, shuffle=False):
+async def play(client, message, content, pushing=False, pinning=False, shuffle=False, temperature=25):
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
 
@@ -144,6 +150,29 @@ async def play(client, message, content, pushing=False, pinning=False, shuffle=F
     if content.casefold().endswith("-s"):
         shuffle = True
         content = content[:-2].strip()
+
+    # Parse temperature option.
+    temperature_match = TEMPERATURE_PATTERN.search(content)
+
+    if temperature_match:
+        raw_temperature = temperature_match.group(1)
+
+        if raw_temperature is None or not raw_temperature.isdigit():
+            return await message.channel.send(
+                "❌ Temperature must be an integer between 0 and 100."
+            )
+
+        temperature = int(raw_temperature)
+
+        if not 0 <= temperature <= 100:
+            return await message.channel.send(
+                "❌ Temperature must be an integer between 0 and 100."
+            )
+
+        content = (
+            content[:temperature_match.start()]
+            + content[temperature_match.end():]
+        ).strip()
 
     select = "-select" in content.casefold()
     select_limit = 5
@@ -161,6 +190,7 @@ async def play(client, message, content, pushing=False, pinning=False, shuffle=F
         "select_limit": select_limit,
         "pushing": pushing,
         "pinning": pinning,
+        "temperature": temperature,
     }
 
     if content == "favlist":
@@ -1035,7 +1065,7 @@ async def play_all_saved_songs(client, message, excluded="", shuffle=False, push
         return
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
-async def play_recommendations(message, pushing, pinning, shuffle, query=""):
+async def play_recommendations(message, pushing, pinning, shuffle, query="", temperature=25):
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -1068,7 +1098,7 @@ async def play_recommendations(message, pushing, pinning, shuffle, query=""):
     else:
         songs = await get_all_songs(message.author.id)
     silent = Guild(message.guild.id).get_voice_silent()
-    recommendations = await get_recommendations_for_songs(songs, message, no_fallback=True if query else False)
+    recommendations = await get_recommendations_for_songs(songs, message, no_fallback=True if query else False, temperature=temperature)
     if len(recommendations) == 0:
         return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
     process_message = None
@@ -1076,13 +1106,13 @@ async def play_recommendations(message, pushing, pinning, shuffle, query=""):
         process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
 
-async def play_random_songs(message, pushing=False, pinning=False, shuffle=False):
+async def play_random_songs(message, pushing=False, pinning=False, shuffle=False, temperature=25):
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
     silent = Guild(message.guild.id).get_voice_silent()
     all_songs = await get_all_songs(message.author.id)
-    songs = select_random_songs(all_songs, message.author.id)
+    songs = select_random_songs(all_songs, message.author.id, temperature)
     if len(songs) == 0:
         return await message.channel.send("❌ Unable to select songs.")
     process_message = None
