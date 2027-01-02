@@ -317,20 +317,13 @@ async def make_ai_call(client, message, content, mode="normal"):
     )
 
     if mode == "help" and getattr(message, "is_interaction", False):
-        # The deferred interaction response is private; publish the model
-        # answer as a normal channel message replying to the Slash invocation.
-        interaction = message._interaction
-        reference = discord.MessageReference(
-            message_id=interaction.id,
-            channel_id=interaction.channel_id,
-            guild_id=interaction.guild_id,
-            fail_if_not_exists=True,
-        )
+        # Keep the waiting response ephemeral, then publish the final answer
+        # through the same interaction webhook as a public follow-up.
         await waiting_msg.delete()
         await send_long_message(
-            interaction.channel,
+            message.channel,
             full_response,
-            reference=reference,
+            ephemeral=False,
         )
     else:
         await send_long_message(message.channel, full_response)
@@ -358,7 +351,7 @@ async def switch(client, message, args):
     user.set_selected_ai_dialogue(name)
     await message.channel.send(f"Done! Selected ai dialogue set to **{name}**.")
 
-async def send_long_message(channel, text, limit=1900, reference=None):
+async def send_long_message(channel, text, limit=1900, **send_kwargs):
     """Send long Discord messages without breaking Markdown code fences."""
 
     def fence_prefix(state):
@@ -407,35 +400,15 @@ async def send_long_message(channel, text, limit=1900, reference=None):
             marker + info,
         )
 
-    reference_pending = reference is not None
-
     async def send_chunk(content, start_state, end_state):
-        nonlocal reference_pending
         chunk = (
             fence_prefix(start_state)
             + content
             + fence_suffix(end_state)
         )
 
-        if not chunk:
-            return
-
-        if reference_pending:
-            reference_pending = False
-            try:
-                await channel.send(
-                    chunk,
-                    reference=reference,
-                    mention_author=False,
-                )
-                return
-            except discord.HTTPException as exc:
-                print(
-                    "[AI Help] Reply reference rejected; "
-                    f"sending a regular public message instead: {exc}"
-                )
-
-        await channel.send(chunk)
+        if chunk:
+            await channel.send(chunk, **send_kwargs)
 
     lines = text.splitlines(keepends=True)
 
