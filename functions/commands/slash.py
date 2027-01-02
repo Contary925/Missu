@@ -87,6 +87,36 @@ def _make_autocomplete(definition, option):
                 if current_folded in value.casefold()
             ][:25]
 
+        if definition.name == "play recommendations" and option.name == "playlists":
+            user = User(interaction.user.id)
+            parts = [part.strip() for part in current.split(",")]
+            selected = [part for part in parts[:-1] if part]
+            prefix = ", ".join(selected)
+            fragment = parts[-1].casefold()
+            names = ["favlist", *user.playlists.keys()]
+            choices = []
+            for name in names:
+                if name in selected or fragment not in name.casefold():
+                    continue
+                value = (prefix + ", " if prefix else "") + name
+                choices.append(app_commands.Choice(name=name[:100], value=value[:100]))
+            return choices[:25]
+
+        if definition.name == "play everything" and option.name == "excluded":
+            user = User(interaction.user.id)
+            parts = [part.strip() for part in current.split(",")]
+            selected = [part for part in parts[:-1] if part]
+            prefix = ", ".join(selected)
+            fragment = parts[-1].casefold()
+            names = ["favlist", *user.playlists.keys()]
+            choices = []
+            for name in names:
+                if name in selected or fragment not in name.casefold():
+                    continue
+                value = (prefix + ", " if prefix else "") + name
+                choices.append(app_commands.Choice(name=name[:100], value=value[:100]))
+            return choices[:25]
+
         if definition.name == "favlist" and option.name == "query":
             # np is meaningful only for the Add song action.
             if getattr(interaction.namespace, "action", None) != "add":
