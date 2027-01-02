@@ -84,12 +84,18 @@ class User():
             return 1
         return self._mutate_data("favlist", add, default={})
 
-    def remove_from_favlist(self, index: int) -> str:
+    def remove_from_favlist(self, target) -> str | None:
         def remove(favlist):
-            if index > len(favlist) or index < 1:
-                return 'Song with index not found'
-            url = list(favlist)[index - 1]
-            return favlist.pop(url)
+            if isinstance(target, int):
+                if target > len(favlist) or target < 1:
+                    return None
+                url = list(favlist)[target - 1]
+            else:
+                url = next(
+                    (url for url in favlist if same_video(url, target)),
+                    None,
+                )
+            return favlist.pop(url) if url is not None else None
         return self._mutate_data("favlist", remove, default={})
 
     def show_favlist(self, page=0) -> str:
@@ -293,17 +299,21 @@ class User():
         return self._mutate_data("playlists", add, default={})
 
 
-    def remove_from_playlist(self, playlist, index):
+    def remove_from_playlist(self, playlist, target):
         def remove(playlists):
             if playlist not in playlists:
                 raise KeyError(f"Playlist not found: {playlist}")
             songs = playlists[playlist]
-            if index < 1 or index > len(songs):
-                raise IndexError("Song index out of range")
-            song_url = list(songs)[index - 1]
-            title = songs[song_url]
-            del songs[song_url]
-            return title
+            if isinstance(target, int):
+                if target < 1 or target > len(songs):
+                    return None
+                song_url = list(songs)[target - 1]
+            else:
+                song_url = next(
+                    (url for url in songs if same_video(url, target)),
+                    None,
+                )
+            return songs.pop(song_url) if song_url is not None else None
         return self._mutate_data("playlists", remove, default={})
 
 
