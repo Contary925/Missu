@@ -339,8 +339,8 @@ class User():
         new_name = " ".join(new_name.replace(",", " ").split())
         if (
             not new_name
-            or re.search(r"\\s-(?=\\S)", new_name)
-            or re.search(r"\\s+as\\s+", new_name, re.IGNORECASE)
+            or re.search(r"\s-(?=\S)", new_name)
+            or re.search(r"\s+as\s+", new_name, re.IGNORECASE)
         ):
             return "invalid_name"
 
