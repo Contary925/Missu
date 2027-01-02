@@ -327,6 +327,10 @@ def build_legacy_content(command, options):
     if command == "tutorial":
         return str(options.get("section") or "").strip()
 
+    if command == "profile":
+        action = str(options.get("action") or "view").strip()
+        return "refresh" if action == "refresh" else ""
+
     if command == "play":
         content = str(options.get("query") or "").strip()
         if options.get("select"):
