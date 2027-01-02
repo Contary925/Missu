@@ -935,6 +935,7 @@ COMMAND_METADATA = {
     "profile": {
         "description": "View or refresh your music profile.",
         "slash_enabled": True,
+        "defer": True,
         "guild_only": False,
         "slash_path": ("profile",),
         "options": (
