@@ -78,12 +78,15 @@ FALLBACK_SEEDS = {
     ],
 }
 
-async def get_recommendations_for_songs(raw_songs, message, temperature = 25, no_fallback=False):
+async def get_recommendations_for_songs(raw_songs, message, temperature=25, no_fallback=False, excluded_songs=None):
     if temperature < 0:
         return []
     processing_message = await message.channel.send("Generating recommendations...")
     user_id = message.author.id
     songs = retrieve_urls(dedup(raw_songs))
+    excluded_library_urls = retrieve_urls(
+        dedup(excluded_songs if excluded_songs is not None else raw_songs)
+    )
     all_song_rating_records = get_database_repository().get_song_ratings(user_id)
     ratings = {
         song: all_song_rating_records.get(song, 0)
@@ -106,7 +109,7 @@ async def get_recommendations_for_songs(raw_songs, message, temperature = 25, no
     selected_songs = await collect_recommendations(
         selected_seeds,
         all_song_rating_records,
-        excluded_urls=songs,
+        excluded_urls=excluded_library_urls,
         count=RECOMMENDATIONS_COUNT,
     )
     await processing_message.delete()
