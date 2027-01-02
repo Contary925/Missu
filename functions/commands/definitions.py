@@ -933,9 +933,19 @@ COMMAND_METADATA = {
         "slash_path": ("settings", "silent"),
     },
     "profile": {
-        "description": "Build a user's profile.",
+        "description": "View or refresh your music profile.",
         "slash_enabled": True,
         "guild_only": False,
         "slash_path": ("profile",),
+        "options": (
+            CommandOption(
+                name="action",
+                description="View the saved profile or refresh it manually.",
+                choices=(
+                    CommandChoice("View profile", "view"),
+                    CommandChoice("Refresh profile", "refresh"),
+                ),
+            ),
+        ),
     },
 }
