@@ -90,7 +90,7 @@ TUTORIALS = {
                 "description": "Use `uwu playlist merge [name1], [name2] as [new name]` or "
                                "`/playlist merge` to combine two collections into a new playlist. "
                                "Duplicate YouTube videos are included only once. Add `--delete-sources` "
-                               "to delete both originals after a successful merge; they are kept by default. "
+                               "to delete both originals after a successful merge; they are kept by default. You can reuse either source name for the result when deletion is enabled. "
                                "The Slash command has the optional `delete_sources` setting. Playlist names "
                                "cannot contain ` as ` because it is the command separator.",
             },
