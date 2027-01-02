@@ -92,6 +92,8 @@ COMMAND_METADATA = {
                 name="temperature",
                 description="Random selection temperature (0-100).",
                 option_type="integer",
+                min_value=0,
+                max_value=100,
             ),
         ),
     },
