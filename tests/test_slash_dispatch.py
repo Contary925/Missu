@@ -84,6 +84,27 @@ class SlashOptionTranslationTests(unittest.TestCase):
             "favlist",
         )
 
+    def test_profile_refresh_action_translates_to_refresh_content(self):
+        self.assertEqual(
+            build_legacy_content("profile", {"action": "refresh"}),
+            "refresh",
+        )
+        self.assertEqual(
+            build_legacy_content("profile", {"action": "view"}),
+            "",
+        )
+
+    def test_profile_slash_command_exposes_action_choices(self):
+        definition = call_function.COMMAND_REGISTRY.get("profile")
+        self.assertIsNotNone(definition)
+        self.assertTrue(definition.slash_enabled)
+        self.assertTrue(definition.defer)
+        self.assertEqual(definition.options[0].name, "action")
+        self.assertEqual(
+            [choice.value for choice in definition.options[0].choices],
+            ["view", "refresh"],
+        )
+
     def test_volume_converts_numeric_option_to_legacy_string(self):
         self.assertEqual(
             build_legacy_content("volume", {"value": 0.75}),

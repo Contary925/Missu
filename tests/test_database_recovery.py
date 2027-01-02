@@ -111,10 +111,10 @@ class OrphanedPlaybackRecoveryTests(unittest.TestCase):
             (0, 0),
         )
 
-    def test_schema_v5_keeps_open_playback_index_and_adds_song_ratings(self):
+    def test_schema_v6_keeps_existing_indexes_and_adds_profile_cache(self):
         self.connection.execute("PRAGMA user_version = 3")
 
-        self.assertEqual(apply_migrations(self.connection), 5)
+        self.assertEqual(apply_migrations(self.connection), 6)
 
         index_sql = self.connection.execute(
             """
@@ -134,6 +134,16 @@ class OrphanedPlaybackRecoveryTests(unittest.TestCase):
             """
         ).fetchone()[0]
         self.assertIn("PRIMARY KEY (user_id, song_url)", ratings_table)
+
+        profiles_table = self.connection.execute(
+            """
+            SELECT sql
+            FROM sqlite_master
+            WHERE type = 'table' AND name = 'music_profiles'
+            """
+        ).fetchone()[0]
+        self.assertIn("last_manual_refresh_at", profiles_table)
+        self.assertIn("profile_version", profiles_table)
 
     def test_does_not_close_sessions_started_in_the_future(self):
         now = datetime.now(timezone.utc)

@@ -156,6 +156,21 @@ def add_open_playback_recovery_index(
     """)
 
 
+def add_music_profiles_table(connection: sqlite3.Connection) -> None:
+    connection.execute("""
+        CREATE TABLE music_profiles (
+            user_id INTEGER PRIMARY KEY,
+            genres TEXT NOT NULL,
+            moods TEXT NOT NULL,
+            description TEXT NOT NULL,
+            profile_version INTEGER NOT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            last_manual_refresh_at INTEGER
+        )
+    """)
+
+
 def add_song_ratings_table(connection: sqlite3.Connection) -> None:
     connection.execute("""
         CREATE TABLE song_ratings (
@@ -179,6 +194,7 @@ MIGRATIONS: dict[int, Migration] = {
     3: add_listening_session_guards,
     4: add_open_playback_recovery_index,
     5: add_song_ratings_table,
+    6: add_music_profiles_table,
 }
 
 def get_schema_version(connection: sqlite3.Connection) -> int:
