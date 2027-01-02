@@ -595,7 +595,10 @@ COMMAND_METADATA = {
         "guild_only": True,
         "defer": True,
         "slash_path": ("playlist", "push"),
-        "options": (CommandOption(name="name", description="Playlist to push.", required=True, autocomplete=True),),
+        "options": (
+            CommandOption(name="name", description="Playlist to push.", required=True, autocomplete=True),
+            CommandOption(name="shuffle", description="Shuffle songs.", option_type="boolean"),
+        ),
     },
     "playlist pin": {
         "description": "Pin a playlist to play next.",
@@ -603,7 +606,10 @@ COMMAND_METADATA = {
         "guild_only": True,
         "defer": True,
         "slash_path": ("playlist", "pin"),
-        "options": (CommandOption(name="name", description="Playlist to pin.", required=True, autocomplete=True),),
+        "options": (
+            CommandOption(name="name", description="Playlist to pin.", required=True, autocomplete=True),
+            CommandOption(name="shuffle", description="Shuffle songs.", option_type="boolean"),
+        ),
     },
     "playlist show": {
         "description": "Show a playlist.",
