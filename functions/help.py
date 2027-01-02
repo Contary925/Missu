@@ -192,7 +192,7 @@ async def help_playlists(message):
 Your playlists are personal collections of YouTube songs.
 
 **Manage**
-- `playlist create [name]` / `delete [name]`
+- `playlist create [name]` / `delete [name]` / `rename [old name] as [new name]` — rename a playlist without changing its songs.
 - `playlist add [name] [source|np]` — add songs or the current track. A YouTube video can appear only once in a playlist, even if its saved URLs differ.
 - `playlist remove [name] [index|np|source]` — remove one song by its index, the currently playing song (`np`), a YouTube video URL or a search query. A search query uses the first YouTube result.
 - `playlist show [name]` / `showall` — view a playlist or list all playlists.
