@@ -438,7 +438,7 @@ The bot needs Manage Messages and Manage Webhooks permissions. Static and animat
 
 async def help_profile(message):
     text = """# Music Profile
-Use `uwu profile` or `/profile` to view your saved music profile. Use `uwu profile refresh` or `/profile action: Refresh profile` to request a manual update. Profiles are cached for 24 hours; manual refreshes are limited to once per hour.
+Use `uwu profile` or `/profile` to view your saved music profile. Use `uwu profile refresh` or `/profile action: Refresh profile` to request a manual update. Profiles are cached in the SQLCipher database for 24 hours and are regenerated automatically when the cache expires. Manual refreshes are limited to once per hour; if an automatic update has just completed, Missu shows that latest profile instead of starting another generation. Listening statistics are recalculated every time the profile is viewed. If profile generation fails, the previously saved profile is kept and displayed.
 
 Missu analyses up to 50 of your highest-rated saved tracks from your favlist and playlists. It combines YouTube metadata with your song ratings, then uses AI to describe your genres, moods and overall musical taste.
 
