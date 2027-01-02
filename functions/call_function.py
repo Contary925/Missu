@@ -466,7 +466,12 @@ def build_legacy_content(command, options):
         query = str(options.get("query") or "").strip()
         return f"{name} {query}".strip()
 
-    if command in {"playlist delete", "playlist rename", "playlist play", "playlist push", "playlist pin", "playlist show"}:
+    if command == "playlist rename":
+        name = str(options.get("name") or "").strip()
+        new_name = str(options.get("new_name") or "").strip()
+        return f"{name} as {new_name}"
+
+    if command in {"playlist delete", "playlist play", "playlist push", "playlist pin", "playlist show"}:
         return str(options.get("name") or "").strip()
 
     if command == "playlist play many":
