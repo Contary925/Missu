@@ -172,10 +172,10 @@ The bot needs the relevant channel permissions, including **Manage Messages** an
 
 Missu also exposes frequently used features through Discord Slash Commands. Use Discord's `/` command picker; options and subcommands are shown by Discord.
 
-- `/play` — search for a song/video/URL. Its options are limited to search selection, shuffle, pushing and pinning.
-- `/play-random` — play up to 20 randomly selected saved songs; `temperature` controls rating influence.
-- `/play-recommendations` — generate recommendations, optionally using selected playlists and/or `favlist` as seeds. Playlist autocomplete reflects the user's own collections. Recommendations are already randomized, so there is no shuffle option.
-- `/play-everything` — play saved songs, optionally excluding selected playlists and `favlist`.
+- `/play search` — search for a song/video/URL. Its options are limited to search selection, shuffle, pushing and pinning.
+- `/play random` — play up to 20 randomly selected saved songs; `temperature` controls rating influence.
+- `/play recommendations` — generate recommendations, optionally using selected playlists and/or `favlist` as seeds. Playlist autocomplete reflects the user's own collections. Recommendations are already randomized, so there is no shuffle option.
+- `/play everything` — play saved songs, optionally excluding selected playlists and `favlist`.
 - `/playfav` — play your favourite songs, with optional shuffle, push and pin settings.
 - **Silent mode** affects music Slash Commands only: their responses are ephemeral while it is enabled. The interactive music player remains visible to everyone. Prefix-command responses are not affected.
 - `/playfav` — play your favourite songs, with optional shuffle, push and pin settings.
