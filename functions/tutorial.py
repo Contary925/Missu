@@ -243,7 +243,7 @@ EXERCISES = {
         "Play a song",
         "Full command",
         "Write a complete command to play a song of your choice.",
-        "Use either `uwu play <song name or URL>` or `/play query:<song name or URL>`. Include the command and its query argument.",
+        "Use either `uwu play <song name or URL>` or `/play search query:<song name or URL>`. Include the command and its query argument.",
     ),
     "queue": (
         "Show the queue",
@@ -308,7 +308,7 @@ def validate_exercise(kind: str, value: str) -> bool:
     if kind == "song":
         return bool(
             re.fullmatch(r"uwu play .{2,}", value)
-            or re.fullmatch(r"/play query:.{2,}", value)
+            or re.fullmatch(r"/play search query:.{2,}", value)
         )
     if kind == "queue":
         return value in {"uwu queue", "/queue"}
@@ -330,7 +330,7 @@ def validate_exercise(kind: str, value: str) -> bool:
     if kind == "recommendations":
         return value in {
             "uwu play recommendations",
-            "/play-recommendations",
+            "/play recommendations",
         }
     if kind == "rating":
         return value in {"uwu like", "/music like"}
