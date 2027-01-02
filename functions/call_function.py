@@ -23,7 +23,15 @@ from functions.music.music import (
 from classes.guild import Guild
 from functions.music.server_voice_settings import toggle_voice_silent, change_voice_volume
 from functions.press_F import press_F
-from functions.music.playlists import playlist, playlist_default, merge_playlists
+from functions.music.playlists import (
+    playlist, playlist_default, merge_playlists,
+    playlist_create_command, playlist_set_default_command,
+    playlist_add_command, playlist_remove_command, playlist_delete_command,
+    playlist_play_command, playlist_play_many_command,
+    playlist_push_command, playlist_pin_command,
+    playlist_show_command, playlist_show_all_command,
+    playlist_visibility_command, playlist_browse_command, playlist_copy_command,
+)
 from functions.music.find_lyrics import find_lyrics
 from functions.music.get_link import get_link
 from functions.ai.ai_mode import ai_mode, ai_help, ai_deep
@@ -103,6 +111,20 @@ function_map: dict[str, Callable] = {
     "repeat": repeat,
     "play favlist": play_favlist,
     "playlist": playlist,
+    "playlist create": playlist_create_command,
+    "playlist set default": playlist_set_default_command,
+    "playlist add": playlist_add_command,
+    "playlist remove": playlist_remove_command,
+    "playlist delete": playlist_delete_command,
+    "playlist play": playlist_play_command,
+    "playlist play many": playlist_play_many_command,
+    "playlist push": playlist_push_command,
+    "playlist pin": playlist_pin_command,
+    "playlist show": playlist_show_command,
+    "playlist showall": playlist_show_all_command,
+    "playlist visibility": playlist_visibility_command,
+    "playlist browse": playlist_browse_command,
+    "playlist copy": playlist_copy_command,
     "playlist merge": merge_playlists,
     "playlist default": playlist_default,
     "link": get_link,
