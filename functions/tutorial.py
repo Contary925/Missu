@@ -49,9 +49,10 @@ TUTORIALS = {
             },
             {
                 "title": "Play a song",
-                "description": "Use `uwu play never gonna give you up` or `/play` and enter a "
-                               "song name, YouTube URL, or another supported link. Slash autocomplete "
-                               "also offers `random`, `recommendations`, `favlist`, and `everything`.",
+                "description": "Use `uwu play never gonna give you up` or `/play` to search for a "
+                               "song name or YouTube URL. Dedicated Slash commands are available "
+                               "for `/play-random`, `/play-recommendations`, `/play-everything` "
+                               "and `/playfav`.",
                 "exercise": "song",
             },
             {
@@ -151,16 +152,15 @@ TUTORIALS = {
         "steps": [
             {
                 "title": "Get personal recommendations",
-                "description": "Use `uwu play recommendations` or choose recommendations in "
-                               "`/play` autocomplete. Missu uses your saved music and rating "
-                               "history to discover tracks.",
+                "description": "Use `uwu play recommendations` or `/play-recommendations`. "
+                               "Missu uses your saved music and rating history to discover tracks.",
                 "exercise": "recommendations",
             },
             {
                 "title": "Use selected playlists",
-                "description": "You can provide playlist names as recommendation seeds with "
-                               "`uwu play recommendations [playlist names]`. Your favlist can "
-                               "also be used as a seed.",
+                "description": "Provide playlist names as recommendation seeds with "
+                               "`uwu play recommendations [playlist names]` or the playlists "
+                               "autocomplete in `/play-recommendations`. Your favlist can also be used.",
             },
             {
                 "title": "Rate what you hear",
@@ -273,7 +273,7 @@ EXERCISES = {
         "Play recommendations",
         "Full command",
         "Write a command to start music recommendations.",
-        "Use `uwu play recommendations` or `/play query:recommendations`. The source keyword belongs in the play query.",
+        "Use `uwu play recommendations` or `/play-recommendations`. The dedicated command accepts optional playlist seeds.",
     ),
     "rating": (
         "Like the current song",
@@ -330,7 +330,7 @@ def validate_exercise(kind: str, value: str) -> bool:
     if kind == "recommendations":
         return value in {
             "uwu play recommendations",
-            "/play query:recommendations",
+            "/play-recommendations",
         }
     if kind == "rating":
         return value in {"uwu like", "/music like"}
