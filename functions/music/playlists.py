@@ -48,6 +48,33 @@ async def playlist(client, message, content, shuffle=False):
             return await handler(client, message, args, pushing, pinning)
     await message.channel.send('Invalid syntax! Usage: uwu playlist [create/delete/add/remove/play] [arguments]. Example: uwu playlist create Three Days Grace')
             
+def _make_playlist_action(action):
+    async def command(client, message, content="", shuffle=False):
+        return await playlist(
+            client,
+            message,
+            f"{action} {content}".strip(),
+            shuffle=shuffle,
+        )
+    return command
+
+
+playlist_create_command = _make_playlist_action("create")
+playlist_set_default_command = _make_playlist_action("set default")
+playlist_add_command = _make_playlist_action("add")
+playlist_remove_command = _make_playlist_action("remove")
+playlist_delete_command = _make_playlist_action("delete")
+playlist_play_command = _make_playlist_action("play")
+playlist_play_many_command = _make_playlist_action("play many")
+playlist_push_command = _make_playlist_action("push")
+playlist_pin_command = _make_playlist_action("pin")
+playlist_show_command = _make_playlist_action("show")
+playlist_show_all_command = _make_playlist_action("showall")
+playlist_visibility_command = _make_playlist_action("visibility")
+playlist_browse_command = _make_playlist_action("browse")
+playlist_copy_command = _make_playlist_action("copy")
+
+
 async def set_default_playlist(client, message, args, pushing=False, pinning=False):
     user = User(message.author.id)
     playlist_name = args.strip()
