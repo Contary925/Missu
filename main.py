@@ -68,6 +68,13 @@ async def on_ready():
     print(f"Logged in as {client.user}")
 
     # Sync globally on normal startup too, not only after a reboot command.
+    if not slash_commands_synced:
+        try:
+            synced = await slash_tree.sync()
+            slash_commands_synced = True
+            print(f"Globally synced {len(synced)} Slash commands.")
+        except Exception as e:
+            print(f"Failed to sync global Slash commands: {e}")
 
     if os.environ.pop("REBOOT_NOTICE", None) != "1":
         return
@@ -125,13 +132,6 @@ async def on_ready():
     except Exception as e:
         print(f"Failed to send reboot notification: {e}")
 
-    if not slash_commands_synced:
-        try:
-            synced = await slash_tree.sync()
-            slash_commands_synced = True
-            print(f"Globally synced {len(synced)} Slash commands.")
-        except Exception as e:
-            print(f"Failed to sync global Slash commands: {e}")
 
 
 @client.event
