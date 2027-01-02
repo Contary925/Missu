@@ -195,34 +195,33 @@ Your playlists are personal collections of YouTube songs.
 - `playlist create [name]` / `delete [name]`
 - `playlist add [name] [source|np]` — add songs or the current track. A YouTube video can appear only once in a playlist, even if its saved URLs differ.
 - `playlist remove [name] [index|np|source]` — remove one song by its index, the currently playing song (`np`), a YouTube video URL or a search query. A search query uses the first YouTube result.
-- `playlist show [name]` — view songs.
-- `playlist showall` — list your playlists.
+- `playlist show [name]` / `showall` — view a playlist or list all playlists.
+- `playlist merge [name1], [name2] as [new name]` — merge two playlists into a new one; duplicate YouTube videos are kept only once.
+- Playlist names cannot contain ` as ` (case-insensitive), which is reserved as the copy/merge separator.
 - Aliases: `+` = add, `-` = remove.
 
 **Playback**
 - `playlist play [name] [-s]` — queue a playlist, optionally shuffled.
-- Slash: `/playlist` → action `Play`, then provide the playlist `name`; use `Play multiple` for several playlists.
-- `/play` is for song searches/URLs and supported music sources; do not use an undocumented `playlist:name` query.
 - `playlist push [name]` — add songs to the front.
 - `playlist pin [name]` — add songs as pinned tracks.
 - `playlist play many [name1], [name2] [-s]` — play multiple playlists, optionally shuffled.
+- Slash commands have dedicated subcommands: `/playlist play`, `/playlist play-many`, `/playlist push`, `/playlist pin`, `/playlist show`, and `/playlist show-all`.
+- `/play` is for song searches/URLs and supported music sources; do not use an undocumented `playlist:name` query.
 
 **Browse and copy**
 - `playlist browse [@user]` — list another user's playlists.
 - `playlist browse [@user] = [name]` — view a playlist.
-- `playlist copy [@user] = [name] [AS new name]` — copy a playlist.
+- `playlist copy [@user] = [name] [as new name]` — copy a playlist; `as` is case-insensitive.
+- Slash: `/playlist browse` and `/playlist copy`.
 
 The owner must enable visibility. Personal aliases can replace user mentions. Copies are independent of their originals.
 
-**Visibility**
+**Visibility and default**
 - `playlist visibility on/off` — allow or deny access to your playlists and favlist. Off by default.
+- `playlist default set [name]` — choose your default playlist; Slash: `/playlist set-default`.
+- Other playlist Slash actions have dedicated subcommands under `/playlist`; playlist-name options offer autocomplete. Alias: `pld`.
 
-**Default playlist**
-- `playlist default set [name]` — choose your default playlist.
-- Slash: `/playlist` → action **Set default**, then choose a playlist.
-- Other actions autocomplete saved playlists; type `default` to use your default. Alias: `pld`. Example: `playlist default play`.
-
-The default playlist must already exist. New songs are queued if playback is active."""
+"""
     await message.channel.send(text)
 
 
