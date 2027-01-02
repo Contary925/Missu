@@ -597,6 +597,7 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     response_adapter = InteractionResponseAdapter(
         interaction,
         edit_deferred_response=definition.defer or ephemeral_response,
+        ephemeral=ephemeral_response,
     )
     message = LegacyInteractionMessage(
         interaction,

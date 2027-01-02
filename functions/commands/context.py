@@ -61,10 +61,11 @@ class InteractionResponseAdapter:
         return message
 
     def __init__(
-        self, interaction: Any, edit_deferred_response: bool = False
+        self, interaction: Any, edit_deferred_response: bool = False, ephemeral: bool = False,
     ) -> None:
         self.interaction = interaction
         self.edit_deferred_response = edit_deferred_response
+        self.ephemeral = ephemeral
 
     async def send(self, content: str | None = None, **kwargs: Any) -> Any:
         response = self.interaction.response
@@ -74,6 +75,7 @@ class InteractionResponseAdapter:
                 return await self.interaction.edit_original_response(
                     content=content, **kwargs
                 )
+            kwargs.setdefault("ephemeral", self.ephemeral)
             return await self._send_with_delete_after(
                 self.interaction.followup.send, content, kwargs
             )
@@ -104,6 +106,7 @@ class InteractionResponseAdapter:
             await self.interaction.response.defer(**kwargs)
 
     async def followup(self, content: str | None = None, **kwargs: Any) -> Any:
+        kwargs.setdefault("ephemeral", self.ephemeral)
         return await self.interaction.followup.send(content, **kwargs)
 
 
