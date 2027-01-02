@@ -817,7 +817,6 @@ COMMAND_METADATA = {
         "description": "Ask Missu's AI assistant about bot commands and features.",
         "slash_enabled": True,
         "defer": True,
-        "ephemeral": True,
         "slash_path": ("ai", "help"),
         "options": (
             CommandOption(
