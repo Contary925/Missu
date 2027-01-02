@@ -590,7 +590,7 @@ async def add_to_favlist(message, content):
     user = User(message.author.id)
     match user.add_to_favlist(
         {
-            "url": song["webpage_url"],
+            "webpage_url": song["webpage_url"],
             "title": song["title"]
         }
     ):
@@ -706,7 +706,7 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
     try:
         source = discord.PCMVolumeTransformer(
             discord.FFmpegPCMAudio(
-                song["url"],
+                song["stream_url"],
                 stderr=stderr_file,
                 **FFMPEG_OPTIONS
             ),
@@ -814,8 +814,8 @@ async def handle_song_finished(
             except Exception as e:
                 print(f"Failed to refresh YouTube URL: {e}")
                 refreshed = []
-            if refreshed and refreshed[0].get("url"):
-                song["url"] = refreshed[0]["url"]
+            if refreshed and refreshed[0].get("stream_url"):
+                song["stream_url"] = refreshed[0]["stream_url"]
                 print(f"Successfully refreshed URL for: {song.get('title')}")
                 await play_song(
                     voice_client,
@@ -1060,13 +1060,14 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
     for song in songs:
         if process_message:
             await process_message.edit(content=f'Processing songs in background... {counter+1}/{len(songs)}')
-        if not song.get('url'):
-            result = await get_youtube_info(song['webpage_url'])
-            if not result:
-                await message.channel.send(f"❌ The song **{song['title']}** is unavailable.")
+        playback_song = song
+        if not playback_song.get('stream_url'):
+            refreshed = await get_youtube_info(playback_song['webpage_url'])
+            if not refreshed or not refreshed[0].get('stream_url'):
+                await message.channel.send(f"❌ The song **{playback_song['title']}** is unavailable.")
                 continue
-            song = result[0]
-        song = song.copy() #prevents mutating the original song's author
+            playback_song = refreshed[0]
+        song = playback_song.copy()  # Queue owns its playback snapshot.
         song["requester_id"] = message.author.id
         song["suppress_announcement"] = getattr(
             message,
