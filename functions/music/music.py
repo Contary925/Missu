@@ -146,11 +146,6 @@ async def play(client, message, content, pushing=False, pinning=False, shuffle=F
     if Guild(message.guild.id).get_voice_silent() and message.channel.permissions_for(message.guild.me).manage_messages:
         await message.delete()
 
-    # Preserve the legacy option grammar while parsing it in one place.
-    if content.casefold().endswith("-s"):
-        shuffle = True
-        content = content[:-2].strip()
-
     # Parse temperature option.
     temperature_match = TEMPERATURE_PATTERN.search(content)
 
@@ -172,6 +167,16 @@ async def play(client, message, content, pushing=False, pinning=False, shuffle=F
         content = (
             content[:temperature_match.start()]
             + content[temperature_match.end():]
+        ).strip()
+
+    # Parse shuffle option independently of its position.
+    shuffle_match = re.search(r"(?<!\S)-s(?!\S)", content)
+
+    if shuffle_match:
+        shuffle = True
+        content = (
+            content[:shuffle_match.start()]
+            + content[shuffle_match.end():]
         ).strip()
 
     select = "-select" in content.casefold()
