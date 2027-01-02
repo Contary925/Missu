@@ -560,6 +560,16 @@ COMMAND_METADATA = {
             CommandOption(name="query", description="Song index, name, URL, or np.", required=True),
         ),
     },
+    "playlist rename": {
+        "description": "Rename one of your playlists.",
+        "slash_enabled": True,
+        "guild_only": True,
+        "slash_path": ("playlist", "rename"),
+        "options": (
+            CommandOption(name="name", description="Playlist to rename.", required=True, autocomplete=True),
+            CommandOption(name="new_name", description="New playlist name.", required=True),
+        ),
+    },
     "playlist delete": {
         "description": "Delete a playlist.",
         "slash_enabled": True,
