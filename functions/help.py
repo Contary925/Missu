@@ -196,7 +196,7 @@ Your playlists are personal collections of YouTube songs.
 - `playlist add [name] [source|np]` — add songs or the current track. A YouTube video can appear only once in a playlist, even if its saved URLs differ.
 - `playlist remove [name] [index|np|source]` — remove one song by its index, the currently playing song (`np`), a YouTube video URL or a search query. A search query uses the first YouTube result.
 - `playlist show [name]` / `showall` — view a playlist or list all playlists.
-- `playlist merge [name1], [name2] as [new name]` — merge two playlists into a new one; duplicate YouTube videos are kept only once.
+- `playlist merge [name1], [name2] as [new name] [--delete-sources]` — merge two playlists into a new one; duplicate YouTube videos are kept only once. Source playlists are preserved by default; add `--delete-sources` to delete both after a successful merge. `/playlist merge` has the equivalent `delete_sources` option (off by default).
 - Playlist names cannot contain ` as ` (case-insensitive), which is reserved as the copy/merge separator.
 - Aliases: `+` = add, `-` = remove.
 
