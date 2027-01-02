@@ -573,23 +573,27 @@ COMMAND_METADATA = {
         "description": "Shut down the Missu bot (bot owner only).",
         "slash_enabled": True,
         "defer": True,
+        "ephemeral": True,
         "slash_path": ("admin", "shutdown"),
     },
     "gitpush": {
         "description": "Save and synchronize Missu data with GitHub (bot owner only).",
         "slash_enabled": True,
         "defer": True,
+        "ephemeral": True,
         "slash_path": ("admin", "git-sync"),
     },
     "reboot": {
         "description": "Restart Missu (administrator only).",
         "slash_enabled": True,
         "defer": True,
+        "ephemeral": True,
         "slash_path": ("admin", "reboot"),
     },
     "perms": {
         "description": "Show permission-management usage (bot owner only).",
         "slash_enabled": True,
+        "ephemeral": True,
         "slash_path": ("permissions", "help"),
     },
     "alias": {
@@ -907,6 +911,7 @@ COMMAND_METADATA = {
         "defer": True,
         "slash_enabled": True,
         "slash_path": ("pos",),
+        "ephemeral": True,
         "options": (
             CommandOption(
                 name="action",

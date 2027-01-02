@@ -571,20 +571,23 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
             return 0
 
     music_commands = {
-        "play", "stop", "skip", "queue", "shuffle", "pause", "resume",
-        "push", "playnum", "favlist", "repeat", "play favlist",
-        "pin", "unpin", "restart", "like", "dislike",
-        "playlist", "playlist default", "link", "lyrics",
+    "play", "stop", "skip", "queue", "shuffle", "pause", "resume",
+    "push", "playnum", "favlist", "repeat", "play favlist",
+    "pin", "unpin", "restart", "like", "dislike",
+    "playlist", "playlist default", "link", "lyrics",
     }
+
     silent_music = (
         command in music_commands
         and interaction.guild is not None
         and Guild(interaction.guild.id).get_voice_silent()
     )
 
-    if definition.defer or silent_music:
+    ephemeral_response = definition.ephemeral or silent_music
+
+    if definition.defer or ephemeral_response:
         defer_options = {"thinking": True}
-        if silent_music:
+        if ephemeral_response:
             defer_options["ephemeral"] = True
         await interaction.response.defer(**defer_options)
 
@@ -593,7 +596,7 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     attachments = (attachment,) if attachment is not None else ()
     response_adapter = InteractionResponseAdapter(
         interaction,
-        edit_deferred_response=definition.defer or silent_music,
+        edit_deferred_response=definition.defer or ephemeral_response,
     )
     message = LegacyInteractionMessage(
         interaction,
@@ -616,7 +619,7 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
         handler_options=handler_options,
     )
 
-    if silent_music and response_adapter.edit_deferred_response:
+    if ephemeral_response and response_adapter.edit_deferred_response:
         # Some silent music handlers intentionally send no channel message.
         # Replace the deferred "thinking" state with a persistent private ack.
         await interaction.edit_original_response(content="Command completed.")
