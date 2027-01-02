@@ -377,7 +377,7 @@ async def copy_users_playlist(client, message, args, pushing=False, pinning=Fals
         [mention, pl_name_and_alias] = args.split("=", maxsplit=1)
         mention = mention.strip().casefold()
         if " AS " in pl_name_and_alias:
-            [pl_name, pl_alias] = pl_name_and_alias.split(" AS ", maxsplit=1)
+            [pl_name, pl_alias] = pl_name_and_alias.rsplit(" AS ", maxsplit=1)
             pl_name = pl_name.strip()
             pl_alias = pl_alias.strip()
         else:
