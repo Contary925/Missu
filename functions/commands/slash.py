@@ -155,12 +155,29 @@ def _make_autocomplete(definition, option):
                     choices.append(app_commands.Choice(name=playlist_name[:100], value=playlist_name[:100]))
             return choices[:25]
 
-        if definition.name in {"playlist merge", "playlist play many"} and option.name in {"name1", "name2", "names"}:
+        if definition.name == "playlist merge" and option.name in {"name1", "name2"}:
             user = User(interaction.user.id)
+            selected = getattr(interaction.namespace, "name1" if option.name == "name2" else "name2", None)
             return [
                 app_commands.Choice(name=name[:100], value=name[:100])
-                for name in ["favlist", *user.playlists]
-                if current_folded in name.casefold()
+                for name in user.playlists
+                if name != selected and current_folded in name.casefold()
+            ][:25]
+
+        if definition.name == "playlist play many" and option.name == "names":
+            user = User(interaction.user.id)
+            parts = [part.strip() for part in current.split(",")]
+            selected = [part for part in parts[:-1] if part]
+            prefix = ", ".join(selected)
+            fragment = parts[-1].casefold()
+            names = ["favlist", *user.playlists.keys()]
+            return [
+                app_commands.Choice(
+                    name=name[:100],
+                    value=((prefix + ", ") if prefix else "") + name,
+                )
+                for name in names
+                if name not in selected and fragment in name.casefold()
             ][:25]
 
         if definition.name == "playlist add" and option.name == "query":
