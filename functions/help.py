@@ -117,7 +117,7 @@ Join a voice channel before using music commands. New songs are queued if playba
 - `play np` — queue the current song.
 - `play favlist` — play your favourite songs.
 - `play all [-playlist1 -playlist two]` — play saved songs, optionally excluding multiple playlists or `favlist`.
-- `play all -[playlist]` — exclude a playlist.
+- Exclusion syntax: put a space before each hyphen and no space after it, e.g. `uwu play all -playlist1 -playlist two`. `favlist` can also be excluded.
 - `play random [-t 0–100]` — play up to 20 songs selected from your collection. Default temperature: 25.
 - `play recommendations [playlist1], [playlist2] [-t 0–100]` — get personalized recommendations using selected collections as seeds; omit the list to use the full collection.
 - Temperature `0` selects the highest-rated songs deterministically. Higher values make selection more random and reduce the influence of ratings.
