@@ -332,6 +332,32 @@ class User():
 
         return self._mutate_data("playlists", merge, default={})
 
+    def playlist_rename(self, old_name, new_name):
+        """Rename a playlist without changing its contents."""
+        if not isinstance(new_name, str):
+            return "invalid_name"
+        new_name = " ".join(new_name.replace(",", " ").split())
+        if (
+            not new_name
+            or re.search(r"\\s-(?=\\S)", new_name)
+            or re.search(r"\\s+as\\s+", new_name, re.IGNORECASE)
+        ):
+            return "invalid_name"
+
+        old_name = " ".join(str(old_name).split())
+
+        def rename(playlists):
+            if old_name not in playlists:
+                return "missing_source"
+            if old_name == new_name:
+                return "same_name"
+            if new_name in playlists:
+                return "already_exists"
+            playlists[new_name] = playlists.pop(old_name)
+            return "renamed"
+
+        return self._mutate_data("playlists", rename, default={})
+
     def playlist_delete(self, name):
         def remove(playlists):
             if name not in playlists:
