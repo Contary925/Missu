@@ -319,8 +319,6 @@ class User():
                         continue
                     merged[song_url] = title
 
-            if not merged:
-                return "empty_sources"
             playlists[new_name] = merged
             return len(merged)
 
