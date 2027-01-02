@@ -52,7 +52,7 @@ COMMAND_METADATA = {
         "defer": True,
         "guild_only": True,
         "slash_enabled": True,
-        "slash_path": ("play",),
+        "slash_path": ("play", "search"),
         "options": (
             CommandOption(name="query", description="Song name, YouTube URL, or np for now playing.", option_type="string", required=True, autocomplete=True),
             CommandOption(name="shuffle", description="Shuffle search results.", option_type="boolean"),
@@ -76,7 +76,7 @@ COMMAND_METADATA = {
     "play random": {
         "description": "Play up to 20 randomly selected saved songs.",
         "defer": True, "guild_only": True, "slash_enabled": True,
-        "slash_path": ("play-random",),
+        "slash_path": ("play", "random"),
         "options": (
             CommandOption(name="temperature", description="Rating influence (0-100).", option_type="integer", min_value=0, max_value=100),
             CommandOption(name="pushing", description="Add songs to play next.", option_type="boolean"),
@@ -86,7 +86,7 @@ COMMAND_METADATA = {
     "play everything": {
         "description": "Play all saved songs, optionally excluding collections.",
         "defer": True, "guild_only": True, "slash_enabled": True,
-        "slash_path": ("play-everything",),
+        "slash_path": ("play", "everything"),
         "options": (
             CommandOption(name="excluded", description="Comma-separated playlist names to exclude; supports favlist.", autocomplete=True),
             CommandOption(name="shuffle", description="Shuffle the saved songs.", option_type="boolean"),
