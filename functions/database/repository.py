@@ -444,6 +444,73 @@ class DatabaseRepository:
             ],
         }
 
+    def get_music_profile(self, user_id: int) -> dict | None:
+        import json
+        row = self.connection.execute(
+            """
+            SELECT genres, moods, description, profile_version,
+                   created_at, updated_at, last_manual_refresh_at
+            FROM music_profiles
+            WHERE user_id = ?
+            """,
+            (int(user_id),),
+        ).fetchone()
+        if row is None:
+            return None
+        return {
+            "genres": json.loads(row[0]),
+            "moods": json.loads(row[1]),
+            "description": row[2],
+            "profile_version": row[3],
+            "created_at": row[4],
+            "updated_at": row[5],
+            "last_manual_refresh_at": row[6],
+        }
+
+    def save_music_profile(
+        self,
+        user_id: int,
+        genres: list,
+        moods: list,
+        description: str,
+        profile_version: int,
+        *,
+        manual_refresh: bool = False,
+    ) -> None:
+        import json
+        now = self._to_timestamp(datetime.now(timezone.utc))
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO music_profiles (
+                    user_id, genres, moods, description, profile_version,
+                    created_at, updated_at, last_manual_refresh_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    genres = excluded.genres,
+                    moods = excluded.moods,
+                    description = excluded.description,
+                    profile_version = excluded.profile_version,
+                    updated_at = excluded.updated_at,
+                    last_manual_refresh_at = CASE
+                        WHEN ? THEN excluded.updated_at
+                        ELSE music_profiles.last_manual_refresh_at
+                    END
+                """,
+                (
+                    int(user_id),
+                    json.dumps(genres, ensure_ascii=False),
+                    json.dumps(moods, ensure_ascii=False),
+                    description,
+                    int(profile_version),
+                    now,
+                    now,
+                    now if manual_refresh else None,
+                    int(manual_refresh),
+                ),
+            )
+
     def get_active_listening_session(
         self,
         playback_session_id: int,
@@ -547,6 +614,8 @@ for _method_name in (
     "get_active_listening_sessions",
     "get_song_ratings",
     "add_song_rating",
+    "get_music_profile",
+    "save_music_profile",
 ):
     setattr(
         DatabaseRepository,
