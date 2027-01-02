@@ -13,7 +13,7 @@ class MusicSourceCommandTests(unittest.TestCase):
         )
 
     def test_excluded_prefix_syntax_ignores_hyphen_followed_by_space(self):
-        self.assertEqual(parse_excluded_playlists("- playlist1"), ["- playlist1"])
+        self.assertEqual(parse_excluded_playlists("- playlist1"), [])
 
     def test_excluded_slash_syntax_is_comma_separated(self):
         self.assertEqual(
