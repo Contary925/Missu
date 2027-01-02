@@ -485,5 +485,5 @@ Other rating changes:
 
 Ratings accumulate. Songs with a rating below -50 are excluded from recommendations.
 
-Higher-rated songs are more likely to be selected as seeds. Use temperature to control this preference (integer 0–100, default 25): `0` deterministically prioritizes the highest-rated songs; higher values make seed selection more random. Example: `uwu play recommendations -t 50` or `/play query:recommendations temperature:50`. Results depend on YouTube Music availability."""
+Higher-rated songs are more likely to be selected as seeds. Use temperature to control this preference (integer 0–100, default 25): `0` deterministically prioritizes the highest-rated songs; higher values make seed selection more random. Example: `uwu play recommendations -t 50` or `/play-recommendations temperature:50`. Results depend on YouTube Music availability."""
     await message.channel.send(text)
