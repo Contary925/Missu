@@ -270,17 +270,16 @@ class User():
         await message.channel.send(embed = embed)
 
     def playlist_create(self, name):
-        # The prefix-command excluded-list grammar uses " -name" as a
-        # separator. Disallow only the ambiguous " -" sequence; ordinary
-        # hyphens (including "The score - best songs") remain valid.
+        if not isinstance(name, str):
+            return False
+        name = " ".join(name.replace(",", " ").split())
+        # " -" is reserved by the prefix source-exclusion grammar, while
+        # " as " is reserved by playlist copy/merge syntax.
         if (
-            not isinstance(name, str)
+            not name
             or re.search(r"\s-(?=\S)", name)
             or re.search(r"\s+as\s+", name, re.IGNORECASE)
         ):
-            return False
-        name = ' '.join(name.replace(',', ' ').split())
-        if not name:
             return False
 
         def create(playlists):
