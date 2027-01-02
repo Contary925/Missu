@@ -206,6 +206,7 @@ class LegacyInteractionMessage:
         self._response = response or InteractionResponseAdapter(
             interaction, edit_deferred_response=edit_deferred_response
         )
+        self.suppress_music_announcement = self._response.ephemeral
         self.author = interaction.user
         self.guild = interaction.guild
         self.channel = InteractionChannelProxy(interaction, self._response)

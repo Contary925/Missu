@@ -772,7 +772,11 @@ async def play_song(voice_client, song, queue, text_channel, refresh_attempted=F
     reconcile_listeners(voice_client.guild)
     if req_id and not refresh_attempted and not suppress_start_effects:
         user.add_song_rating(song["webpage_url"], 10)
-    if not refresh_attempted and not suppress_start_effects:
+    if (
+        not refresh_attempted
+        and not suppress_start_effects
+        and not song.get("suppress_announcement", False)
+    ):
         await text_channel.send(
             f"Playing **{song.get('title', 'Unknown Title').replace('*', '\\*')}**"
         )
@@ -1064,6 +1068,11 @@ async def add_and_play(message, songs, process_message=None, shuffle=False, push
             song = result[0]
         song = song.copy() #prevents mutating the original song's author
         song["requester_id"] = message.author.id
+        song["suppress_announcement"] = getattr(
+            message,
+            "suppress_music_announcement",
+            False,
+        )
         user.add_song_rating(song["webpage_url"], 1)
         if pinning:
             song["pinned"] = True
