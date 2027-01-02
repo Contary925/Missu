@@ -11,7 +11,6 @@ import functools
 session = requests.Session()
 session.request = functools.partial(session.request, timeout=5)
 yt = YTMusic(requests_session=session)
-from urllib.parse import urlparse, parse_qs
 import time
 
 MAX_ATTEMPTS = 3
@@ -88,8 +87,13 @@ async def get_recommendations_for_songs(raw_songs, message, temperature=25, no_f
         dedup(excluded_songs if excluded_songs is not None else raw_songs)
     )
     all_song_rating_records = get_database_repository().get_song_ratings(user_id)
+    ratings_by_video_id = {
+        video_id: rating
+        for url, rating in all_song_rating_records.items()
+        if (video_id := get_video_id(url)) is not None
+    }
     ratings = {
-        song: all_song_rating_records.get(song, 0)
+        song: ratings_by_video_id.get(get_video_id(song), 0)
         for song in songs
     }
     if temperature == 0:
@@ -148,9 +152,14 @@ def select_random_songs(raw_songs, userID, temperature=25, count=20):
         return []
     songs = dedup(raw_songs)
     all_song_rating_records = get_database_repository().get_song_ratings(userID)
+    ratings_by_video_id = {
+        video_id: rating
+        for url, rating in all_song_rating_records.items()
+        if (video_id := get_video_id(url)) is not None
+    }
     ratings = {
-        song['webpage_url']: all_song_rating_records.get(
-            song['webpage_url'], 0
+        song['webpage_url']: ratings_by_video_id.get(
+            get_video_id(song), 0
         )
         for song in songs
     }
