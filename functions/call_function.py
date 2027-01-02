@@ -461,6 +461,12 @@ def build_legacy_content(command, options):
             return f"copy {mention} = {copy_target}".strip()
         return ""
 
+    if command == "playlist merge":
+        name1 = str(options.get("name1") or "").strip()
+        name2 = str(options.get("name2") or "").strip()
+        new_name = str(options.get("new_name") or "").strip()
+        return f"{name1}, {name2} as {new_name}"
+
     if command == "playlist default":
         name = str(options.get("set_name") or "").strip()
         return f"set {name}".strip() if name else "play"
