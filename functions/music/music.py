@@ -5,6 +5,7 @@ from classes.user import User
 from classes.guild import Guild
 from functions.cutword import cutword
 from functions.music.get_youtube_info import get_youtube_info
+from functions.music.video_identity import extract_video_id, get_video_id
 from functions.music.select_youtube_song import select_youtube_song
 from functions.music.recommendations.recommendations import get_recommendations_for_songs, select_random_songs
 from functions.check_confirmation import check_confirmation
@@ -344,7 +345,19 @@ async def queue(client, message, content):
                 index = 'last'
             case _:
                 if not content.isdigit():
-                    return
+                    if content.casefold() == "np":
+                        target_song = queue.current_song
+                        if target_song is None:
+                            return await message.channel.send("❌ Nothing is currently playing!")
+                    else:
+                        matches = await get_youtube_info(content)
+                        if not matches:
+                            return await message.channel.send(f"❌ Couldn't find anything for **{content}**.")
+                        target_song = matches[0]
+                    removed = queue.remove_song(target_song)
+                    if removed is None:
+                        return await message.channel.send("❌ That song is not in the queue (the current track cannot be removed).")
+                    return await message.channel.send(f"✅ Removed **{removed['title']}** from the queue!")
                 index = int(content)
         if index == 'last':
             index = len(queue.songs)+1
@@ -601,17 +614,27 @@ async def add_to_favlist(message, content):
             return
 
 async def remove_from_favlist(message, content):
-    if not content.isdigit():
-        return await message.channel.send("❌ Incorrect index! Specify the index of the song in favlist which you want to remove.")
-    index = int(content)
+    target = content.strip()
     user = User(message.author.id)
-    removed = user.remove_from_favlist(index)
-    match removed:
-        case 'Song with index not found':
-            return await message.channel.send("❌ Song with the specified index was not found!")
-        case _:
-            await message.channel.send(f"✅ Removed the song **{removed}** from your favlist!")
-            return
+    if target.isdigit():
+        removed = user.remove_from_favlist(int(target))
+    else:
+        if target.casefold() == "np":
+            queue, _, ok = await middlewareQueueAction(message)
+            if not ok:
+                return
+            target_song = queue.current_song
+            if target_song is None:
+                return await message.channel.send("❌ Nothing is currently playing!")
+        else:
+            songs = await get_youtube_info(target)
+            if not songs:
+                return await message.channel.send(f"❌ Couldn't find anything for **{target}**.")
+            target_song = songs[0]
+        removed = user.remove_from_favlist(target_song)
+    if removed is None:
+        return await message.channel.send("❌ The song was not found in your favlist!")
+    return await message.channel.send(f"✅ Removed the song **{removed}** from your favlist!")
     
 async def play_favlist(message, shuffle=False, pushing=False, pinning=False, content=""):
     # Direct legacy alias (playfav / play favlist) reaches this handler,
