@@ -1119,9 +1119,9 @@ async def play_random_command(client, message, content="", pushing=False, pinnin
     )
 
 
-async def play_everything_command(client, message, content="", pushing=False, pinning=False):
+async def play_everything_command(client, message, content="", shuffle=False, pushing=False, pinning=False):
     return await play_all_saved_songs(
-        client, message, excluded=content, shuffle=False,
+        client, message, excluded=content, shuffle=shuffle,
         pushing=pushing, pinning=pinning,
     )
 
