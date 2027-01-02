@@ -75,17 +75,14 @@ def _make_autocomplete(definition, option):
         current_folded = current.casefold()
 
         if definition.name == "play" and option.name == "query":
-            suggestions = (
-                ("random", "Play random songs"),
-                ("recommendations", "Play recommendations"),
-                ("favlist", "Play your favourite songs"),
-                ("everything", "Play all saved songs"),
-            )
-            return [
-                app_commands.Choice(name=f"{value} — {label}", value=value)
-                for value, label in suggestions
-                if current_folded in value.casefold()
-            ][:25]
+            if "np".startswith(current_folded):
+                return [
+                    app_commands.Choice(
+                        name="np — Add currently playing song",
+                        value="np",
+                    )
+                ]
+            return []
 
         if definition.name == "play recommendations" and option.name == "playlists":
             user = User(interaction.user.id)
