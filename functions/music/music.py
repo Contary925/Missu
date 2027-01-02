@@ -1009,15 +1009,37 @@ async def unpin(client, message, content):
     queue.unpin(index)
     return await message.channel.send(f"✅ Unpinned song number {index}!")
 
+def parse_excluded_playlists(value):
+    """Parse '-name one -name-two' without splitting hyphens inside names.
+
+    A separator is a whitespace-prefixed hyphen immediately followed by a
+    non-whitespace character. A hyphen followed by whitespace is literal.
+    """
+    if not value or not value.strip():
+        return []
+    value = value.strip()
+    if value.startswith("-"):
+        value = value[1:]
+    return [
+        item.strip()
+        for item in re.split(r"\\s-(?=\\S)", value)
+        if item.strip()
+    ]
+
+
 async def play_all_saved_songs(client, message, excluded="", shuffle=False, pushing=False, pinning=False):
-    if excluded != "":
-        excluded = [part.strip() for part in excluded.split('-') if part.strip()]
-    songs = await get_all_songs(message.author.id, excluded)
-    await add_and_play(message, songs, None, shuffle, pushing, pinning)
-    process_message = await message.channel.send(f'Unleash the chaos? This will be **{len(songs)} songs.**')
+    excluded_names = parse_excluded_playlists(excluded)
+    songs = await get_all_songs(message.author.id, excluded_names)
+    if not songs:
+        return await message.channel.send("❌ There are no saved songs to play.")
+
+    process_message = await message.channel.send(
+        f'Unleash the chaos? This will be **{len(songs)} songs.**'
+    )
     if not await check_confirmation(message, client, process_message):
         await process_message.delete()
         return
+
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
 async def play_recommendations(message, pushing, pinning, shuffle, query="", temperature=25):
