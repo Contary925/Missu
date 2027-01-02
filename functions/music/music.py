@@ -1020,7 +1020,7 @@ def parse_excluded_playlists(value):
         segment = segment.strip()
         if not segment:
             continue
-        if segment.startswith("-"):
+        if segment.startswith("-") and len(segment) > 1 and not segment[1].isspace():
             segment = segment[1:]
         excluded.extend(
             item.strip()
@@ -1077,7 +1077,15 @@ async def play_recommendations(message, pushing=False, pinning=False, shuffle=Fa
                 })
     else:
         songs = await get_all_songs(message.author.id)
-    recommendations = await get_recommendations_for_songs(songs, message, no_fallback=True if query else False, temperature=temperature)
+    # Selected playlists determine seeds; exclusions always cover the full library.
+    library_songs = await get_all_songs(message.author.id)
+    recommendations = await get_recommendations_for_songs(
+        songs,
+        message,
+        no_fallback=bool(query),
+        temperature=temperature,
+        excluded_songs=library_songs,
+    )
     if len(recommendations) == 0:
         return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
     process_message = await message.channel.send('Processing songs in background...')
