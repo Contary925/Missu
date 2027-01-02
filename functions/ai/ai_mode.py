@@ -114,6 +114,40 @@ async def ai_mode(client, message, content):
     #return await message.channel.send("Invalid syntax. Usage: uwu ai ask/clear/view/switch/browse.")
 
 
+def compact_ai_help_markdown(text: str) -> str:
+    """Remove redundant Markdown separators and blank lines from AI Help output."""
+    lines = text.splitlines()
+    result = []
+    in_code_fence = False
+    fence_char = None
+    fence_length = 0
+
+    for line in lines:
+        stripped = line.strip()
+        fence_match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
+        if fence_match:
+            marker = fence_match.group(1)
+            if not in_code_fence:
+                in_code_fence = True
+                fence_char = marker[0]
+                fence_length = len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_length:
+                in_code_fence = False
+                fence_char = None
+                fence_length = 0
+            result.append(line)
+            continue
+
+        if not in_code_fence:
+            if re.fullmatch(r"(?:-{3,}|\*{3,}|_{3,})", stripped):
+                continue
+            if not stripped and result and not result[-1].strip():
+                continue
+
+        result.append(line)
+
+    return "\n".join(result).strip()
+
 async def make_ai_call(client, message, content, mode="normal"):
     waiting_msg = await message.channel.send(
         "Awaiting response from the model...\n"
@@ -256,40 +290,6 @@ async def make_ai_call(client, message, content, mode="normal"):
             "The AI model returned an empty response. "
             "Please try again later."
         )
-
-def compact_ai_help_markdown(text: str) -> str:
-    """Remove redundant Markdown separators and blank lines from AI Help output."""
-    lines = text.splitlines()
-    result = []
-    in_code_fence = False
-    fence_char = None
-    fence_length = 0
-
-    for line in lines:
-        stripped = line.strip()
-        fence_match = re.match(r"^\\s{0,3}(`{3,}|~{3,})", line)
-        if fence_match:
-            marker = fence_match.group(1)
-            if not in_code_fence:
-                in_code_fence = True
-                fence_char = marker[0]
-                fence_length = len(marker)
-            elif marker[0] == fence_char and len(marker) >= fence_length:
-                in_code_fence = False
-                fence_char = None
-                fence_length = 0
-            result.append(line)
-            continue
-
-        if not in_code_fence:
-            if re.fullmatch(r"(?:-{3,}|\\*{3,}|_{3,})", stripped):
-                continue
-            if not stripped and result and not result[-1].strip():
-                continue
-
-        result.append(line)
-
-    return "\\n".join(result).strip()
 
     if mode == "help":
         answer = compact_ai_help_markdown(answer)
