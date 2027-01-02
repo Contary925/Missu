@@ -127,7 +127,7 @@ async def add_to_playlist(client, message, args, pushing=False, pinning=False):
         case 0:
             return await message.channel.send("❌ Couldn't find your song...")
         case 1:
-            title = song["title"]
+            title = added[0]["title"]
             return await message.channel.send(f'✅ Added the song **{title.replace('*', '\\*')}** to playlist **{playlist}**!')
         case _:
             return await message.channel.send(f'✅ Added {count} songs to playlist **{playlist}**!')
