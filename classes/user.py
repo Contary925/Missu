@@ -289,8 +289,8 @@ class User():
             return True
         return self._mutate_data("playlists", create, default={})
 
-    def playlist_merge(self, source_names, new_name):
-        """Create a new playlist containing unique songs from the source playlists."""
+    def playlist_merge(self, source_names, new_name, delete_sources=False):
+        """Merge two playlists, optionally deleting their sources after creation."""
         if not isinstance(new_name, str):
             return "invalid_name"
         new_name = " ".join(new_name.replace(",", " ").split())
@@ -319,6 +319,9 @@ class User():
                     merged[song_url] = title
 
             playlists[new_name] = merged
+            if delete_sources:
+                for source_name in set(source_names):
+                    del playlists[source_name]
             return len(merged)
 
         return self._mutate_data("playlists", merge, default={})
