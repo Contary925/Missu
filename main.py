@@ -97,7 +97,6 @@ async def on_ready():
                     id=int(application_id),
                     token=interaction_token,
                     session=session,
-                    type=discord.WebhookType.application,
                 )
                 await webhook.send(
                     "Back to work!",
