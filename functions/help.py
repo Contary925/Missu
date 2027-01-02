@@ -127,7 +127,7 @@ Join a voice channel before using music commands. New songs are queued if playba
 
 **Queue**
 - `queue` — view the queue.
-- `queue remove [index|last]` — remove a song.
+- `queue remove [index|last|np|source]` — remove a queued song by position, the currently playing song's identity (`np`), a YouTube URL or a search query. The currently playing queue entry itself cannot be removed.
 - `push [index|last|source]` — move a song or add new songs to the front.
 - `playnum [index|last]` — immediately play a queued song.
 - `shuffle` — shuffle the queue.
@@ -165,7 +165,7 @@ async def help_favlist(message):
 1. `uwu favlist` — view your favlist.
 2. `uwu favlist add [source]` — add a song using a YouTube search prompt or video link. Playlist links are not supported.
 3. `uwu favlist add np` — add the currently playing song. Slash equivalent: `/music favlist` → action `Add song`, query `np`.
-4. `uwu favlist remove [index]` — remove a song by its index.
+4. `uwu favlist remove [index|np|source]` — remove one saved song by its index, the currently playing song (`np`), a YouTube video URL or a search query. A search query uses the first YouTube result.
 5. `uwu favlist clear` — clear your favlist.
 6. `uwu play favlist` (or `uwu playfav`) — add all saved songs to the queue.
    Add `-s` to shuffle them: `uwu play favlist -s`.
@@ -192,8 +192,8 @@ Your playlists are personal collections of YouTube songs.
 
 **Manage**
 - `playlist create [name]` / `delete [name]`
-- `playlist add [name] [source|np]` — add songs or the current track.
-- `playlist remove [name] [index]`
+- `playlist add [name] [source|np]` — add songs or the current track. A YouTube video can appear only once in a playlist, even if its saved URLs differ.
+- `playlist remove [name] [index|np|source]` — remove one song by its index, the currently playing song (`np`), a YouTube video URL or a search query. A search query uses the first YouTube result.
 - `playlist show [name]` — view songs.
 - `playlist showall` — list your playlists.
 - Aliases: `+` = add, `-` = remove.
