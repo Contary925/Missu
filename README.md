@@ -36,7 +36,23 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 - Pause, resume, skip, shuffle, repeat, and control playback.
 - Search for multiple tracks and select a result interactively.
 - Maintain personal favourites and playlists; share playlists with configurable visibility.
+- A YouTube video can be stored only once in each favlist or playlist, even when different URL forms identify the same video.
 - Retrieve track links and lyrics.
+
+**Removing songs**
+
+Songs can be removed from a favlist or playlist by position, by using `np` for the currently playing track, or by supplying a YouTube video URL or search query:
+
+```text
+uwu favlist remove 3
+uwu favlist remove np
+uwu favlist remove https://youtu.be/VIDEO_ID
+uwu playlist remove My Playlist np
+uwu playlist remove My Playlist Never Too Late Three Days Grace
+uwu queue remove https://www.youtube.com/watch?v=VIDEO_ID
+```
+
+For a search query, Missu uses the first YouTube search result. URL matching is based on the YouTube video ID rather than the exact URL, so watch, short, live, embed and youtu.be links to the same video match. A removal deletes only the first matching entry; it does not remove every duplicate from legacy data. Queue removal supports a position, `last`, `np` or a URL/search query, but never removes the currently playing queue entry.
 - Generate personalized recommendations using saved music and song feedback.
 - Play a random selection of tracks from the user's saved music collection.
 
@@ -157,7 +173,8 @@ Missu also exposes frequently used features through Discord Slash Commands. Use 
 - `/play` — search for a song/video/URL or choose a supported source such as `random`, `recommendations` or `everything`. Optional settings include shuffle, pushing, pinning, search-result selection and `temperature` (integer 0–100, default 25) for random playback and recommendation seed selection. This command does not accept an assumed `playlist:name` source syntax.
 - **Silent mode** affects music Slash Commands only: their responses are ephemeral while it is enabled. The interactive music player remains visible to everyone. Prefix-command responses are not affected.
 - `/playfav` — play your favourite songs, with optional shuffle, push and pin settings.
-- `/playlist` — create, manage, browse and play playlists through its action option. To play a named playlist, choose the `Play` action and provide its name; use `Play multiple` for several playlists.
+- `/playlist` — create, manage, browse and play playlists through its action option. Use `Remove song` with a playlist name and a position, `np`, YouTube URL or search query to remove one matching song. To play a named playlist, choose the `Play` action and provide its name; use `Play multiple` for several playlists.
+- `/queue` — show the current queue; its `remove` option accepts a queue position, `last`, `np`, YouTube URL or search query. The currently playing queue entry cannot be removed.
 - `/ai chat` — use Normal AI and manage dialogues.
 - `/ai help` — ask the Missu AI Help assistant about bot commands and features.
 - `/deepseek` — use Deep AI research mode.
