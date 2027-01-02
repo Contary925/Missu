@@ -129,7 +129,7 @@ def _make_autocomplete(definition, option):
         playlist_name_options = {
             "playlist set default", "playlist delete", "playlist play",
             "playlist push", "playlist pin", "playlist show",
-            "playlist add", "playlist remove", "playlist copy",
+            "playlist add", "playlist remove",
         }
         if definition.name in playlist_name_options and option.name == "name":
             user = User(interaction.user.id)
@@ -176,8 +176,11 @@ def _make_autocomplete(definition, option):
             if "np".startswith(current_folded):
                 return [app_commands.Choice(name="np — Add currently playing song", value="np")]
 
-        if definition.name == "playlist browse" and option.name == "name":
-            user = User(interaction.user.id)
+        if definition.name in {"playlist browse", "playlist copy"} and option.name == "name":
+            target = getattr(interaction.namespace, "user", None)
+            if target is None:
+                return []
+            user = User(getattr(target, "id", target))
             return [
                 app_commands.Choice(name=name[:100], value=name[:100])
                 for name in user.playlists
