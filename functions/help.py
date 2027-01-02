@@ -117,8 +117,11 @@ Join a voice channel before using music commands. New songs are queued if playba
 - `play np` — queue the current song.
 - `play favlist` / `play all` — play saved songs.
 - `play all -[playlist]` — exclude a playlist.
-- `play random` — play up to 20 random songs from your collection.
-- `play recommendations` — get personalized recommendations.
+- `play random [-t 0–100]` — play up to 20 songs selected from your collection. Default temperature: 25.
+- `play recommendations [-t 0–100]` — get personalized recommendations; temperature controls which saved songs are used as recommendation seeds (default: 25).
+- Temperature `0` selects the highest-rated songs deterministically. Higher values make selection more random and reduce the influence of ratings.
+- Examples: `uwu play random -t 50`, `uwu play recommendations -t 50`.
+- `-t` can be combined with `-s` in either order.
 - `pause`, `resume`, `skip` (`next`), `stop`, `restart`.
 - `repeat [count]` — repeat the current song (default: 1).
 
@@ -139,7 +142,7 @@ Pinned songs have priority over regular songs. The current song cannot be pinned
 - `skip` also affects its rating.
 
 **Server settings (administrators)**
-- `silent` — toggle silent mode.
+- `silent` — toggle silent mode for Slash Commands only. Their responses become ephemeral while enabled; the interactive player remains visible to everyone. Prefix-command responses are unaffected.
 - `volume [0.0–2.0]` — set playback volume.
 
 **Player**
@@ -460,7 +463,7 @@ Missu discovers music based on your saved songs, playlists and rating history.
 Up to 20 suitable tracks are added to the queue.
 
 **How it works**
-1. Songs from your collection are selected as seeds using weighted random sampling based on ratings.
+1. Songs from your collection are selected as seeds based on ratings and temperature.
 2. YouTube Music Radio is queried in batches.
 3. Duplicates, songs already in your collection and strongly disliked tracks are excluded.
 4. If fewer than 20 results are found, you can keep them or complete the list using fallback recommendations. You can choose the genres.
@@ -481,5 +484,5 @@ Other rating changes:
 
 Ratings accumulate. Songs with a rating below -50 are excluded from recommendations.
 
-Higher-rated songs are more likely to be selected as seeds. Results depend on YouTube Music availability."""
+Higher-rated songs are more likely to be selected as seeds. Use temperature to control this preference (integer 0–100, default 25): `0` deterministically prioritizes the highest-rated songs; higher values make seed selection more random. Example: `uwu play recommendations -t 50` or `/play query:recommendations temperature:50`. Results depend on YouTube Music availability."""
     await message.channel.send(text)
