@@ -49,9 +49,9 @@ TUTORIALS = {
             },
             {
                 "title": "Play a song",
-                "description": "Use `uwu play never gonna give you up` or `/play` to search for a "
+                "description": "Use `uwu play never gonna give you up` or `/play search` to search for a "
                                "song name or YouTube URL. Dedicated Slash commands are available "
-                               "for `/play-random`, `/play-recommendations`, `/play-everything` "
+                               "for `/play random`, `/play recommendations`, `/play everything` "
                                "and `/playfav`.",
                 "exercise": "song",
             },
@@ -152,7 +152,7 @@ TUTORIALS = {
         "steps": [
             {
                 "title": "Get personal recommendations",
-                "description": "Use `uwu play recommendations` or `/play-recommendations`. "
+                "description": "Use `uwu play recommendations` or `/play recommendations`. "
                                "Missu uses your saved music and rating history to discover tracks.",
                 "exercise": "recommendations",
             },
@@ -160,7 +160,7 @@ TUTORIALS = {
                 "title": "Use selected playlists",
                 "description": "Provide playlist names as recommendation seeds with "
                                "`uwu play recommendations [playlist names]` or the playlists "
-                               "autocomplete in `/play-recommendations`. Your favlist can also be used.",
+                               "autocomplete in `/play recommendations`. Your favlist can also be used.",
             },
             {
                 "title": "Rate what you hear",
@@ -273,7 +273,7 @@ EXERCISES = {
         "Play recommendations",
         "Full command",
         "Write a command to start music recommendations.",
-        "Use `uwu play recommendations` or `/play-recommendations`. The dedicated command accepts optional playlist seeds.",
+        "Use `uwu play recommendations` or `/play recommendations`. The dedicated command accepts optional playlist seeds.",
     ),
     "rating": (
         "Like the current song",
