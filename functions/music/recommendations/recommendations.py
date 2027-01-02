@@ -1,4 +1,5 @@
 from functions.database.runtime import get_database_repository
+from functions.music.video_identity import get_video_id
 from functions.music.recommendations.fallback import RecommendationChoice, FallbackGenreChoice
 import math
 import random
@@ -231,147 +232,42 @@ def get_radio_recommendations(seed_urls):
     return recommendations
 
 def select_recommendations(recommendations, all_song_rating_records, seed_urls=None, count=20):
-    def get_video_id(url):
-        if not url:
-            return None
-        parsed = urlparse(url)
-        if parsed.hostname in (
-            "youtube.com",
-            "www.youtube.com",
-            "music.youtube.com",
-        ):
-            return parse_qs(parsed.query).get("v", [None])[0]
-        if parsed.hostname in ("youtu.be", "www.youtu.be"):
-            return parsed.path.strip("/").split("/")[0]
-        return None
+    # Use the same identity rules as favlists/playlists. Saved URLs may be
+    # watch, youtu.be, shorts, live, embed, or music.youtube.com links.
     excluded_ids = {
         video_id
         for url in (seed_urls or [])
-        if (video_id := get_video_id(url))
+        if (video_id := get_video_id(url)) is not None
     }
-    all_song_rating_records_by_video_id = {
+    ratings_by_video_id = {
         video_id: rating
         for url, rating in all_song_rating_records.items()
         if (video_id := get_video_id(url)) is not None
     }
     blacklisted_ids = {
         video_id
-        for video_id, rating in all_song_rating_records_by_video_id.items()
+        for video_id, rating in ratings_by_video_id.items()
         if rating < -50
     }
+
     unique = {}
     for track in recommendations:
-        video_id = track.get("videoId")
+        video_id = get_video_id({"id": track.get("videoId")})
         title = track.get("title")
-        if not video_id or not title or video_id in excluded_ids or video_id in blacklisted_ids:
+        if (
+            video_id is None
+            or not title
+            or video_id in excluded_ids
+            or video_id in blacklisted_ids
+        ):
             continue
         unique.setdefault(
             video_id,
             {
                 "title": title,
                 "webpage_url": f"https://www.youtube.com/watch?v={video_id}",
-            }
+            },
         )
     candidates = list(unique.values())
     return random.sample(candidates, min(count, len(candidates)))
-
-async def collect_recommendations(
-    seed_urls,
-    all_song_rating_records,
-    excluded_urls,
-    count
-):
-    selected_songs = []
-    used_urls = set(excluded_urls)
-
-    for i in range(0, len(seed_urls), SEED_BATCH_SIZE):
-        if len(selected_songs) >= count:
-            break
-
-        seed_batch = seed_urls[i:i + SEED_BATCH_SIZE]
-
-        recommendations = await asyncio.to_thread(
-            get_radio_recommendations,
-            seed_batch
-        )
-
-        remaining = count - len(selected_songs)
-
-        new_songs = select_recommendations(
-            recommendations,
-            all_song_rating_records,
-            seed_urls=list(used_urls),
-            count=remaining,
-        )
-
-        selected_songs.extend(new_songs)
-        used_urls.update(
-            song["webpage_url"] for song in new_songs
-        )
-
-    return selected_songs
-
-async def ask_recommendation_choice(message, found_count):
-    if found_count:
-        content = (
-            f"Found {found_count} out of {RECOMMENDATIONS_COUNT} "
-            "recommendations.\n"
-            "Would you like to keep them or complete the list "
-            "using fallback recommendations?"
-        )
-    else:
-        content = (
-            "Couldn't find any recommendations based on your songs.\n"
-            "Would you like to cancel or try a standard set instead?"
-        )
-
-    view = RecommendationChoice(
-        message.author.id,
-        found_count
-    )
-
-    view.message = await message.channel.send(
-        content=content,
-        view=view
-    )
-
-    await view.wait()
-    return view.result
-
-async def ask_fallback_genres(message):
-    view = FallbackGenreChoice(message.author.id)
-
-    view.message = await message.channel.send(
-        content=(
-            "**Choose your genres!**\n"
-            "Select one or more genres, or leave everything "
-            "unselected to explore all genres."
-        ),
-        view=view
-    )
-
-    await view.wait()
-
-    if not view.confirmed:
-        return None
-
-    return view.selected_genres
-
-def get_fallback_seeds(selected_genres):
-    if selected_genres:
-        seeds = [
-            seed
-            for genre in selected_genres
-            for seed in FALLBACK_SEEDS.get(genre, [])
-        ]
-    else:
-        seeds = [
-            seed
-            for genre_seeds in FALLBACK_SEEDS.values()
-            for seed in genre_seeds
-        ]
-
-    seeds = list(dict.fromkeys(seeds))
-    random.shuffle(seeds)
-
-    return seeds
+s
