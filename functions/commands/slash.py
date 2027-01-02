@@ -127,7 +127,7 @@ def _make_autocomplete(definition, option):
                 ]
 
         playlist_name_options = {
-            "playlist set default", "playlist delete", "playlist play",
+            "playlist set default", "playlist delete", "playlist rename", "playlist play",
             "playlist push", "playlist pin", "playlist show",
             "playlist add", "playlist remove",
         }
