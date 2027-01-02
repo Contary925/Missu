@@ -233,7 +233,7 @@ def parse_music_analysis(content: str) -> dict:
 async def analyze_users_music(ai_input: dict) -> tuple[list, list, str]:
     if not isinstance(ai_input, dict) or not isinstance(ai_input.get("songs"), list):
         logger.error("Invalid AI input for music analysis")
-        return EMPTY_MUSIC_PROFILE
+        raise ValueError("Invalid AI input for music analysis")
 
     if not ai_input["songs"]:
         return EMPTY_MUSIC_PROFILE
@@ -330,4 +330,4 @@ async def analyze_users_music(ai_input: dict) -> tuple[list, list, str]:
         )
 
     logger.error("All music analyzer models failed")
-    return EMPTY_MUSIC_PROFILE
+    raise RuntimeError("All music analyzer models failed")
