@@ -1,5 +1,5 @@
 from classes.user import User
-from functions.profile.build_music_profile import build_music_profile
+from functions.profile.profile_cache import get_music_profile
 import discord
 
 
@@ -13,10 +13,24 @@ def _format_listening_time(total_seconds):
 
 
 async def build_profile(client, message, content):
-    process_message = await message.channel.send("Building your profile...")
+    manual_refresh = str(content or "").strip().casefold() in {
+        "refresh", "update", "обновить"
+    }
+    process_message = await message.channel.send(
+        "Refreshing your profile..." if manual_refresh else "Loading your profile..."
+    )
     user = User(message.author.id)
-    music_genres, music_moods, music_description, music_stats = await build_music_profile(user)
-    await process_message.delete()
+    try:
+        (
+            music_genres,
+            music_moods,
+            music_description,
+            music_stats,
+            refresh_outcome,
+        ) = await get_music_profile(user, manual_refresh=manual_refresh)
+    finally:
+        await process_message.delete()
+
     embed = discord.Embed(
         title="Music Profile",
         description=f"**{message.author.display_name}**",
@@ -64,5 +78,19 @@ async def build_profile(client, message, content):
                 inline=False,
             )
 
-    embed.set_footer(text="Missu · Music Profile")
+    if refresh_outcome == "cooldown":
+        embed.set_footer(
+            text="Manual refresh is available once per hour. Showing the saved profile."
+        )
+    elif refresh_outcome == "already_refreshed":
+        embed.set_footer(
+            text="Your profile was just updated. Showing the latest version."
+        )
+    elif refresh_outcome == "stale_fallback":
+        embed.set_footer(
+            text="Profile update failed. Showing the previously saved version."
+        )
+    else:
+        embed.set_footer(text="Missu · Music Profile")
+
     await message.channel.send(embed=embed)
