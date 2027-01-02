@@ -1042,7 +1042,7 @@ async def play_all_saved_songs(client, message, excluded="", shuffle=False, push
 
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
 
-async def play_recommendations(message, pushing, pinning, shuffle, query="", temperature=25):
+async def play_recommendations(message, pushing=False, pinning=False, shuffle=False, query="", temperature=25):
     _, _, ok = await middlewareQueueAction(message)
     if not ok:
         return
@@ -1078,7 +1078,7 @@ async def play_recommendations(message, pushing, pinning, shuffle, query="", tem
     if len(recommendations) == 0:
         return await message.channel.send("❌ Unable to find recommendations. Please try again later.")
     process_message = await message.channel.send('Processing songs in background...')
-    await add_and_play(message, recommendations, process_message, shuffle, pushing, pinning)
+    await add_and_play(message, recommendations, process_message, False, pushing, pinning)
 
 async def play_random_songs(message, pushing=False, pinning=False, shuffle=False, temperature=25):
     _, _, ok = await middlewareQueueAction(message)
@@ -1090,6 +1090,27 @@ async def play_random_songs(message, pushing=False, pinning=False, shuffle=False
         return await message.channel.send("❌ Unable to select songs.")
     process_message = await message.channel.send('Processing songs in background...')
     await add_and_play(message, songs, process_message, shuffle, pushing, pinning)
+
+
+async def play_recommendations_command(client, message, content="", pushing=False, pinning=False, temperature=25):
+    return await play_recommendations(
+        message, pushing=pushing, pinning=pinning,
+        shuffle=False, query=content, temperature=temperature,
+    )
+
+
+async def play_random_command(client, message, content="", pushing=False, pinning=False, temperature=25):
+    return await play_random_songs(
+        message, pushing=pushing, pinning=pinning,
+        shuffle=False, temperature=temperature,
+    )
+
+
+async def play_everything_command(client, message, content="", pushing=False, pinning=False):
+    return await play_all_saved_songs(
+        client, message, excluded=content, shuffle=False,
+        pushing=pushing, pinning=pinning,
+    )
 
 
 #a DRY helper to play songs
