@@ -664,6 +664,7 @@ COMMAND_METADATA = {
             CommandOption(name="name1", description="First source playlist.", required=True, autocomplete=True),
             CommandOption(name="name2", description="Second source playlist.", required=True, autocomplete=True),
             CommandOption(name="new_name", description="Name for the merged playlist.", required=True),
+            CommandOption(name="delete_sources", option_type="boolean", description="Delete both source playlists after merging."),
         ),
     },
     "playlist default": {
