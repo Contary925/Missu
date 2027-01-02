@@ -570,7 +570,7 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
             )
             return 0
 
-    music_commands = {
+    singleuser_music_commands = {
     "play", "stop", "skip", "queue", "shuffle", "pause", "resume",
     "push", "playnum", "favlist", "repeat", "play favlist",
     "pin", "unpin", "restart", "like", "dislike",
@@ -578,7 +578,7 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     }
 
     silent_music = (
-        command in music_commands
+        command in singleuser_music_commands
         and interaction.guild is not None
         and Guild(interaction.guild.id).get_voice_silent()
     )
