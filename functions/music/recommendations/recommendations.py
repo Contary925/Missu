@@ -3,7 +3,6 @@ from functions.music.video_identity import get_video_id
 from functions.music.recommendations.fallback import RecommendationChoice, FallbackGenreChoice
 import math
 import random
-import re
 from ytmusicapi import YTMusic
 import asyncio
 import requests
@@ -218,10 +217,9 @@ def weighted_sample_without_replacement(weights, k):
 def get_radio_recommendations(seed_urls):
     recommendations = []
     for url in seed_urls:
-        match = re.search(r"[?&]v=([a-zA-Z0-9_-]{11})", url)
-        if not match:
+        video_id = get_video_id(url)
+        if video_id is None:
             continue
-        video_id = match.group(1)
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
                 radio = yt.get_watch_playlist(
