@@ -4,6 +4,7 @@ from classes.queue import Queue
 from classes.guild import Guild
 from functions.music.music import add_and_play
 import asyncio
+import re
 import discord
 from functions.music.music import music_queues #warning: this is a global variable!
 #it is, however, only being accessed and changed through guild_id keys.
@@ -26,7 +27,8 @@ async def playlist(client, message, content, shuffle=False):
             "showall": show_playlists,
             "visibility": set_playlists_visibility,
             "browse": view_users_playlists,
-            "copy": copy_users_playlist
+            "copy": copy_users_playlist,
+            "merge": merge_playlists
         }
     COMMAND_KEYS = sorted(HANDLERS.keys(), key=len, reverse=True)
     content = content.strip()
@@ -376,10 +378,10 @@ async def copy_users_playlist(client, message, args, pushing=False, pinning=Fals
     if "=" in args:
         [mention, pl_name_and_alias] = args.split("=", maxsplit=1)
         mention = mention.strip().casefold()
-        if " AS " in pl_name_and_alias:
-            [pl_name, pl_alias] = pl_name_and_alias.rsplit(" AS ", maxsplit=1)
-            pl_name = pl_name.strip()
-            pl_alias = pl_alias.strip()
+        alias_match = re.search(r"\s+as\s+", pl_name_and_alias, re.IGNORECASE)
+        if alias_match:
+            pl_name = pl_name_and_alias[:alias_match.start()].strip()
+            pl_alias = pl_name_and_alias[alias_match.end():].strip()
         else:
             pl_name = pl_name_and_alias.strip()
             pl_alias = pl_name
@@ -421,3 +423,31 @@ async def copy_users_playlist(client, message, args, pushing=False, pinning=Fals
             counter += 1
             self.add_to_playlist(pl_alias, song)
         await message.channel.send(f"Created a playlist **{' '.join(pl_alias.replace(',', ' ').split())}** and added {counter} songs!")
+
+async def merge_playlists(client, message, args, pushing=False, pinning=False):
+    """Merge two playlists into a new playlist."""
+    match = re.fullmatch(r"\s*(.+?)\s*,\s*(.+?)\s+as\s+(.+?)\s*", args, re.IGNORECASE)
+    if not match:
+        return await message.channel.send(
+            "❌ Invalid syntax! Usage: uwu playlist merge name1, name2 as new_name."
+        )
+
+    source_names = [match.group(1).strip(), match.group(2).strip()]
+    new_name = match.group(3).strip()
+    result = User(message.author.id).playlist_merge(source_names, new_name)
+
+    if result == "invalid_name":
+        return await message.channel.send(
+            '❌ The new playlist name cannot contain " as " or the excluded-list delimiter " -".'
+        )
+    if result == "invalid_sources":
+        return await message.channel.send("❌ Specify exactly two source playlists.")
+    if result == "missing_source":
+        return await message.channel.send("❌ One or both source playlists could not be found.")
+    if result == "already_exists":
+        return await message.channel.send(f'❌ A playlist named "{new_name}" already exists.')
+    if result == "empty_sources":
+        return await message.channel.send("❌ Both source playlists are empty.")
+    return await message.channel.send(
+        f'✅ Created **{new_name}** with {result} unique songs from **{source_names[0]}** and **{source_names[1]}**.'
+    )
