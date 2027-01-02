@@ -56,7 +56,7 @@ async def get_youtube_info(query: str):
             if not webpage_url:
                 continue
             songs.append({
-                "url": entry.get("url"),
+                "stream_url": entry.get("url"),
                 "webpage_url": webpage_url,
                 "title": entry.get("title", "Unknown"),
                 "duration": entry.get("duration"),
@@ -78,7 +78,7 @@ async def get_youtube_info(query: str):
     if not stream_url:
         return []
     return [{
-        "url": stream_url,
+        "stream_url": stream_url,
         "webpage_url": info.get("webpage_url"),
         "title": info.get("title", "Unknown"),
         "duration": info.get("duration"),
