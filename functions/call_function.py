@@ -312,6 +312,7 @@ async def dispatch_command(client, message, command, content="", handler_options
         "client": client,
         "message": message,
         "content": content,
+        "args": content,
         **(handler_options or {}),
     }
     accepted_args = {
