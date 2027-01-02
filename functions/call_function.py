@@ -526,7 +526,9 @@ def build_legacy_content(command, options):
         name1 = str(options.get("name1") or "").strip()
         name2 = str(options.get("name2") or "").strip()
         new_name = str(options.get("new_name") or "").strip()
-        return f"{name1}, {name2} as {new_name}"
+        delete_sources = bool(options.get("delete_sources", False))
+        suffix = " --delete-sources" if delete_sources else ""
+        return f"{name1}, {name2} as {new_name}{suffix}"
 
     if command == "playlist default":
         name = str(options.get("set_name") or "").strip()
