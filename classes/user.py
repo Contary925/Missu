@@ -1,6 +1,7 @@
 import discord
 
 from functions.music.video_identity import get_video_id, same_video
+import re
 from classes.gif import Gif
 from private_store.runtime import get_store
 
@@ -269,7 +270,15 @@ class User():
         await message.channel.send(embed = embed)
 
     def playlist_create(self, name):
+        # The prefix-command excluded-list grammar uses " -name" as a
+        # separator. Disallow only the ambiguous " -" sequence; ordinary
+        # hyphens (including "The score - best songs") remain valid.
+        if not isinstance(name, str) or re.search(r"\\s-\\s", name):
+            return False
         name = ' '.join(name.replace(',', ' ').split())
+        if not name:
+            return False
+
         def create(playlists):
             if name in playlists:
                 return False
