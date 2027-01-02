@@ -63,6 +63,28 @@ The recommendation process:
 3. Removes duplicates, seed tracks, already saved tracks and strongly disliked tracks.
 4. Selects up to 20 suitable recommendations for the queue.
 
+**Selection temperature**
+
+Temperature controls how strongly song ratings influence random selection and recommendation seed selection. It accepts an integer from **0 to 100** and defaults to **25**.
+
+- `0` — deterministic selection by rating, prioritizing the highest-rated songs.
+- Higher values make the selection more random and reduce the influence of ratings.
+- The parameter changes which saved songs are selected (or used as recommendation seeds); it does not change the number of recommendations requested.
+
+Prefix examples:
+```text
+uwu play random -t 50
+uwu play recommendations -t 50
+```
+
+Slash Command examples:
+```text
+/play query:random temperature:50
+/play query:recommendations temperature:50
+```
+
+For prefix commands, `-t` can be combined with `-s` in either order. For Slash Commands, use the `temperature` option.
+
 If the initial seed selection does not produce enough results, Missu can use additional seeds as a fallback. When recommendations are requested from explicitly selected playlists, the fallback behavior is restricted.
 
 Feedback influences future recommendations:
@@ -86,6 +108,11 @@ Unlike ordinary uniform random selection, this command takes user ratings into a
 - Higher-rated tracks have a greater probability of being selected.
 - Lower-rated tracks are less likely to appear.
 - Each track can be selected only once in a single batch.
+
+Use the `temperature` option to control the balance between rating-based selection and randomness (range **0–100**, default **25**). At `0`, the highest-rated tracks are selected deterministically; higher values make the selection increasingly random.
+
+Prefix: `uwu play random -t 50`
+Slash: `/play query:random temperature:50`
 
 Random selection uses weighted sampling without replacement. It does not require YouTube Music radio recommendations.
 
@@ -127,7 +154,8 @@ The bot needs the relevant channel permissions, including **Manage Messages** an
 
 Missu also exposes frequently used features through Discord Slash Commands. Use Discord's `/` command picker; options and subcommands are shown by Discord.
 
-- `/play` — search for a song/video/URL or choose a supported source such as `random`, `recommendations` or `everything`. Optional settings include shuffle, pushing, pinning and search-result selection. This command does not accept an assumed `playlist:name` source syntax.
+- `/play` — search for a song/video/URL or choose a supported source such as `random`, `recommendations` or `everything`. Optional settings include shuffle, pushing, pinning, search-result selection and `temperature` (integer 0–100, default 25) for random playback and recommendation seed selection. This command does not accept an assumed `playlist:name` source syntax.
+- **Silent mode** affects Slash Commands only: their responses are ephemeral while it is enabled. The interactive music player remains visible to everyone. Prefix-command responses are not affected.
 - `/playfav` — play your favourite songs, with optional shuffle, push and pin settings.
 - `/playlist` — create, manage, browse and play playlists through its action option. To play a named playlist, choose the `Play` action and provide its name; use `Play multiple` for several playlists.
 - `/ai chat` — use Normal AI and manage dialogues.
