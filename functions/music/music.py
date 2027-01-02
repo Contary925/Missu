@@ -881,24 +881,26 @@ async def handle_song_finished(
     )
     await refresh_player(guild_id)
 
-async def get_all_songs(user_id, excluded=[]):
+async def get_all_songs(user_id, excluded=None):
+    excluded_names = {name.casefold() for name in (excluded or [])}
     songs = []
     user = User(user_id)
-    for song_url in user.favlist:
-        song = {
-            'title': user.favlist[song_url],
-            'webpage_url': song_url
-        }
-        songs.append(song)
-    for playlist in sorted(user.playlists, key=len, reverse=True):
-        if playlist in excluded:
+
+    if "favlist" not in excluded_names:
+        for song_url, title in user.favlist.items():
+            songs.append({
+                "title": title,
+                "webpage_url": song_url,
+            })
+
+    for playlist_name, playlist in user.playlists.items():
+        if playlist_name.casefold() in excluded_names:
             continue
-        for song_url in user.playlists[playlist]:
-            song = {
-                'title': user.playlists[playlist][song_url],
-                'webpage_url': song_url
-            }
-            songs.append(song)
+        for song_url, title in playlist.items():
+            songs.append({
+                "title": title,
+                "webpage_url": song_url,
+            })
     return songs
 
 async def now_playing(client, message, content):
