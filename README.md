@@ -52,7 +52,7 @@ uwu playlist remove My Playlist Never Too Late Three Days Grace
 uwu queue remove https://www.youtube.com/watch?v=VIDEO_ID
 ```
 
-For a search query, Missu uses the first YouTube search result. URL matching is based on the YouTube video ID rather than the exact URL, so watch, short, live, embed and youtu.be links to the same video match. A removal deletes only the first matching entry; it does not remove every duplicate from legacy data. Queue removal supports a position, `last`, `np` or a URL/search query, but never removes the currently playing queue entry.
+For a search query, Missu uses the first YouTube search result. URL matching is based on the YouTube video ID rather than the exact URL, so watch, Shorts, live, embed and youtu.be links to the same video match. A removal deletes only the first matching entry; it does not remove every duplicate from legacy data. Queue removal supports a position, `last`, `np` or a URL/search query, but never removes the currently playing queue entry.
 - Generate personalized recommendations using saved music and song feedback.
 - Play a random selection of tracks from the user's saved music collection.
 
