@@ -36,6 +36,8 @@ A feature-rich Discord bot written in Python for personal and community use. Mis
 - Pause, resume, skip, shuffle, repeat, and control playback.
 - Search for multiple tracks and select a result interactively.
 - Maintain personal favourites and playlists; share playlists with configurable visibility.
+- Create, rename, delete, copy and merge playlists. Merging removes duplicate YouTube videos; source playlists are preserved by default, with an optional setting to delete them after a successful merge.
+- Set a default playlist, browse other users’ public playlists, and copy them into your own collection.
 - A YouTube video can be stored only once in each favlist or playlist, even when different URL forms identify the same video.
 - Retrieve track links and lyrics.
 
@@ -177,7 +179,11 @@ Missu also exposes frequently used features through Discord Slash Commands. Use 
 - `/play recommendations` — generate recommendations, optionally using selected playlists and/or `favlist` as seeds. Playlist autocomplete reflects the user's own collections. Recommendations are already randomized, so there is no shuffle option.
 - `/play everything` — play saved songs, optionally excluding selected playlists and `favlist`.
 - **Silent mode** affects music Slash Commands only: their responses are ephemeral while it is enabled. The interactive music player remains visible to everyone. Prefix-command responses are not affected.
-- `/playlist` — create, manage, browse and play playlists through its action option. Use `Remove song` with a playlist name and a position, `np`, YouTube URL or search query to remove one matching song. To play a named playlist, choose the `Play` action and provide its name; use `Play multiple` for several playlists.
+- `/playlist create`, `/playlist rename`, `/playlist delete` — create, rename or delete a playlist. Renaming preserves its songs and cannot overwrite an existing playlist.
+- `/playlist add` and `/playlist remove` — manage tracks; removal accepts a position, `np`, YouTube URL or search query.
+- `/playlist merge` — combine two playlists into a new one, keeping each YouTube video once. The optional `delete_sources` setting removes the originals after a successful merge; it is off by default. When enabled, the result may reuse the name of either source playlist.
+- `/playlist play`, `/playlist play-many`, `/playlist push`, `/playlist pin` — play playlists or add their tracks to the queue.
+- `/playlist show`, `/playlist show-all`, `/playlist set-default`, `/playlist visibility`, `/playlist browse` and `/playlist copy` — inspect and configure playlists or copy another user's public playlist.
 - `/queue` — show the current queue; its `remove` option accepts a queue position, `last`, `np`, YouTube URL or search query. The currently playing queue entry cannot be removed.
 - `/ai chat` — use Normal AI and manage dialogues.
 - `/ai help` — ask the Missu AI Help assistant about bot commands and features.
