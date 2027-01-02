@@ -81,6 +81,33 @@ class PlaylistMergeTests(unittest.TestCase):
         self.assertNotIn("Second", user.playlists)
         self.assertIn("Combined", user.playlists)
 
+    def test_merge_can_reuse_source_name_when_deleting_sources(self):
+        first_url = f"https://www.youtube.com/watch?v={VIDEO_ID}"
+        second_id = "M7lc1UVf-VE"
+        second_url = f"https://www.youtube.com/watch?v={second_id}"
+        user = make_user({
+            "First": {first_url: "First title"},
+            "Second": {second_url: "Second title"},
+        })
+
+        result = user.playlist_merge(
+            ["First", "Second"], "First", delete_sources=True
+        )
+
+        self.assertEqual(result, 2)
+        self.assertEqual(
+            user.playlists,
+            {"First": {first_url: "First title", second_url: "Second title"}},
+        )
+
+    def test_merge_cannot_reuse_source_name_without_deleting_sources(self):
+        user = make_user({"First": {}, "Second": {}})
+
+        result = user.playlist_merge(["First", "Second"], "First")
+
+        self.assertEqual(result, "already_exists")
+        self.assertEqual(set(user.playlists), {"First", "Second"})
+
     def test_merge_rejects_reserved_name(self):
         user = make_user({"First": {}, "Second": {}})
         self.assertEqual(
