@@ -629,6 +629,7 @@ COMMAND_METADATA = {
         "description": "Browse another user's playlists.",
         "slash_enabled": True,
         "guild_only": True,
+        "defer": True,
         "slash_path": ("playlist", "browse"),
         "options": (
             CommandOption(name="user", description="User whose playlists to browse.", option_type="user", required=True),
@@ -639,6 +640,7 @@ COMMAND_METADATA = {
         "description": "Copy a playlist from another user.",
         "slash_enabled": True,
         "guild_only": True,
+        "defer": True,
         "slash_path": ("playlist", "copy"),
         "options": (
             CommandOption(name="user", description="User to copy from.", option_type="user", required=True),
