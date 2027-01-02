@@ -40,8 +40,8 @@ def _build_profile_embed(author, music_genres, music_moods, music_description, m
         embed.add_field(
             name="📊 Listening statistics",
             value=(
-                f"**Listening time:** {_format_listening_time(music_stats.get('total_listening_seconds'))}\\n"
-                f"**Playback sessions:** {music_stats.get('total_playbacks', 0)}\\n"
+                f"**Listening time:** {_format_listening_time(music_stats.get('total_listening_seconds'))}\n"
+                f"**Playback sessions:** {music_stats.get('total_playbacks', 0)}\n"
                 f"**Unique tracks:** {music_stats.get('unique_tracks', 0)}"
             ),
             inline=False,
@@ -49,7 +49,7 @@ def _build_profile_embed(author, music_genres, music_moods, music_description, m
 
         top_tracks = music_stats.get("top_tracks", [])
         if top_tracks:
-            top_tracks_text = "\\n".join(
+            top_tracks_text = "\n".join(
                 f"**{index}.** {track['title']} — "
                 f"{_format_listening_time(track['listened_seconds'])}"
                 for index, track in enumerate(top_tracks, 1)
