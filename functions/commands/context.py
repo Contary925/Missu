@@ -75,7 +75,8 @@ class InteractionResponseAdapter:
                 return await self.interaction.edit_original_response(
                     content=content, **kwargs
                 )
-            kwargs.setdefault("ephemeral", self.ephemeral)
+            if self.ephemeral:
+                kwargs.setdefault("ephemeral", True)
             return await self._send_with_delete_after(
                 self.interaction.followup.send, content, kwargs
             )
@@ -106,7 +107,8 @@ class InteractionResponseAdapter:
             await self.interaction.response.defer(**kwargs)
 
     async def followup(self, content: str | None = None, **kwargs: Any) -> Any:
-        kwargs.setdefault("ephemeral", self.ephemeral)
+        if self.ephemeral:
+            kwargs.setdefault("ephemeral", True)
         return await self.interaction.followup.send(content, **kwargs)
 
 
