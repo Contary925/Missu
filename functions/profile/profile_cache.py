@@ -62,8 +62,11 @@ async def get_music_profile(
             # immediate intent. Return it without starting another LLM call
             # or presenting a misleading cooldown rejection.
             if (
-                now_ms - updated_at < RECENT_AUTO_REFRESH_MS
-                and (last_manual is None or updated_at > last_manual)
+                (last_manual is not None and updated_at > last_manual)
+                or (
+                    last_manual is None
+                    and now_ms - updated_at < RECENT_AUTO_REFRESH_MS
+                )
             ):
                 outcome = "already_refreshed"
                 stats = repository.get_user_music_stats(user_id, top_limit=5)
