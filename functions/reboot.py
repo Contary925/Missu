@@ -32,6 +32,17 @@ async def reboot(client, message):
     if not shutdown_ok:
         return
 
+    interaction = getattr(message, "_interaction", None)
+
+    if interaction is not None:
+        os.environ["REBOOT_INTERACTION_TOKEN"] = interaction.token
+        os.environ["REBOOT_APPLICATION_ID"] = str(
+            interaction.application_id
+        )
+    else:
+        os.environ.pop("REBOOT_INTERACTION_TOKEN", None)
+        os.environ.pop("REBOOT_APPLICATION_ID", None)
+
     os.environ["REBOOT_NOTICE"] = "1"
     os.environ["REBOOT_CHANNEL_ID"] = str(message.channel.id)
 

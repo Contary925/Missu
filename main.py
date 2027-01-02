@@ -2,6 +2,7 @@
 import discord
 import os
 import atexit
+import aiohttp
 
 from private_store.sync import sync_on_startup
 from login import log_in
@@ -78,10 +79,40 @@ async def on_ready():
         return
 
     channel_id = os.environ.pop("REBOOT_CHANNEL_ID", None)
+    interaction_token = os.environ.pop(
+        "REBOOT_INTERACTION_TOKEN", None
+    )
+    application_id = os.environ.pop(
+        "REBOOT_APPLICATION_ID", None
+    )
 
     if channel_id is None:
         return
 
+    # Prefer the original interaction so the notification remains ephemeral.
+    if interaction_token and application_id:
+        try:
+            async with aiohttp.ClientSession() as session:
+                webhook = discord.Webhook.partial(
+                    id=int(application_id),
+                    token=interaction_token,
+                    session=session,
+                    type=discord.WebhookType.application,
+                )
+                await webhook.send(
+                    "Back to work!",
+                    ephemeral=True,
+                )
+
+            return
+
+        except Exception as e:
+            print(
+                f"Ephemeral reboot notification failed: {e}. "
+                "Falling back to a public message."
+            )
+
+    # Prefix reboot or expired/unusable interaction token.
     try:
         channel = client.get_channel(int(channel_id))
 
