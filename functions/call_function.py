@@ -23,7 +23,7 @@ from functions.music.music import (
 from classes.guild import Guild
 from functions.music.server_voice_settings import toggle_voice_silent, change_voice_volume
 from functions.press_F import press_F
-from functions.music.playlists import playlist, playlist_default
+from functions.music.playlists import playlist, playlist_default, merge_playlists
 from functions.music.find_lyrics import find_lyrics
 from functions.music.get_link import get_link
 from functions.ai.ai_mode import ai_mode, ai_help, ai_deep
@@ -103,6 +103,7 @@ function_map: dict[str, Callable] = {
     "repeat": repeat,
     "play favlist": play_favlist,
     "playlist": playlist,
+    "playlist merge": merge_playlists,
     "playlist default": playlist_default,
     "link": get_link,
     "now playing": now_playing,
