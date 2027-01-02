@@ -1020,7 +1020,9 @@ def parse_excluded_playlists(value):
         segment = segment.strip()
         if not segment:
             continue
-        if segment.startswith("-") and len(segment) > 1 and not segment[1].isspace():
+        if segment.startswith("-"):
+            if len(segment) == 1 or segment[1].isspace():
+                continue
             segment = segment[1:]
         excluded.extend(
             item.strip()
