@@ -308,7 +308,12 @@ class User():
         def merge(playlists):
             if any(name not in playlists for name in source_names):
                 return "missing_source"
-            if new_name in playlists:
+            # Reusing one of the source names is safe only when source deletion
+            # was explicitly requested: the merged data replaces that source in
+            # this same atomic mutation, while the other source is removed.
+            if new_name in playlists and (
+                not delete_sources or new_name not in source_names
+            ):
                 return "already_exists"
 
             merged = {}
@@ -321,7 +326,8 @@ class User():
             playlists[new_name] = merged
             if delete_sources:
                 for source_name in set(source_names):
-                    del playlists[source_name]
+                    if source_name != new_name:
+                        del playlists[source_name]
             return len(merged)
 
         return self._mutate_data("playlists", merge, default={})
