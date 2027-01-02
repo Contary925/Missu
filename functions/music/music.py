@@ -213,6 +213,11 @@ async def play(client, message, content, pushing=False, pinning=False, shuffle=F
     else:
         route = "search"
 
+    if route == "recommendations" and shuffle:
+        return await message.channel.send(
+            "❌ Recommendations are already randomized; shuffle is not supported."
+        )
+
     return await HANDLERS[route](client, message, options)
 
 async def skip(client, message, auto=False):
