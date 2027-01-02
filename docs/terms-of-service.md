@@ -1,6 +1,6 @@
 # Missu — Terms of Service
 
-**Effective date:** December 26, 2026
+**Effective date:** January 2, 2027
 
 ## 1. Introduction
 
@@ -13,7 +13,8 @@ By interacting with Missu, you agree to these Terms. If you do not agree, please
 Missu is a multifunctional Discord bot that provides features including:
 
 - Music playback and queue management.
-- Personal playlists, favourites, and personalized music recommendations.
+- Personal playlists, favourites, and personalized music recommendations, including playlist creation, renaming, copying, merging, visibility settings and deletion.
+- Music listening statistics based on playback and voice-channel listening sessions.
 - User-customizable personal and server-wide emoji aliases.
 - Webhook-based rendering of messages containing recognized aliases.
 - Custom reactions and automatic responses.
@@ -46,12 +47,13 @@ This may include:
 
 - Personal preferences and configuration.
 - Custom emoji aliases and reactions.
-- Playlists, favourite tracks, and song ratings.
+- Playlists, favourite tracks, playlist visibility settings and song ratings.
+- Playback and listening-session information used to calculate music statistics.
 - Interaction statistics.
 - User-created lists and RPG-related data, including Path of Steel character saves.
 - AI-related data, where applicable.
 
-Persistent user data, including Path of Steel game saves, is stored in an encrypted private storage system. Further information about data collection, storage, processing, and deletion is available in the [Privacy Policy](privacy-policy.md).
+Persistent user data, including playlists and Path of Steel game saves, is stored in an encrypted private storage system. Music playback and listening statistics are stored separately in a SQLCipher-encrypted database. Further information about data collection, storage, processing, and deletion is available in the [Privacy Policy](privacy-policy.md).
 
 ## 5. Third-Party Services
 

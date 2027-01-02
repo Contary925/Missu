@@ -1,6 +1,6 @@
 # Missu — Privacy Policy
 
-**Effective date:** December 26, 2026
+**Effective date:** January 2, 2027
 
 ## 1. Introduction
 
@@ -32,7 +32,7 @@ Missu may store the following information:
 - Custom emoji aliases and command configurations.
 - Custom reactions and automatic responses.
 - Personal playlists and favourite tracks.
-- Playlist visibility settings.
+- Playlist visibility settings, playlist names and contents, and actions such as creating, renaming, copying, merging or deleting playlists.
 - Song feedback and ratings used to personalize music recommendations.
 - Interaction statistics, such as hug, kiss, and other interaction counters.
 - User-created random selection lists.
@@ -48,8 +48,9 @@ When music-related commands are used, Missu may process:
 - Search queries.
 - User-provided URLs.
 - Track titles, metadata, and identifiers.
-- Playlist information.
+- Playlist information, including playlist names and saved track references.
 - Song ratings and feedback used to select and rank personalized recommendations.
+- Listening activity associated with playback, including Discord user IDs, voice-channel IDs, track and playback-session associations, session timestamps and listening durations. Missu uses this information to calculate listening statistics; it does not record voice audio.
 
 Music searches and metadata retrieval may use third-party services and libraries, including yt-dlp. Personalized recommendations may use YouTube Music radio data through `ytmusicapi`.
 
@@ -96,7 +97,11 @@ Persistent user data stored in this vault includes playlists, preferences, AI-re
 
 The encrypted vault may be synchronized with a Git repository configured by the operator. The vault contents are encrypted before synchronization and are not stored in plaintext in the repository.
 
-### 4.2 Other Storage
+### 4.2 SQLCipher Listening Database
+
+Missu also maintains a local SQLCipher-encrypted database for music metadata and playback/listening statistics. It stores track metadata, playback sessions and listening intervals, including the Discord user and voice-channel identifiers and session timing/duration information needed to calculate Music Profile statistics. The database is encrypted using the locally configured `DATABASE_KEY`. It does not store voice recordings or audio.
+
+### 4.3 Other Storage
 
 Not all application files are stored in the encrypted vault.
 
@@ -104,7 +109,7 @@ Certain application configuration files and other non-user-data resources may be
 
 This does not change the encrypted storage of persistent user data described in Section 4.1.
 
-### 4.3 Security Limitations
+### 4.4 Security Limitations
 
 The Developer takes reasonable measures to protect stored information, including encryption and restricted access to private encryption identities.
 
@@ -177,6 +182,7 @@ The request may cover:
 - User preferences and configuration.
 - Playlists and favourites.
 - Song ratings and recommendation-related data.
+- Listening statistics and associated playback/listening records in the SQLCipher database.
 - Interaction statistics.
 - Custom emoji aliases and reactions.
 - AI-related data stored by Missu.

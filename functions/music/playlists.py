@@ -4,6 +4,7 @@ from classes.queue import Queue
 from classes.guild import Guild
 from functions.music.music import add_and_play
 import asyncio
+import re
 import discord
 from functions.music.music import music_queues #warning: this is a global variable!
 #it is, however, only being accessed and changed through guild_id keys.
@@ -18,6 +19,7 @@ async def playlist(client, message, content, shuffle=False):
             "remove": remove_from_playlist,
             "-": remove_from_playlist,
             "delete": playlist_delete,
+            "rename": playlist_rename,
             "play": play_playlist,
             "play many": play_multiple_playlists,
             "push": play_playlist,
@@ -26,7 +28,8 @@ async def playlist(client, message, content, shuffle=False):
             "showall": show_playlists,
             "visibility": set_playlists_visibility,
             "browse": view_users_playlists,
-            "copy": copy_users_playlist
+            "copy": copy_users_playlist,
+            "merge": merge_playlists
         }
     COMMAND_KEYS = sorted(HANDLERS.keys(), key=len, reverse=True)
     content = content.strip()
@@ -46,6 +49,34 @@ async def playlist(client, message, content, shuffle=False):
             return await handler(client, message, args, pushing, pinning)
     await message.channel.send('Invalid syntax! Usage: uwu playlist [create/delete/add/remove/play] [arguments]. Example: uwu playlist create Three Days Grace')
             
+def _make_playlist_action(action):
+    async def command(client, message, content="", shuffle=False):
+        return await playlist(
+            client,
+            message,
+            f"{action} {content}".strip(),
+            shuffle=shuffle,
+        )
+    return command
+
+
+playlist_create_command = _make_playlist_action("create")
+playlist_set_default_command = _make_playlist_action("set default")
+playlist_add_command = _make_playlist_action("add")
+playlist_remove_command = _make_playlist_action("remove")
+playlist_delete_command = _make_playlist_action("delete")
+playlist_rename_command = _make_playlist_action("rename")
+playlist_play_command = _make_playlist_action("play")
+playlist_play_many_command = _make_playlist_action("play many")
+playlist_push_command = _make_playlist_action("push")
+playlist_pin_command = _make_playlist_action("pin")
+playlist_show_command = _make_playlist_action("show")
+playlist_show_all_command = _make_playlist_action("showall")
+playlist_visibility_command = _make_playlist_action("visibility")
+playlist_browse_command = _make_playlist_action("browse")
+playlist_copy_command = _make_playlist_action("copy")
+
+
 async def set_default_playlist(client, message, args, pushing=False, pinning=False):
     user = User(message.author.id)
     playlist_name = args.strip()
@@ -87,6 +118,30 @@ async def playlist_create(client, message, args, pushing=False, pinning=False):
             await message.channel.send(f'✅ Successfully created the playlist "{' '.join(args.replace(',', ' ').split())}"!')
         case False:
             await message.channel.send(f'❌ A playlist "{' '.join(args.replace(',', ' ').split())}" already exists!')
+
+async def playlist_rename(client, message, args, pushing=False, pinning=False):
+    match = re.fullmatch(r"\s*(.+?)\s+as\s+(.+?)\s*", args, re.IGNORECASE)
+    if not match:
+        return await message.channel.send(
+            "❌ Invalid syntax! Usage: uwu playlist rename old_name as new_name."
+        )
+
+    old_name, new_name = match.group(1).strip(), match.group(2).strip()
+    result = User(message.author.id).playlist_rename(old_name, new_name)
+    if result == "renamed":
+        return await message.channel.send(
+            f'✅ Renamed playlist **{old_name}** to **{new_name}**.'
+        )
+    if result == "missing_source":
+        return await message.channel.send(f'❌ No playlist "{old_name}" found.')
+    if result == "already_exists":
+        return await message.channel.send(f'❌ A playlist named "{new_name}" already exists.')
+    if result == "same_name":
+        return await message.channel.send("❌ The new name is the same as the current name.")
+    return await message.channel.send(
+        '❌ The new playlist name cannot contain " as " or the excluded-list delimiter " -".'
+    )
+
 
 async def playlist_delete(client, message, args, pushing=False, pinning=False):
     user = User(message.author.id)
@@ -376,10 +431,10 @@ async def copy_users_playlist(client, message, args, pushing=False, pinning=Fals
     if "=" in args:
         [mention, pl_name_and_alias] = args.split("=", maxsplit=1)
         mention = mention.strip().casefold()
-        if " AS " in pl_name_and_alias:
-            [pl_name, pl_alias] = pl_name_and_alias.rsplit(" AS ", maxsplit=1)
-            pl_name = pl_name.strip()
-            pl_alias = pl_alias.strip()
+        alias_match = re.search(r"\s+as\s+", pl_name_and_alias, re.IGNORECASE)
+        if alias_match:
+            pl_name = pl_name_and_alias[:alias_match.start()].strip()
+            pl_alias = pl_name_and_alias[alias_match.end():].strip()
         else:
             pl_name = pl_name_and_alias.strip()
             pl_alias = pl_name
@@ -411,7 +466,10 @@ async def copy_users_playlist(client, message, args, pushing=False, pinning=Fals
             return await message.channel.send(
                 f'❌ The playlist "{pl_name}" is empty!'
             )
-        self.playlist_create(pl_alias)
+        if not self.playlist_create(pl_alias):
+            return await message.channel.send(
+                '❌ The new playlist name is invalid or already exists.'
+            )
         counter = 0
         for song_url in playlist:
             song = {
@@ -421,3 +479,37 @@ async def copy_users_playlist(client, message, args, pushing=False, pinning=Fals
             counter += 1
             self.add_to_playlist(pl_alias, song)
         await message.channel.send(f"Created a playlist **{' '.join(pl_alias.replace(',', ' ').split())}** and added {counter} songs!")
+
+async def merge_playlists(client, message, args, pushing=False, pinning=False):
+    """Merge two playlists into a new playlist."""
+    delete_sources = args.rstrip().casefold().endswith(" --delete-sources")
+    if delete_sources:
+        args = args.rstrip()[:-len(" --delete-sources")].rstrip()
+    match = re.fullmatch(r"\s*(.+?)\s*,\s*(.+?)\s+as\s+(.+?)\s*", args, re.IGNORECASE)
+    if not match:
+        return await message.channel.send(
+            "❌ Invalid syntax! Usage: uwu playlist merge name1, name2 as new_name."
+        )
+
+    source_names = [match.group(1).strip(), match.group(2).strip()]
+    new_name = match.group(3).strip()
+    result = User(message.author.id).playlist_merge(
+        source_names, new_name, delete_sources=delete_sources
+    )
+
+    if result == "invalid_name":
+        return await message.channel.send(
+            '❌ The new playlist name cannot contain " as " or the excluded-list delimiter " -".'
+        )
+    if result == "invalid_sources":
+        return await message.channel.send("❌ Specify exactly two source playlists.")
+    if result == "missing_source":
+        return await message.channel.send("❌ One or both source playlists could not be found.")
+    if result == "already_exists":
+        return await message.channel.send(f'❌ A playlist named "{new_name}" already exists.')
+    if result == "empty_sources":
+        return await message.channel.send("❌ Both source playlists are empty.")
+    return await message.channel.send(
+        f'✅ Created **{new_name}** with {result} unique songs from **{source_names[0]}** and **{source_names[1]}**.'
+        + (" Source playlists were deleted." if delete_sources else "")
+    )

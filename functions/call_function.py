@@ -23,7 +23,15 @@ from functions.music.music import (
 from classes.guild import Guild
 from functions.music.server_voice_settings import toggle_voice_silent, change_voice_volume
 from functions.press_F import press_F
-from functions.music.playlists import playlist, playlist_default
+from functions.music.playlists import (
+    playlist, playlist_default, merge_playlists,
+    playlist_create_command, playlist_set_default_command, playlist_rename_command,
+    playlist_add_command, playlist_remove_command, playlist_delete_command,
+    playlist_play_command, playlist_play_many_command,
+    playlist_push_command, playlist_pin_command,
+    playlist_show_command, playlist_show_all_command,
+    playlist_visibility_command, playlist_browse_command, playlist_copy_command,
+)
 from functions.music.find_lyrics import find_lyrics
 from functions.music.get_link import get_link
 from functions.ai.ai_mode import ai_mode, ai_help, ai_deep
@@ -103,6 +111,22 @@ function_map: dict[str, Callable] = {
     "repeat": repeat,
     "play favlist": play_favlist,
     "playlist": playlist,
+    "playlist create": playlist_create_command,
+    "playlist set default": playlist_set_default_command,
+    "playlist add": playlist_add_command,
+    "playlist remove": playlist_remove_command,
+    "playlist delete": playlist_delete_command,
+    "playlist rename": playlist_rename_command,
+    "playlist play": playlist_play_command,
+    "playlist play many": playlist_play_many_command,
+    "playlist push": playlist_push_command,
+    "playlist pin": playlist_pin_command,
+    "playlist show": playlist_show_command,
+    "playlist showall": playlist_show_all_command,
+    "playlist visibility": playlist_visibility_command,
+    "playlist browse": playlist_browse_command,
+    "playlist copy": playlist_copy_command,
+    "playlist merge": merge_playlists,
     "playlist default": playlist_default,
     "link": get_link,
     "now playing": now_playing,
@@ -311,6 +335,7 @@ async def dispatch_command(client, message, command, content="", handler_options
         "client": client,
         "message": message,
         "content": content,
+        "args": content,
         **(handler_options or {}),
     }
     accepted_args = {
@@ -430,6 +455,49 @@ def build_legacy_content(command, options):
         user_id = getattr(user, "id", user)
         return f"<@{user_id}>" if user_id is not None else ""
 
+    if command == "playlist create":
+        return str(options.get("name") or "").strip()
+
+    if command == "playlist set default":
+        return str(options.get("name") or "").strip()
+
+    if command in {"playlist add", "playlist remove"}:
+        name = str(options.get("name") or "").strip()
+        query = str(options.get("query") or "").strip()
+        return f"{name} {query}".strip()
+
+    if command == "playlist rename":
+        name = str(options.get("name") or "").strip()
+        new_name = str(options.get("new_name") or "").strip()
+        return f"{name} as {new_name}"
+
+    if command in {"playlist delete", "playlist play", "playlist push", "playlist pin", "playlist show"}:
+        return str(options.get("name") or "").strip()
+
+    if command == "playlist play many":
+        return str(options.get("names") or "").strip()
+
+    if command == "playlist visibility":
+        return str(options.get("value") or "").strip()
+
+    if command == "playlist browse":
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        name = str(options.get("name") or "").strip()
+        mention = f"<@{user_id}>" if user_id is not None else ""
+        return f"browse {mention}{'=' + name if name else ''}".strip()
+
+    if command == "playlist copy":
+        user = options.get("user")
+        user_id = getattr(user, "id", user)
+        name = str(options.get("name") or "").strip()
+        new_name = str(options.get("new_name") or "").strip()
+        alias = f" AS {new_name}" if new_name else ""
+        return f"copy <@{user_id}> = {name}{alias}".strip()
+
+    if command == "playlist showall":
+        return ""
+
     if command == "playlist":
         action = str(options.get("action") or "").strip()
         name = str(options.get("name") or "").strip()
@@ -459,6 +527,14 @@ def build_legacy_content(command, options):
             copy_target = f"{name} AS {new_name}" if new_name else name
             return f"copy {mention} = {copy_target}".strip()
         return ""
+
+    if command == "playlist merge":
+        name1 = str(options.get("name1") or "").strip()
+        name2 = str(options.get("name2") or "").strip()
+        new_name = str(options.get("new_name") or "").strip()
+        delete_sources = bool(options.get("delete_sources", False))
+        suffix = " --delete-sources" if delete_sources else ""
+        return f"{name1}, {name2} as {new_name}{suffix}"
 
     if command == "playlist default":
         name = str(options.get("set_name") or "").strip()
@@ -592,7 +668,11 @@ async def dispatch_interaction(interaction, command, content=None, client=None, 
     "stop", "skip", "queue", "shuffle", "pause", "resume",
     "push", "playnum", "favlist", "repeat", "play favlist",
     "pin", "unpin", "restart", "like", "dislike",
-    "playlist", "playlist default", "link", "lyrics",
+    "playlist", "playlist create", "playlist set default", "playlist add",
+    "playlist remove", "playlist delete", "playlist rename", "playlist play", "playlist play many",
+    "playlist push", "playlist pin", "playlist show", "playlist showall",
+    "playlist visibility", "playlist browse", "playlist copy", "playlist merge",
+    "playlist default", "link", "lyrics",
     }
 
     silent_music = (

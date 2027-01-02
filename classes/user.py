@@ -270,13 +270,16 @@ class User():
         await message.channel.send(embed = embed)
 
     def playlist_create(self, name):
-        # The prefix-command excluded-list grammar uses " -name" as a
-        # separator. Disallow only the ambiguous " -" sequence; ordinary
-        # hyphens (including "The score - best songs") remain valid.
-        if not isinstance(name, str) or re.search(r"\s-(?=\S)", name):
+        if not isinstance(name, str):
             return False
-        name = ' '.join(name.replace(',', ' ').split())
-        if not name:
+        name = " ".join(name.replace(",", " ").split())
+        # " -" is reserved by the prefix source-exclusion grammar, while
+        # " as " is reserved by playlist copy/merge syntax.
+        if (
+            not name
+            or re.search(r"\s-(?=\S)", name)
+            or re.search(r"\s+as\s+", name, re.IGNORECASE)
+        ):
             return False
 
         def create(playlists):
@@ -285,6 +288,75 @@ class User():
             playlists[name] = {}
             return True
         return self._mutate_data("playlists", create, default={})
+
+    def playlist_merge(self, source_names, new_name, delete_sources=False):
+        """Merge two playlists, optionally deleting their sources after creation."""
+        if not isinstance(new_name, str):
+            return "invalid_name"
+        new_name = " ".join(new_name.replace(",", " ").split())
+        if (
+            not new_name
+            or re.search(r"\s-(?=\S)", new_name)
+            or re.search(r"\s+as\s+", new_name, re.IGNORECASE)
+        ):
+            return "invalid_name"
+
+        source_names = [" ".join(str(name).split()) for name in source_names]
+        if len(source_names) != 2 or any(not name for name in source_names):
+            return "invalid_sources"
+
+        def merge(playlists):
+            if any(name not in playlists for name in source_names):
+                return "missing_source"
+            # Reusing one of the source names is safe only when source deletion
+            # was explicitly requested: the merged data replaces that source in
+            # this same atomic mutation, while the other source is removed.
+            if new_name in playlists and (
+                not delete_sources or new_name not in source_names
+            ):
+                return "already_exists"
+
+            merged = {}
+            for source_name in source_names:
+                for song_url, title in playlists[source_name].items():
+                    if any(same_video(existing_url, song_url) for existing_url in merged):
+                        continue
+                    merged[song_url] = title
+
+            playlists[new_name] = merged
+            if delete_sources:
+                for source_name in set(source_names):
+                    if source_name != new_name:
+                        del playlists[source_name]
+            return len(merged)
+
+        return self._mutate_data("playlists", merge, default={})
+
+    def playlist_rename(self, old_name, new_name):
+        """Rename a playlist without changing its contents."""
+        if not isinstance(new_name, str):
+            return "invalid_name"
+        new_name = " ".join(new_name.replace(",", " ").split())
+        if (
+            not new_name
+            or re.search(r"\s-(?=\S)", new_name)
+            or re.search(r"\s+as\s+", new_name, re.IGNORECASE)
+        ):
+            return "invalid_name"
+
+        old_name = " ".join(str(old_name).split())
+
+        def rename(playlists):
+            if old_name not in playlists:
+                return "missing_source"
+            if old_name == new_name:
+                return "same_name"
+            if new_name in playlists:
+                return "already_exists"
+            playlists[new_name] = playlists.pop(old_name)
+            return "renamed"
+
+        return self._mutate_data("playlists", rename, default={})
 
     def playlist_delete(self, name):
         def remove(playlists):
