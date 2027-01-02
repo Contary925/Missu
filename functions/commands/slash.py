@@ -126,6 +126,14 @@ def _make_autocomplete(definition, option):
                     )
                 ]
 
+        if definition.name == "playlist merge" and option.name in {"name1", "name2"}:
+            user = User(interaction.user.id)
+            return [
+                app_commands.Choice(name=name[:100], value=name[:100])
+                for name in user.playlists
+                if current_folded in name.casefold()
+            ][:25]
+
         if definition.name == "playlist" and option.name == "name":
             action = getattr(interaction.namespace, "action", None)
             if action in {
