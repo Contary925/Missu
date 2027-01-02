@@ -1,5 +1,6 @@
 import discord
 
+from functions.music.video_identity import get_video_id, same_video
 from classes.gif import Gif
 from private_store.runtime import get_store
 
@@ -74,9 +75,12 @@ class User():
 
     def add_to_favlist(self, song: dict):
         def add(favlist):
-            if song["url"] in favlist:
+            video_id = get_video_id(song)
+            if video_id is None:
                 return 0
-            favlist[song["url"]] = song["title"]
+            if any(same_video(existing_url, song) for existing_url in favlist):
+                return 0
+            favlist[song["webpage_url"]] = song["title"]
             return 1
         return self._mutate_data("favlist", add, default={})
 
@@ -279,8 +283,14 @@ class User():
         def add(playlists):
             if playlist not in playlists:
                 raise KeyError(f"Playlist not found: {playlist}")
+            video_id = get_video_id(song)
+            if video_id is None:
+                return False
+            if any(same_video(existing_url, song) for existing_url in playlists[playlist]):
+                return False
             playlists[playlist][song["webpage_url"]] = song["title"]
-        self._mutate_data("playlists", add, default={})
+            return True
+        return self._mutate_data("playlists", add, default={})
 
 
     def remove_from_playlist(self, playlist, index):
