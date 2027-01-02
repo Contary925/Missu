@@ -58,7 +58,9 @@ For a search query, Missu uses the first YouTube search result. URL matching is 
 
 ### Music profile
 
-Use `uwu profile` or `/profile` to generate a profile of your musical taste. Missu analyses up to 50 of your highest-rated saved tracks (favlist and playlists), combines YouTube Data API metadata with your song ratings, and uses AI to describe your genres, moods and overall preferences.
+Use `uwu profile` or `/profile` to view a profile of your musical taste. Use `uwu profile refresh` or `/profile` with the **Refresh profile** action to request a manual update. Missu analyses up to 50 of your highest-rated saved tracks (favlist and playlists), combines YouTube Data API metadata with your song ratings, and uses AI to describe your genres, moods and overall preferences.
+
+Generated profiles are stored in the SQLCipher database and reused for 24 hours. Manual refreshes are limited to once per hour; automatic refreshes do not consume this allowance. Listening statistics are recalculated on every profile view. If generation fails, Missu keeps and displays the previous cached profile instead of replacing it with an empty result.
 
 The profile also includes listening statistics collected by the playback tracker:
 - Total listening time.
