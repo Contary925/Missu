@@ -89,6 +89,7 @@ COMMAND_METADATA = {
         "slash_path": ("play-everything",),
         "options": (
             CommandOption(name="excluded", description="Comma-separated playlist names to exclude; supports favlist.", autocomplete=True),
+            CommandOption(name="shuffle", description="Shuffle the saved songs.", option_type="boolean"),
             CommandOption(name="pushing", description="Add songs to play next.", option_type="boolean"),
             CommandOption(name="pinning", description="Pin songs in the queue.", option_type="boolean"),
         ),
