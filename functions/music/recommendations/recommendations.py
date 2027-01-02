@@ -280,3 +280,104 @@ def select_recommendations(recommendations, all_song_rating_records, seed_urls=N
         )
     candidates = list(unique.values())
     return random.sample(candidates, min(count, len(candidates)))
+
+async def collect_recommendations(
+    seed_urls,
+    all_song_rating_records,
+    excluded_urls,
+    count
+):
+    selected_songs = []
+    used_urls = set(excluded_urls)
+
+    for i in range(0, len(seed_urls), SEED_BATCH_SIZE):
+        if len(selected_songs) >= count:
+            break
+
+        seed_batch = seed_urls[i:i + SEED_BATCH_SIZE]
+
+        recommendations = await asyncio.to_thread(
+            get_radio_recommendations,
+            seed_batch
+        )
+
+        remaining = count - len(selected_songs)
+
+        new_songs = select_recommendations(
+            recommendations,
+            all_song_rating_records,
+            seed_urls=list(used_urls),
+            count=remaining,
+        )
+
+        selected_songs.extend(new_songs)
+        used_urls.update(
+            song["webpage_url"] for song in new_songs
+        )
+
+    return selected_songs
+
+async def ask_recommendation_choice(message, found_count):
+    if found_count:
+        content = (
+            f"Found {found_count} out of {RECOMMENDATIONS_COUNT} "
+            "recommendations.\n"
+            "Would you like to keep them or complete the list "
+            "using fallback recommendations?"
+        )
+    else:
+        content = (
+            "Couldn't find any recommendations based on your songs.\n"
+            "Would you like to cancel or try a standard set instead?"
+        )
+
+    view = RecommendationChoice(
+        message.author.id,
+        found_count
+    )
+
+    view.message = await message.channel.send(
+        content=content,
+        view=view
+    )
+
+    await view.wait()
+    return view.result
+
+async def ask_fallback_genres(message):
+    view = FallbackGenreChoice(message.author.id)
+
+    view.message = await message.channel.send(
+        content=(
+            "**Choose your genres!**\n"
+            "Select one or more genres, or leave everything "
+            "unselected to explore all genres."
+        ),
+        view=view
+    )
+
+    await view.wait()
+
+    if not view.confirmed:
+        return None
+
+    return view.selected_genres
+
+def get_fallback_seeds(selected_genres):
+    if selected_genres:
+        seeds = [
+            seed
+            for genre in selected_genres
+            for seed in FALLBACK_SEEDS.get(genre, [])
+        ]
+    else:
+        seeds = [
+            seed
+            for genre_seeds in FALLBACK_SEEDS.values()
+            for seed in genre_seeds
+        ]
+
+    seeds = list(dict.fromkeys(seeds))
+    random.shuffle(seeds)
+
+    return seeds
