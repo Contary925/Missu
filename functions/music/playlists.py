@@ -440,7 +440,10 @@ async def copy_users_playlist(client, message, args, pushing=False, pinning=Fals
             return await message.channel.send(
                 f'❌ The playlist "{pl_name}" is empty!'
             )
-        self.playlist_create(pl_alias)
+        if not self.playlist_create(pl_alias):
+            return await message.channel.send(
+                '❌ The new playlist name is invalid or already exists.'
+            )
         counter = 0
         for song_url in playlist:
             song = {
