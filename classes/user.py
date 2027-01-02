@@ -273,7 +273,7 @@ class User():
         # The prefix-command excluded-list grammar uses " -name" as a
         # separator. Disallow only the ambiguous " -" sequence; ordinary
         # hyphens (including "The score - best songs") remain valid.
-        if not isinstance(name, str) or re.search(r"\\s-\\s", name):
+        if not isinstance(name, str) or re.search(r"\\s-(?=\\S)", name):
             return False
         name = ' '.join(name.replace(',', ' ').split())
         if not name:
