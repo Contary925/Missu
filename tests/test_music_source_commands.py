@@ -3,6 +3,7 @@ import unittest
 from functions.call_function import COMMAND_REGISTRY, build_legacy_content
 from functions.music.music import parse_excluded_playlists
 from functions.music.recommendations.recommendations import select_recommendations
+from classes.user import User
 
 
 class MusicSourceCommandTests(unittest.TestCase):
@@ -14,6 +15,12 @@ class MusicSourceCommandTests(unittest.TestCase):
 
     def test_excluded_prefix_syntax_ignores_hyphen_followed_by_space(self):
         self.assertEqual(parse_excluded_playlists("- playlist1"), [])
+
+    def test_playlist_name_validation_matches_exclusion_delimiter(self):
+        user = object.__new__(User)
+        user._mutate_data = lambda key, mutator, default=None: mutator({})
+        self.assertFalse(user.playlist_create("Ambiguous -name"))
+        self.assertTrue(user.playlist_create("The score - best songs"))
 
     def test_excluded_slash_syntax_is_comma_separated(self):
         self.assertEqual(
