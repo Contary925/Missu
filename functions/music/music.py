@@ -1024,7 +1024,7 @@ def parse_excluded_playlists(value):
             segment = segment[1:]
         excluded.extend(
             item.strip()
-            for item in re.split(r"\\s-(?=\\S)", segment)
+            for item in re.split(r"\s-(?=\S)", segment)
             if item.strip()
         )
     return list(dict.fromkeys(excluded))
